@@ -115,7 +115,7 @@ void checkAllocSizeQuantity() {
 void checkConstructorNegativeQuantity() {
   GMANDictionary dictionary;
   dictionary.addToken("negative", GMANTokenEntry::CONSTANT, GMANTokenEntry::FLOAT, -1);
-  RtFloat value = 1.0f;
+  auto value = RtFloat{1};
   RtToken token[1] = {const_cast<RtToken>("negative")};
   RtPointer parm[1] = {&value};
   const RtInt supplied[1] = {1};
