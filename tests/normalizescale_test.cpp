@@ -120,7 +120,8 @@ long double lengthFactor(std::size_t nonzero) {
 }
 
 template <typename T> std::vector<T> shortScales() {
-  return {T(1e-12), T(1e-30), std::numeric_limits<T>::min(), std::numeric_limits<T>::denorm_min()};
+  return {T(1e-12), T(1e-30), std::numeric_limits<T>::min(), std::numeric_limits<T>::denorm_min(),
+          std::sqrt(std::numeric_limits<T>::min()) / 100};
 }
 
 template <typename T> std::vector<T> largeScales() {
