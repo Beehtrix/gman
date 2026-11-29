@@ -185,7 +185,7 @@ void testUntraceableRaysMiss() {
   check(control.found && control.boxTests > 0 && control.primitiveTests > 0,
         "untraceable: the control ray hits through the tree");
 
-  Probe const shortDirection = probe(bvh, GMANRay(origin, GMANVector(1e-20, 0.0, 0.0)));
+  const auto shortDirection = probe(bvh, GMANRay(origin, GMANVector(1e-20, 0.0, 0.0)));
   check(shortDirection.found && sameWork(shortDirection, control),
         "a direction of length 1e-20 traces like the control ray");
 

@@ -65,14 +65,12 @@ protected:
   /* The largest component magnitude of parts when every component is finite,
    * else NaN. */
   template <std::size_t N> static T finitePeak(std::array<T, N> const& parts) {
-    constexpr T largest = std::numeric_limits<T>::max();
-    T peak = 0;
+    auto peak = T{0};
     for (const auto part : parts) {
-      const auto size = std::abs(part);
-      if (!(size <= largest)) {
+      if (!std::isfinite(part)) {
         return std::numeric_limits<T>::quiet_NaN();
       }
-      peak = std::max(peak, size);
+      peak = std::max(peak, std::abs(part));
     }
     return peak;
   }
@@ -86,7 +84,7 @@ protected:
     if (!(peak > 0)) {
       return std::sqrt(squaredSum);
     }
-    T scaledSum = 0;
+    auto scaledSum = T{0};
     for (const auto part : parts) {
       const auto ratio = part / peak;
       scaledSum += ratio * ratio;
