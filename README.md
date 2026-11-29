@@ -397,6 +397,6 @@ programs first: a competing build slows a run by a third.
 |---|---|---|---|
 | Apple M5 Max | 12 performance + 6 efficiency | 18 | 32 |
 | Apple M3 Max | 12 performance + 4 efficiency | 16 | 28 |
-| AMD EPYC 9R45 (AWS c8a.4xlarge) | 16 | 16 | 22 |
+| AMD EPYC 9R45 | 16 | 16 | 22 |
 
 Add a row for your machine with a pull request.
