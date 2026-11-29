@@ -107,6 +107,12 @@ GMANParameterList::GMANParameterList(GMANDictionary& di, RtInt n, RtToken* tk, R
     }
 
     const auto size = di.allocSize(tid, vertex, varying, uniform, facevarying);
+    if (size < 0) {
+      throw GMANError(
+          RIE_BUG, RIE_SEVERE,
+          std::format("Parameter \"{}\": GMANDictionary::allocSize returned the negative count {}", token, size)
+              .c_str());
+    }
     const auto supplied = suppliedCounts ? suppliedCounts[i] : size;
     checkSuppliedLength(token, size, supplied, suppliedCounts != nullptr);
     auto name = parameterName(token);
