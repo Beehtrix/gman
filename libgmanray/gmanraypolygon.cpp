@@ -332,15 +332,8 @@ void GMANRayPolygon::initGeometry() {
   if (degenerate)
     return;
 
-  // Dividing by the magnitude already computed here, rather than calling
-  // GMANVector::normalize(), matters for the same reason it does in
-  // buildFace: that method leaves a vector unchanged below RI_EPSILON
-  // (1e-10), an absolute threshold a small-but-valid polygon's raw normal
-  // can fall under even though isDegeneratePolygon's ratio guard has
-  // already judged it non-degenerate.
-  GMANVector n = gman::newellNormal(vertices);
-  RtFloat const magnitude = n.magnitude();
-  normal = n / magnitude;
+  normal = gman::newellNormal(vertices);
+  normal.normalize();
 }
 
 bool GMANRayPolygon::intersect(GMANRay const& ray, GMANHit& hit) const {

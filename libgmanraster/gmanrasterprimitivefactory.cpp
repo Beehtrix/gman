@@ -1002,16 +1002,7 @@ bool buildFace(std::vector<std::vector<GMANPoint>> const& loops, std::vector<std
   }
   RtFloat outerBboxSide = gman::boundingBoxExtent(outer);
   GMANVector normalVec = gman::newellNormal(outer);
-  RtFloat normalMagnitude = normalVec.magnitude();
-  // Dividing by the magnitude already computed above, rather than calling
-  // GMANVector::normalize(), matters here: that method silently leaves a
-  // vector unchanged when its magnitude is below RI_EPSILON (1e-10), an
-  // absolute threshold a small-but-valid polygon's raw (pre-normalized)
-  // normal can fall under even though the ratio guard above has already
-  // judged it non-degenerate. turnOrientation's sine identity needs
-  // normal at true unit length regardless of the polygon's absolute
-  // scale, so this divides unconditionally.
-  normalVec /= normalMagnitude;
+  normalVec.normalize();
 
   std::vector<GMANPoint> vertexLocations;
   std::vector<RtInt> vertexSlots;

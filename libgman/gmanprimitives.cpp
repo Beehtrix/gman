@@ -536,17 +536,7 @@ GMANVector GMANNuPatch::getNormal(double u, double v) const {
   evaluate(u, v, S, Su, Sv);
 
   GMANVector n = Su.cross(Sv);
-  // Divide by the cross product's own magnitude rather than through
-  // GMANVector::normalize()'s absolute RI_EPSILON threshold: that
-  // threshold does not scale with the cross product's own magnitude, so
-  // a tiny but non-degenerate cross product would fall under it and come
-  // back unnormalized (see GMANPatch::getNormal's own comment for a case
-  // where this bites). An exactly zero cross product returns the zero
-  // vector, as GMANPatch already does.
-  RtFloat mag = n.magnitude();
-  if (mag != 0.0) {
-    n /= mag;
-  }
+  n.normalize();
   return n;
 }
 
