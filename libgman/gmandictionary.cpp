@@ -258,11 +258,11 @@ int GMANDictionary::allocSize(GMANTokenId id, RtInt vertex, RtInt varying, RtInt
             .c_str());
   };
 
-  if (entry.getQuantity() < 0) {
+  const auto quantity = entry.getQuantity();
+  if (quantity < 0) {
     throw GMANError(
         RIE_RANGE, RIE_ERROR,
-        std::format("GMANDictionary: parameter \"{}\" quantity {} is negative", entry.getName(), entry.getQuantity())
-            .c_str());
+        std::format("GMANDictionary: parameter \"{}\" quantity {} is negative", entry.getName(), quantity).c_str());
   }
 
   std::int64_t size = getTypeSize(entry.getType());
@@ -285,7 +285,7 @@ int GMANDictionary::allocSize(GMANTokenId id, RtInt vertex, RtInt varying, RtInt
   if (size > INT_MAX) {
     throw reject();
   }
-  size *= entry.getQuantity();
+  size *= quantity;
   if (size > INT_MAX) {
     throw reject();
   }
