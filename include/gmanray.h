@@ -48,9 +48,9 @@ class GMANRay {
 public:
   GMANRay(GMANPoint const& o, GMANVector const& d, RtFloat tMin = RI_EPSILON, RtFloat tMax = RI_INFINITY)
       : origin(o), direction(d), tmin(tMin), tmax(tMax) {
-    // GMANVector::normalize leaves a vector below RI_EPSILON in
-    // magnitude unchanged, so a zero-length direction survives
-    // construction silently rather than being rejected.
+    // GMANVector::normalize leaves a zero vector unchanged, so a
+    // zero-length direction survives construction silently rather than
+    // being rejected.
     direction.normalize();
   }
 

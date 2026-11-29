@@ -25,9 +25,9 @@
 
 #pragma once
 
+#include <array>
+#include <cmath>
 #include <type_traits>
-
-#include <math.h>
 
 #include "gman/export.h"
 #include "gmanhpoint.h"
@@ -83,8 +83,18 @@ public:
   T getW() const { return w; };
   void setW(T wval) { w = wval; };
 
-  // get magnitude
-  T magnitude() { return sqrt(this->x * this->x + this->y * this->y + this->z * this->z + w * w); };
+  /* The Euclidean length over four components, within 4 ulps for a finite
+   * vector at any scale: zero only for the zero vector and infinite only when
+   * the true length exceeds the largest finite value. A vector with a
+   * non-finite component has the root of its squared sum: infinity for an
+   * infinite component and NaN when any component is NaN. */
+  T magnitude() {
+    const auto squaredSum = this->x * this->x + this->y * this->y + this->z * this->z + w * w;
+    if (std::isnormal(squaredSum)) {
+      return std::sqrt(squaredSum);
+    }
+    return Vector<T>::scaledLength(std::array<T, 4>{this->x, this->y, this->z, w}, squaredSum);
+  }
 
   // mul/assign vector
   //
@@ -189,16 +199,22 @@ public:
     return res;
   }
 
-  // normalize vector by magnitude
+  /* Scales this to unit length and returns it. The zero vector and a vector
+   * with a non-finite component stay as they are, so no NaN forms. Every other
+   * vector becomes a unit vector, however short or long, a length that
+   * overflows included. */
   Vector4& normalize() {
-
-    auto m = magnitude();
-
-    if (m < RI_EPSILON)
-      m = 1.0;
-
-    *this /= m;
-
+    const auto length = magnitude();
+    if (std::isnormal(length)) {
+      *this /= length;
+      return *this;
+    }
+    const auto peak = Vector<T>::finitePeak(std::array<T, 4>{this->x, this->y, this->z, w});
+    if (!(peak > 0)) {
+      return *this;
+    }
+    *this /= peak;
+    *this /= magnitude();
     return *this;
   }
 

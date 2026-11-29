@@ -25,8 +25,11 @@
 
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <type_traits>
 
 #include "gman/export.h"
@@ -58,6 +61,38 @@ public:
 protected:
   // point spatial coordinates
   T x, y, z;
+
+  /* The largest component magnitude of parts when every component is finite,
+   * else NaN. */
+  template <std::size_t N> static T finitePeak(std::array<T, N> const& parts) {
+    constexpr T largest = std::numeric_limits<T>::max();
+    T peak = 0;
+    for (const auto part : parts) {
+      const auto size = std::abs(part);
+      if (!(size <= largest)) {
+        return std::numeric_limits<T>::quiet_NaN();
+      }
+      peak = std::max(peak, size);
+    }
+    return peak;
+  }
+
+  /* The length of parts, whose squared sum is squaredSum, scaled by the largest
+   * component so that neither the squares underflow nor the sum overflow. The
+   * zero vector and a vector with a non-finite component take the root of
+   * squaredSum. */
+  template <std::size_t N> static T scaledLength(std::array<T, N> const& parts, T squaredSum) {
+    const auto peak = finitePeak(parts);
+    if (!(peak > 0)) {
+      return std::sqrt(squaredSum);
+    }
+    T scaledSum = 0;
+    for (const auto part : parts) {
+      const auto ratio = part / peak;
+      scaledSum += ratio * ratio;
+    }
+    return peak * std::sqrt(scaledSum);
+  }
 
 public:
   Vector() : x(0.0), y(0.0), z(0.0) {}
@@ -134,14 +169,35 @@ public:
     return *this;
   }
 
-  T magnitude() { return std::sqrt(x * x + y * y + z * z); }
+  /* The Euclidean length, within 4 ulps for a finite vector at any scale: zero
+   * only for the zero vector and infinite only when the true length exceeds
+   * the largest finite value. A vector with a non-finite component has the
+   * root of its squared sum: infinity for an infinite component and NaN when
+   * any component is NaN. */
+  T magnitude() {
+    const auto squaredSum = x * x + y * y + z * z;
+    if (std::isnormal(squaredSum)) {
+      return std::sqrt(squaredSum);
+    }
+    return scaledLength(std::array<T, 3>{x, y, z}, squaredSum);
+  }
 
+  /* Scales this to unit length and returns it. The zero vector and a vector
+   * with a non-finite component stay as they are, so no NaN forms. Every other
+   * vector becomes a unit vector, however short or long, a length that
+   * overflows included. */
   Vector& normalize() {
-    const auto mag = magnitude();
-    if (mag < RI_EPSILON) {
+    const auto length = magnitude();
+    if (std::isnormal(length)) {
+      *this /= length;
       return *this;
     }
-    *this /= mag;
+    const auto peak = finitePeak(std::array<T, 3>{x, y, z});
+    if (!(peak > 0)) {
+      return *this;
+    }
+    *this /= peak;
+    *this /= magnitude();
     return *this;
   }
 

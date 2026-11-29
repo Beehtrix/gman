@@ -593,15 +593,10 @@ set_tests_properties(vector4default_pin PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
-# normalize() leaves a vector shorter than RI_EPSILON unchanged and magnitude()
-# loses short and long vectors to underflow and overflow. Pins the wanted
-# behavior; WILL_FAIL until normalize() makes every finite nonzero vector a
-# unit vector and magnitude() is exact across scale.
 add_executable(gman_normalizescale normalizescale_test.cpp)
 target_link_libraries(gman_normalizescale PRIVATE gman)
 add_test(NAME normalizescale COMMAND gman_normalizescale)
 set_tests_properties(normalizescale PROPERTIES
-  WILL_FAIL TRUE
   LABELS unit
   TIMEOUT 30)
 

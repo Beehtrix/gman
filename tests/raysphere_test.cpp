@@ -206,7 +206,7 @@ void testNegativeRadiusNormalOutward() {
 }
 
 // ---- dirSq's own guard pins on a zero-length direction ----
-// GMANVector::normalize leaves a sub-RI_EPSILON vector unchanged, so a
+// GMANVector::normalize leaves a zero vector unchanged, so a
 // zero-length direction survives GMANRay's constructor and must miss at
 // gman::shiftIntoBoundingSphere's own dirSq == 0.0 check, before
 // boundingSphereShift's divide by it, rather than reach a spurious a == 1

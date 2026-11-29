@@ -627,12 +627,9 @@ GMANVector GMANPatch::getNormal(double u, double v) const {
     GMANVector dV(pv0, pv1);
 
     // dU and dV carry a (2h) factor from the finite difference; crossing
-    // them raw scales the result by (2h)^2 = 4e-8, well below RI_EPSILON
-    // for any surface whose true |dP/du x dP/dv| is under about 2.5e-3 --
-    // normalize() then returns that tiny vector unchanged rather than a
-    // unit normal, for geometry that is not actually degenerate.
-    // Normalizing the tangents first cancels the step-size factor before
-    // the cross product. It does not fix the fixed step itself: at large
+    // them raw scales the result by (2h)^2 = 4e-8. Normalizing the
+    // tangents first cancels the step-size factor before the cross
+    // product. It does not fix the fixed step itself: at large
     // coordinate magnitudes, 2h times the true derivative can be smaller
     // than one ulp of the coordinate, so both finite-difference samples
     // come back bit-identical and a tangent underflows to exactly zero

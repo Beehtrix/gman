@@ -354,10 +354,10 @@ template <typename T> void testNormalizeLeavesTheZeroVector() {
   expectExact(label<T>("normalize of the zero vector"), v, {0, 0, 0});
 }
 
-template <typename T> void testNormalizeLeavesATinyVector() {
+template <typename T> void testNormalizeScalesATinyVector() {
   auto v = gman::Vector<T>(T(1e-11), 0, 0);
   v.normalize();
-  expectExact(label<T>("normalize below RI_EPSILON"), v, {T(1e-11), 0, 0});
+  expectClose(label<T>("normalize of (1e-11, 0, 0)"), v, {1, 0, 0}, 2);
 }
 
 template <typename T> gman::Vector<T> firstWitness() {
@@ -502,7 +502,7 @@ template <typename T> void runAll() {
   testNormalizeReturnsSelf<T>();
   testNormalizeRoundsAtItsOwnPrecision<T>();
   testNormalizeLeavesTheZeroVector<T>();
-  testNormalizeLeavesATinyVector<T>();
+  testNormalizeScalesATinyVector<T>();
   testAdditionRoundsAtItsOwnPrecision<T>();
   testSubtractionRoundsAtItsOwnPrecision<T>();
   testAddScalarRoundsAtItsOwnPrecision<T>();

@@ -185,6 +185,10 @@ void testUntraceableRaysMiss() {
   check(control.found && control.boxTests > 0 && control.primitiveTests > 0,
         "untraceable: the control ray hits through the tree");
 
+  Probe const shortDirection = probe(bvh, GMANRay(origin, GMANVector(1e-20, 0.0, 0.0)));
+  check(shortDirection.found && sameWork(shortDirection, control),
+        "a direction of length 1e-20 traces like the control ray");
+
   struct Case {
     std::string what;
     GMANRay ray;
@@ -197,7 +201,6 @@ void testUntraceableRaysMiss() {
       {"an infinite direction component", GMANRay(origin, GMANVector(kInfinity, 0.0, 0.0))},
       {"a NaN direction component", GMANRay(origin, GMANVector(1.0, kNaN, 0.0))},
       {"a zero direction", GMANRay(origin, GMANVector(0.0, 0.0, 0.0))},
-      {"a direction under the normalization threshold", GMANRay(origin, GMANVector(1e-20, 0.0, 0.0))},
       {"a NaN tMin", GMANRay(origin, along, kNaN, RI_INFINITY)},
       {"a NaN tMax", GMANRay(origin, along, 0.0, kNaN)},
       {"tMin above tMax", GMANRay(origin, along, 10.0, 1.0)},
