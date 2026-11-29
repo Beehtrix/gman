@@ -20,9 +20,10 @@
 
 /*
  * The counts that size a parameter list, in process. GMANDictionary::allocSize
- * rejects a negative count and an element count RtInt cannot hold with
- * RIE_RANGE, computes without signed overflow, and returns exactly INT_MAX
- * when that is the answer. GMANParameterList's constructor rejects a negative
+ * rejects a negative count, a negative token quantity and an element count
+ * RtInt cannot hold with RIE_RANGE, computes without signed overflow, returns
+ * 0 for a quantity of 0 and exactly INT_MAX when that is the answer.
+ * GMANParameterList's constructor rejects a negative quantity, a negative
  * parameter count and a negative supplied length with RIE_RANGE, and
  * GMANBlobby's constructor each of its four counts. With supplied lengths, the
  * constructor stops at an array one value short of its declaration with
@@ -97,6 +98,30 @@ void checkAllocSizeNegativeCounts() {
   expectError([&] { dictionary.allocSize(kaId, 1, -1, 1, 1); }, RIE_RANGE, "a negative varying count");
   expectError([&] { dictionary.allocSize(kaId, 1, 1, -1, 1); }, RIE_RANGE, "a negative uniform count");
   expectError([&] { dictionary.allocSize(kaId, 1, 1, 1, -1); }, RIE_RANGE, "a negative facevarying count");
+}
+
+void checkAllocSizeQuantity() {
+  GMANDictionary dictionary;
+  const auto negativeId = dictionary.addToken("negative", GMANTokenEntry::CONSTANT, GMANTokenEntry::FLOAT, -1);
+  const auto wrappedId = dictionary.addToken("wrapped", GMANTokenEntry::VERTEX, GMANTokenEntry::FLOAT, -2);
+  const auto emptyId = dictionary.addToken("empty", GMANTokenEntry::CONSTANT, GMANTokenEntry::FLOAT, 0);
+
+  expectError([&] { dictionary.allocSize(negativeId, 1, 1, 1); }, RIE_RANGE, "a negative quantity");
+  expectError([&] { dictionary.allocSize(wrappedId, INT_MAX, 1, 1); }, RIE_RANGE,
+              "a negative quantity at INT_MAX vertices");
+  check(dictionary.allocSize(emptyId, 1, 1, 1) == 0, "a quantity of 0 is an empty array");
+}
+
+void checkConstructorNegativeQuantity() {
+  GMANDictionary dictionary;
+  dictionary.addToken("negative", GMANTokenEntry::CONSTANT, GMANTokenEntry::FLOAT, -1);
+  RtFloat value = 1.0f;
+  RtToken token[1] = {const_cast<RtToken>("negative")};
+  RtPointer parm[1] = {&value};
+  const RtInt supplied[1] = {1};
+
+  expectError([&] { GMANParameterList list(dictionary, 1, token, parm, 1, 1, 1, 1, supplied); }, RIE_RANGE,
+              "a negative quantity with supplied counts");
 }
 
 void checkConstructorNegativeCounts() {
@@ -176,6 +201,8 @@ void checkNullCountsTrustTheCaller() {
 int main() {
   checkAllocSizeBounds();
   checkAllocSizeNegativeCounts();
+  checkAllocSizeQuantity();
+  checkConstructorNegativeQuantity();
   checkConstructorNegativeCounts();
   checkBlobbyNegativeCounts();
   checkSuppliedLengths();

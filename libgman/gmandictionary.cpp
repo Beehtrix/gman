@@ -258,6 +258,13 @@ int GMANDictionary::allocSize(GMANTokenId id, RtInt vertex, RtInt varying, RtInt
             .c_str());
   };
 
+  if (entry.getQuantity() < 0) {
+    throw GMANError(
+        RIE_RANGE, RIE_ERROR,
+        std::format("GMANDictionary: parameter \"{}\" quantity {} is negative", entry.getName(), entry.getQuantity())
+            .c_str());
+  }
+
   std::int64_t size = getTypeSize(entry.getType());
   switch (entry.getClass()) {
   case GMANTokenEntry::VERTEX:
