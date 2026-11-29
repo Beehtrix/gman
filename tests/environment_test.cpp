@@ -244,6 +244,8 @@ void testDirectLookups(std::string const& map) {
       checkColorNear(env.environment(map, r), latLongTexel(i, j), (RtFloat)1.0e-4, what);
       checkColorNear(env.environment(map, r * (RtFloat)1.0e3), latLongTexel(i, j), (RtFloat)1.0e-4, what + " (*1e3)");
       checkColorNear(env.environment(map, r * (RtFloat)1.0e-3), latLongTexel(i, j), (RtFloat)1.0e-4, what + " (*1e-3)");
+      checkColorNear(env.environment(map, r * (RtFloat)1.0e-12), latLongTexel(i, j), (RtFloat)1.0e-4,
+                     what + " (*1e-12)");
     }
   }
   checkColorNear(env.environment(map, GMANVector((RtFloat)0.0, (RtFloat)0.0, (RtFloat)0.0)),
