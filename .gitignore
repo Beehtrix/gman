@@ -38,3 +38,6 @@ stamp-h*
 
 # Working documents, not a commit artifact
 prompts/
+
+# Per-developer editor settings
+.dir-locals.el
