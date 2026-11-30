@@ -40,6 +40,13 @@
  *    square cut by a face of width 1e-6, seen from 20000, report 1 over the
  *    square's solid angle 4 asin(0.25 / (0.25 + d^2)): the sliver's directions
  *    nearly coincide and the mesh still draws.
+ * edges of a tilted face: a receiver exactly on an edge of a tilted triangle,
+ *    which sits beside the square of half-side 1, adds nothing to the mesh: the
+ *    mesh draws nothing or every accepted draw reports the pdf the square
+ *    alone gives from that receiver, and lightSolidAnglePdf agrees. The
+ *    triangle alone draws nothing. The receivers are the midpoints and a
+ *    quarter point of its edges and, for three directions w, the point w on
+ *    the edge from the origin to 4 w of a triangle of either winding.
  * degenerate: a receiver at a triangle's vertex, on its edge, in its plane
  *    outside it and behind it, over a mesh of equal vertices and of collinear
  *    ones, in a disk's plane and behind it, at a sphere's centre and on its
@@ -51,9 +58,11 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <format>
 #include <memory>
 #include <numbers>
 #include <string>
@@ -89,6 +98,7 @@ constexpr WideReal kDiskTolerance = 3.0e-7;
 constexpr WideReal kTriangleTolerance = 5.0e-4;
 constexpr WideReal kNearPlaneTolerance = 1.0e-4;
 constexpr WideReal kFarTolerance = 1.0e-5;
+constexpr WideReal kEdgeTolerance = 1.0e-6;
 constexpr RtFloat kTinyTriangle = 1.0e-6f;
 constexpr RtFloat kSquareHalfSide = 0.5f;
 constexpr RtFloat kSliverWidth = 1.0e-6f;
@@ -221,6 +231,34 @@ void checkSolidAngle(gman::Emitter const& emitter, GMANPoint const& p, GMANPoint
         label + ": lightSolidAnglePdf reports 1 over the solid angle within tolerance");
 }
 
+WideReal firstAcceptedPdf(std::vector<gman::EmitterSample> const& draws) {
+  for (auto const& draw : draws) {
+    if (draw.pdf > 0.0f) {
+      return static_cast<WideReal>(draw.pdf);
+    }
+  }
+  return 0;
+}
+
+void checkTriangleTerm(gman::Emitter const& mesh, gman::Emitter const& square, GMANPoint const& p, GMANPoint const& hit,
+                       std::string const& label) {
+  const auto draws = gridDraws(mesh, p);
+  const auto reference = firstAcceptedPdf(gridDraws(square, p));
+  check(allFinite(draws), label + ": every field of every draw is finite");
+  check(reference > 0, label + ": the square alone draws");
+  if (!(reference > 0)) {
+    return;
+  }
+  const auto reading = readAgainst(draws, reference);
+  const auto expected = reading.accepted == 0 ? WideReal{0} : reference;
+  const auto pdf = gman::lightSolidAnglePdf(mesh, p, hit, normalPointingAt(p, hit));
+  const auto pdfError = std::fabs(static_cast<WideReal>(pdf) - expected) / reference;
+  report(label, reading, pdfError);
+  check(reading.worst <= kEdgeTolerance, label + ": every accepted draw reports the pdf the square alone gives");
+  check(pdfError <= kEdgeTolerance,
+        label + ": lightSolidAnglePdf answers 0 where no draw is accepted, else the square alone's pdf");
+}
+
 void checkDegenerate(gman::Emitter const& emitter, GMANPoint const& p, GMANPoint const& hit, std::string const& label) {
   const auto draws = gridDraws(emitter, p);
   auto zeros = true;
@@ -288,6 +326,43 @@ void testFarReceivers() {
                   kFarTolerance, "square cut by a face of width 1e-6, receiver 20000 away");
 }
 
+GMANPoint centroidOf(std::vector<GMANPoint> const& triangle) {
+  const auto mean = [&triangle](auto coordinate) {
+    return (coordinate(triangle[0]) + coordinate(triangle[1]) + coordinate(triangle[2])) / 3.0f;
+  };
+  return GMANPoint(mean([](GMANPoint const& q) { return q.getX(); }), mean([](GMANPoint const& q) { return q.getY(); }),
+                   mean([](GMANPoint const& q) { return q.getZ(); }));
+}
+
+void checkTiltedEdge(std::vector<GMANPoint> const& triangle, GMANPoint const& p, std::string const& name) {
+  const auto square = MeshEmitter({squareLoop(1.0f, 0.0f)});
+  const auto beside = MeshEmitter({squareLoop(1.0f, 0.0f), triangle});
+  const auto alone = MeshEmitter({triangle});
+  checkTriangleTerm(beside.emitter(), square.emitter(), p, GMANPoint(0.5f, 0.0f, 0.25f),
+                    "square beside a tilted triangle, receiver " + name);
+  checkDegenerate(alone.emitter(), p, centroidOf(triangle), "tilted triangle alone, receiver " + name);
+}
+
+void testTiltedFaceEdges() {
+  const auto v0 = GMANPoint(0.0f, 0.0f, 0.0f);
+  const auto v1 = GMANPoint(0.25f, 0.25f, 1.0f);
+  const auto v2 = GMANPoint(0.0f, 0.5f, -1.0f);
+  const auto triangle = std::vector<GMANPoint>{v0, v1, v2};
+  checkTiltedEdge(triangle, GMANPoint(0.125f, 0.125f, 0.5f), "at the midpoint of v0v1");
+  checkTiltedEdge(triangle, GMANPoint(0.125f, 0.375f, 0.0f), "at the midpoint of v1v2");
+  checkTiltedEdge(triangle, GMANPoint(0.0625f, 0.0625f, 0.25f), "at the quarter point of v0v1");
+
+  const auto third = GMANPoint(-0.3f, 0.45f, 0.2f);
+  for (auto const& w : {std::array<RtFloat, 3>{0.2f, 0.3f, 0.7f}, std::array<RtFloat, 3>{0.31f, 0.17f, -0.62f},
+                        std::array<RtFloat, 3>{0.13f, 0.21f, 0.55f}}) {
+    const auto onEdge = GMANPoint(w[0], w[1], w[2]);
+    const auto far = GMANPoint(4.0f * w[0], 4.0f * w[1], 4.0f * w[2]);
+    const auto name = std::format("w of ({}, {}, {}) on the edge to 4 w", w[0], w[1], w[2]);
+    checkTiltedEdge({v0, far, third}, onEdge, name);
+    checkTiltedEdge({v0, third, far}, onEdge, name + ", reversed winding");
+  }
+}
+
 void testDegenerateReceivers() {
   const auto triangle = MeshEmitter({triangleLoop(1.0f)});
   const auto centroid = GMANPoint(0.0f, 0.0f, -1.0f / 3.0f);
@@ -329,6 +404,7 @@ int main() {
   testAccuracy();
   testNearPlane();
   testFarReceivers();
+  testTiltedFaceEdges();
   testDegenerateReceivers();
 
   return checkSummary(

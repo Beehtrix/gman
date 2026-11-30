@@ -284,8 +284,11 @@ struct SphericalTriangle {
   WideReal solidAngle;
 };
 
-// Empty when a corner is p or two corners lie exactly in line with it, where a
-// direction or an edge's great circle has no unit vector.
+// Empty when a corner is p or two corners lie in line with it, where a
+// direction or an edge's great circle has no unit vector. An edge's normal is
+// the cross product of the unnormalized corner vectors, exact for RtFloat
+// points where WideReal is wider, so corners in line with p cross to exactly 0;
+// the corners' unit vectors cross to a rounding residue.
 std::optional<SphericalTriangle> sphericalTriangle(WideVector const& p, WideVector const& v0, WideVector const& v1,
                                                    WideVector const& v2) {
   const auto a = unitVector(v0 - p);
@@ -294,9 +297,9 @@ std::optional<SphericalTriangle> sphericalTriangle(WideVector const& p, WideVect
   if (!a || !b || !c) {
     return std::nullopt;
   }
-  const auto ab = unitVector(a->cross(*b));
-  const auto bc = unitVector(b->cross(*c));
-  const auto ca = unitVector(c->cross(*a));
+  const auto ab = unitVector((v0 - p).cross(v1 - p));
+  const auto bc = unitVector((v1 - p).cross(v2 - p));
+  const auto ca = unitVector((v2 - p).cross(v0 - p));
   if (!ab || !bc || !ca) {
     return std::nullopt;
   }
