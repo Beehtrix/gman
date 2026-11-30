@@ -98,7 +98,7 @@ void testPaneBetweenSphereAndFloor() {
   world.add(std::move(floor));
 
   GMANMatrix4 place;
-  place.trans(kSphereCentreX, kSphereCentreY, kSphereCentreZ);
+  place = place * gman::trans<RtFloat>(kSphereCentreX, kSphereCentreY, kSphereCentreZ);
   GMANTransform const transform = makeTransform(place);
   auto sphereOwner =
       gman::make<GMANRaySphere>(kSphereRadius, -kSphereRadius, kSphereRadius, 360.0f, GMANParameterList(), transform);

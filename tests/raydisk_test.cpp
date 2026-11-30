@@ -121,7 +121,7 @@ void testUVRoundTrip() {
 // them apart. ----
 void testRotatingTransform() {
   GMANMatrix4 matrix;
-  matrix.rot(GMANRadians(90.0), 0.0, 1.0, 0.0);
+  matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   // Rotating the disk (object-space normal (0, 0, -1), plane z == 0) 90
@@ -144,12 +144,12 @@ void testRotatingTransform() {
 // transformNormal(objectToCamera, ...) (correct) apart from
 // transformDirection(objectToCamera, ...) (the naive substitute) ----
 void testShearTransform() {
-  GMANMatrix4 matrix; // identity, then sheared
   // m[2][0] = k mixes object z into camera x (p' = p * m: x' = x + k*z)
   // while leaving z' = z, so the object's z == 0 plane still maps to
   // camera z == 0 -- the shear changes only which normal computation is
   // right, not where the plane itself sits.
-  matrix[2][0] = 2.0;
+  const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
+  const GMANMatrix4 matrix(sheared); // identity, then sheared
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayDisk disk(0.0, 1.0, 360.0, GMANParameterList(), transform);
@@ -193,7 +193,7 @@ void testIntervalRejects() {
 // so only the singular guard stands between this ray and a false hit. ----
 void testSingularTransform() {
   GMANMatrix4 matrix;
-  matrix.scale(0.0, 1.0, 1.0);
+  matrix = matrix * gman::scale<RtFloat>(0.0, 1.0, 1.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayDisk disk(0.0, 1.0, 360.0, GMANParameterList(), transform);

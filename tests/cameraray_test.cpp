@@ -34,7 +34,7 @@
  * cameraRay's raw screen point and its correctly fov-scaled direction
  * numerically identical -- a dropped fov term would still pass all of
  * them. Check 6 pins fov=60, where the two disagree: cameraRay's
- * direction has to scale by tan(fov/2) (GMANMatrix4::prjPersp's own
+ * direction has to scale by tan(fov/2) (gman::prjPersp's own
  * cot(fov/2), inverted), not stand in for the screen point unscaled.
  */
 
@@ -72,8 +72,8 @@ GMANOptions::ScreenWindowStruct squareWindow() {
 // comment for why identity or a z-only rotation would not do.
 GMANMatrix4 nonIdentityWorldToCamera() {
   GMANMatrix4 m;
-  m.rot(0.4, 1.0, 0.3, 0.0);
-  m.trans(2.0, -1.5, 4.0);
+  m = m * gman::rot<RtFloat>(0.4, 1.0, 0.3, 0.0);
+  m = m * gman::trans<RtFloat>(2.0, -1.5, 4.0);
   return m;
 }
 

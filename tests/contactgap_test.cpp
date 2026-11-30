@@ -68,7 +68,7 @@ constexpr RtFloat kLargeReceiverRadius =
 // rayoccluder_test.cpp's own sphereAt convention.
 gman::Owned<GMANRaySphere> sphereAt(RtFloat radius, RtFloat centreZ) {
   GMANMatrix4 place;
-  place.trans(0.0, 0.0, (double)centreZ);
+  place = place * gman::trans<RtFloat>(0.0, 0.0, (double)centreZ);
   auto sphere = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), makeTransform(place));
   gman::Appearance opaque;
   opaque.Os = GMANColor(1.0f, 1.0f, 1.0f);

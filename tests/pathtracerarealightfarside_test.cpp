@@ -121,7 +121,7 @@ void testFarSideOfPreviewPoint() {
   world.add(std::move(floor));
 
   GMANMatrix4 place;
-  place.trans(kFarSideCentreX, kFarSideCentreY, kFarSideCentreZ);
+  place = place * gman::trans<RtFloat>(kFarSideCentreX, kFarSideCentreY, kFarSideCentreZ);
   GMANTransform const transform = makeTransform(place);
   auto sphere = gman::make<GMANRaySphere>(kFarSideRadius, -kFarSideRadius, kFarSideRadius, 360.0f, GMANParameterList(),
                                           transform);

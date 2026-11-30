@@ -36,7 +36,7 @@ namespace gman {
 VSPerspective::VSPerspective(RtInt xr, RtInt yr, GMANOptions::ScreenWindowStruct const& s,
                              const GMANMatrix4& worldToCamera, RtFloat fov, RtFloat nearDist, RtFloat farDist)
     : GMANViewingSystem(xr, yr, s, worldToCamera) {
-  mtrx.prjPersp(fov, nearDist, farDist);
+  mtrx = gman::prjPersp(fov, nearDist, farDist);
 }
 
 GMANPoint VSPerspective::project(GMANPoint const& p) {
@@ -55,7 +55,7 @@ GMANRay VSPerspective::cameraRay(RtFloat x, RtFloat y) const {
   rasterToScreen(x, y);
 
   // project() divides camera-space x/y by z and then by tan(fov/2)
-  // (mtrx[0][0] == cot(fov/2), GMANMatrix4::prjPersp); a ray through this
+  // (mtrx[0][0] == cot(fov/2), gman::prjPersp); a ray through this
   // screen point has to invert that same factor, or it only lands back on
   // the point project() maps it to when fov happens to be 90 (tan(45) = 1).
   // The eye sits at the camera-space origin; the screen point at z=1 sets

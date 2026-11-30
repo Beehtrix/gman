@@ -203,7 +203,7 @@ void testInverseTransposeUnderNonUniformScale() {
   // uniform scale by coincidence, which is why this has to be non-uniform
   // to catch the bug.
   GMANMatrix4 scale;
-  scale.scale(3.0, 1.0, 0.5);
+  scale = scale * gman::scale<RtFloat>(3.0, 1.0, 0.5);
   GMANTransform transform = makeTransform(scale);
 
   auto prim = mgr.getRSSphere(1.0, -1.0, 1.0, 360.0, pl, options, attr, transform);

@@ -93,7 +93,7 @@ bool colorExactly(GMANColor const& a, GMANColor const& b) {
 // bare GMANRayPrimitive's appearance defaults to black/transparent.
 gman::Owned<GMANRaySphere> sphereAt(RtFloat radius, RtFloat cx, RtFloat cy, RtFloat cz) {
   GMANMatrix4 place;
-  place.trans(cx, cy, cz);
+  place = place * gman::trans<RtFloat>(cx, cy, cz);
   GMANTransform const transform = makeTransform(place);
   return gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
 }
@@ -268,7 +268,7 @@ class LayerStack {
 public:
   void addLayer(RtFloat z, GMANSurfaceShader const& shader, GMANColor const& os) {
     GMANMatrix4 place;
-    place.trans(0.0f, 0.0f, z);
+    place = place * gman::trans<RtFloat>(0.0f, 0.0f, z);
     const auto transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kLayerRadius, 360.0f, GMANParameterList(), transform);
     gman::Appearance appearance;

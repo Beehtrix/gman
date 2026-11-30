@@ -48,8 +48,8 @@ RtBasis RiHermiteBasis = {{2, 1, -2, 1}, {-3, -2, 3, -1}, {0, 1, 0, 0}, {1, 0, 0
 RtBasis RiPowerBasis = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
 
 GMANBasis::GMANBasis() {
-  uBasis.setBasis(RiBezierBasis);
-  vBasis.setBasis(RiBezierBasis);
+  uBasis = GMANMatrix4(RiBezierBasis);
+  vBasis = GMANMatrix4(RiBezierBasis);
   uStep = vStep = RI_BEZIERSTEP;
 }
 

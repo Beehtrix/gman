@@ -100,13 +100,13 @@ RtFloat pointDistance(GMANPoint const& a, GMANPoint const& b) {
 // analytic parameterization and facet-sag reasoning below still applies.
 GMANMatrix4 uniformPlacement(RtFloat scale) {
   GMANMatrix4 m;
-  m.trans(2.0, -1.0, 8.0);
+  m = m * gman::trans<RtFloat>(2.0, -1.0, 8.0);
   GMANMatrix4 r;
-  r.rot(GMANRadians(23.0), 0.3, 1.0, 0.2);
-  m.concat(r);
+  r = r * gman::rot<RtFloat>(GMANRadians(23.0), 0.3, 1.0, 0.2);
+  m = m * r;
   GMANMatrix4 s;
-  s.scale(scale, scale, scale);
-  m.concat(s);
+  s = s * gman::scale<RtFloat>(scale, scale, scale);
+  m = m * s;
   return m;
 }
 
@@ -190,10 +190,10 @@ void testSphereArea() {
     // Transforms: Translate then uniform Scale 3 sums to 9x the unit
     // sphere's own area.
     GMANMatrix4 m;
-    m.trans(5.0, -2.0, 11.0);
+    m = m * gman::trans<RtFloat>(5.0, -2.0, 11.0);
     GMANMatrix4 s;
-    s.scale(3.0, 3.0, 3.0);
-    m.concat(s);
+    s = s * gman::scale<RtFloat>(3.0, 3.0, 3.0);
+    m = m * s;
 
     GMANWorld world;
     world.add(gman::make<GMANRaySphere>(1.0, -1.0, 1.0, 360.0, GMANParameterList(), makeTransform(m)));
@@ -215,7 +215,7 @@ void testSphereArea() {
     // "absent primitives" skipped-count requirement, using a second kind
     // of undiceable primitive (a bare GMANPrimitive) alongside it.
     GMANMatrix4 singular;
-    singular.scale(1.0, 1.0, 0.0);
+    singular = singular * gman::scale<RtFloat>(1.0, 1.0, 0.0);
 
     GMANWorld world;
     world.add(gman::make<GMANRaySphere>(radius, -radius, radius, 360.0, GMANParameterList()));
@@ -410,13 +410,13 @@ void testPolygonArea() {
   // here is the first one a local point meets.
   RtFloat const sx = 1.6f, sy = 0.7f, sz = 1.3f;
   GMANMatrix4 m;
-  m.scale(sx, sy, sz);
+  m = m * gman::scale<RtFloat>(sx, sy, sz);
   GMANMatrix4 r;
-  r.rot(GMANRadians(35.0), 0.4, 1.0, 0.2);
-  m.concat(r);
+  r = r * gman::rot<RtFloat>(GMANRadians(35.0), 0.4, 1.0, 0.2);
+  m = m * r;
   GMANMatrix4 t;
-  t.trans(2.0, -3.0, 10.0);
-  m.concat(t);
+  t = t * gman::trans<RtFloat>(2.0, -3.0, 10.0);
+  m = m * t;
 
   std::vector<GMANPoint> vertices;
   for (GMANPoint const& p : local) {
@@ -830,13 +830,13 @@ void testSpherePoleSeam() {
 void testNonUniformScaleNormal() {
   RtFloat const radius = 1.0f;
   GMANMatrix4 m;
-  m.trans(1.0, 2.0, 9.0);
+  m = m * gman::trans<RtFloat>(1.0, 2.0, 9.0);
   GMANMatrix4 r;
-  r.rot(GMANRadians(17.0), 0.2, 1.0, 0.4);
-  m.concat(r);
+  r = r * gman::rot<RtFloat>(GMANRadians(17.0), 0.2, 1.0, 0.4);
+  m = m * r;
   GMANMatrix4 s;
-  s.scale(5.0, 1.0, 1.0);
-  m.concat(s);
+  s = s * gman::scale<RtFloat>(5.0, 1.0, 1.0);
+  m = m * s;
 
   GMANWorld world;
   auto sphereOwner = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0, GMANParameterList(), makeTransform(m));

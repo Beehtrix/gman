@@ -75,7 +75,7 @@
 GMANMatrixStorage::~GMANMatrixStorage() {};
 
 // ONE MATRIX
-GMANOneMatrix::GMANOneMatrix(GMANMatrix4& m) { mx = m; }
+GMANOneMatrix::GMANOneMatrix(GMANMatrix4 const& m) { mx = m; }
 GMANMatrix4 GMANOneMatrix::interpolate(RtFloat /*tm*/) { return mx; }
 RtInt GMANOneMatrix::getSamplesQuantity() { return 1; }
 
@@ -152,7 +152,7 @@ RtVoid GMANTransform::concat(GMANTransform& t) {
   if (a == 1 && b == 1) { // =======
     // FIXME: Change transform in place instead of replacing
     m = interpolate(0);
-    m.concat(t.storage->interpolate(0));
+    m = m * t.storage->interpolate(0);
     GMANOneMatrix* om = new GMANOneMatrix(m);
     delete storage;
     storage = om;
@@ -161,8 +161,7 @@ RtVoid GMANTransform::concat(GMANTransform& t) {
     GMANMovingMatrix* mm = new GMANMovingMatrix(*t1);
     m = interpolate(0);
     for (RtInt i = 0; i < mm->getSamplesQuantity(); i++) {
-      mm->get(i) = m;
-      mm->get(i).concat(t1->get(i));
+      mm->get(i) = m * t1->get(i);
     }
     delete storage;
     storage = mm;
@@ -170,7 +169,7 @@ RtVoid GMANTransform::concat(GMANTransform& t) {
     GMANMovingMatrix* t1 = dynamic_cast<GMANMovingMatrix*>(storage);
     m = t.storage->interpolate(0);
     for (RtInt i = 0; i < t1->getSamplesQuantity(); i++) {
-      t1->get(i).concat(m);
+      t1->get(i) = t1->get(i) * m;
     }
   } else if (a > 1 && b > 1) { // =======
     GMANMovingMatrix *t1, *t2;
@@ -186,8 +185,7 @@ RtVoid GMANTransform::concat(GMANTransform& t) {
 
     const auto mm = new GMANMovingMatrix(tm);
     for (RtInt j = 0; j < mm->getSamplesQuantity(); j++) {
-      mm->get(j) = t1->interpolate(mm->getTime(j));
-      mm->get(j).concat(t2->interpolate(mm->getTime(j)));
+      mm->get(j) = t1->interpolate(mm->getTime(j)) * t2->interpolate(mm->getTime(j));
     }
     delete storage;
     storage = mm;

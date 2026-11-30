@@ -44,7 +44,7 @@ private:
   GMANMatrix4 mx;
 
 public:
-  GMANOneMatrix(GMANMatrix4& m);
+  GMANOneMatrix(GMANMatrix4 const& m);
 
   GMANMatrix4 interpolate(RtFloat tm);
   RtInt getSamplesQuantity();

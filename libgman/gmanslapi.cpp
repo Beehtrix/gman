@@ -83,9 +83,8 @@ RtFloat GMANPTLined(const GMANPoint& p0, const GMANPoint& p1, const GMANPoint& q
 }
 
 GMANPoint GMANRotate(const GMANPoint& q, RtFloat angle, const GMANPoint& p1, const GMANPoint& p2) {
-  GMANMatrix4 m;
   GMANVector a(p1, p2);
-  m.rot(angle, a.getX(), a.getY(), a.getZ());
+  GMANMatrix4 const m = gman::rot(angle, a.getX(), a.getY(), a.getZ());
   GMANVector b(p1, q);
   return p1 + gman::transformDirection(m, b);
 }

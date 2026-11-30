@@ -329,7 +329,7 @@ RtVoid GMANRenderManImpl::RiWorldBegin(RtVoid) {
   // RiProjection is legal only before RiWorldBegin, so the CTM right here
   // *is* the world-to-camera transform -- nothing after this point can
   // still be camera setup. RenderMan's camera looks down +z (left-handed);
-  // GMANMatrix4::prjPersp relies on that to give w=z its sign.
+  // gman::prjPersp relies on that to give w=z its sign.
   GMANMatrix4 worldToCamera = getTransform().interpolate(0.0);
 
   // FIXME FIXME FIXME
@@ -1081,44 +1081,34 @@ RtVoid GMANRenderManImpl::RiPerspective(RtFloat fov) {
   if (!allowed(cmdPerspective)) {
     return;
   }
-  GMANMatrix4 m;
-  m.persp(fov);
-  buildTransform(m);
+  buildTransform(gman::persp(fov));
 }
 RtVoid GMANRenderManImpl::RiTranslate(RtFloat dx, RtFloat dy, RtFloat dz) {
   if (!allowed(cmdTranslate)) {
     return;
   }
-  GMANMatrix4 m;
-  m.trans(dx, dy, dz);
-  buildTransform(m);
+  buildTransform(gman::trans(dx, dy, dz));
 }
 RtVoid GMANRenderManImpl::RiRotate(RtFloat angle, RtFloat dx, RtFloat dy, RtFloat dz) {
   if (!allowed(cmdRotate)) {
     return;
   }
-  GMANMatrix4 m;
-  m.rot(angle * DEGTORAD, dx, dy, dz);
-  buildTransform(m);
+  buildTransform(gman::rot<RtFloat>(angle * DEGTORAD, dx, dy, dz));
 }
 RtVoid GMANRenderManImpl::RiScale(RtFloat sx, RtFloat sy, RtFloat sz) {
   if (!allowed(cmdScale)) {
     return;
   }
-  GMANMatrix4 m;
-  m.scale(sx, sy, sz);
-  buildTransform(m);
+  buildTransform(gman::scale(sx, sy, sz));
 }
 RtVoid GMANRenderManImpl::RiSkew(RtFloat angle, RtFloat dx1, RtFloat dy1, RtFloat dz1, RtFloat dx2, RtFloat dy2,
                                  RtFloat dz2) {
   if (!allowed(cmdSkew)) {
     return;
   }
-  GMANMatrix4 m;
   GMANVector a(dx1, dy1, dz1);
   GMANVector b(dx2, dy2, dz2);
-  m.skew(angle, a, b);
-  buildTransform(m);
+  buildTransform(gman::skew(angle, a, b));
 }
 RtVoid GMANRenderManImpl::RiDeformationV(RtToken /*name*/, RtInt /*n*/, RtToken /*tokens*/[], RtPointer /*parms*/[]) {}
 RtVoid GMANRenderManImpl::RiCoordinateSystem(RtToken /*space*/) {

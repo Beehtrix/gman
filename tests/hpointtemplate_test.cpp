@@ -160,8 +160,7 @@ template <typename T> void testMatrixMultiplyAssign() {
 
 template <typename T> void testMatrixMultiplyAssignTranslates() {
   auto h = gman::HPoint<T>(1, 2, 3, 1);
-  auto translation = gman::Matrix4<T>();
-  translation.trans(10, 20, 30);
+  const auto translation = gman::trans<T>(10, 20, 30);
   h *= translation;
   expectExact(label<T>("operator*=(Matrix4) by a translation"), h, {11, 22, 33, 1});
 }

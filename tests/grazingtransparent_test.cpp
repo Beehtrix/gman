@@ -106,7 +106,7 @@ int main() {
   attr.setOpacity(opacity);
 
   GMANMatrix4 place;
-  place.trans(0.0, 0.0, kSphereZ);
+  place = place * gman::trans<RtFloat>(0.0, 0.0, kSphereZ);
   GMANTransform transform = makeTransform(place);
   auto sphere =
       gman::make<GMANRaySphere>(kSphereRadius, -kSphereRadius, kSphereRadius, 360.0f, GMANParameterList(), transform);

@@ -500,7 +500,7 @@ void foldLocalAhead(GMANTransform& local, GMANGraphicState::TransformStack& tran
 
 } // namespace
 
-RtVoid GMANGraphicState::buildTransform(GMANMatrix4& m) {
+RtVoid GMANGraphicState::buildTransform(GMANMatrix4 const& m) {
   if (motion == 1) { // in motion
     if (motionIndex == 0) {
       GMANMovingMatrix mm2(samples);

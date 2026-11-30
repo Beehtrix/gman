@@ -129,7 +129,7 @@ void testFarRootFromInside() {
 // ---- check 5a: a rotation places the cylinder's axis along camera x ----
 void testRotatingTransform() {
   GMANMatrix4 matrix;
-  matrix.rot(GMANRadians(90.0), 0.0, 1.0, 0.0);
+  matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCylinder cylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
@@ -149,8 +149,8 @@ void testRotatingTransform() {
 // cannot -- tests/raydisk_test.cpp's own testShearTransform is the model.
 // ----
 void testShearTransform() {
-  GMANMatrix4 matrix; // identity, then sheared
-  matrix[2][0] = 2.0;
+  const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
+  const GMANMatrix4 matrix(sheared); // identity, then sheared
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCylinder cylinder(1.0, -2.0, 2.0, 360.0, GMANParameterList(), transform);
@@ -176,7 +176,7 @@ void testShearTransform() {
 // documents. ----
 void testUniformScale() {
   GMANMatrix4 matrix;
-  matrix.scale(2.0, 2.0, 2.0);
+  matrix = matrix * gman::scale<RtFloat>(2.0, 2.0, 2.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCylinder cylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
@@ -197,7 +197,7 @@ void testUniformScale() {
 // x or y, which the a == 0 guard would reject anyway. ----
 void testSingularTransform() {
   GMANMatrix4 matrix;
-  matrix.scale(1.0, 1.0, 0.0);
+  matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCylinder cylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);

@@ -49,6 +49,7 @@
 
 #include "check.h"
 #include "gmanhpoint.h"
+#include "gmanmatrix.h"
 #include "gmanmatrix4.h"
 #include "gmanpoint.h"
 #include "gmanvector.h"
@@ -83,10 +84,10 @@ template <typename T> std::vector<T> partsOf(gman::Vector4<T> const& v) {
   return {v.getX(), v.getY(), v.getZ(), v.getW()};
 }
 
-template <typename T> std::vector<T> partsOf(gman::Matrix4<T> const& m) {
+template <typename T, std::size_t N> std::vector<T> partsOf(gman::Matrix<T, N> const& m) {
   auto all = std::vector<T>();
-  for (std::size_t i = 0; i < 4; ++i) {
-    for (std::size_t j = 0; j < 4; ++j) {
+  for (std::size_t i = 0; i < N; ++i) {
+    for (std::size_t j = 0; j < N; ++j) {
       all.push_back(m[i][j]);
     }
   }
@@ -96,35 +97,29 @@ template <typename T> std::vector<T> partsOf(gman::Matrix4<T> const& m) {
 template <typename T> using OtherInstance = std::conditional_t<std::is_same_v<T, RtFloat>, gman::PartnerReal, RtFloat>;
 
 template <typename T> gman::Matrix4<T> sequentialMatrix() {
-  auto m = gman::Matrix4<T>();
+  T entries[4][4];
   for (std::size_t i = 0; i < 4; ++i) {
     for (std::size_t j = 0; j < 4; ++j) {
-      m[i][j] = static_cast<T>(4 * i + j + 1);
+      entries[i][j] = static_cast<T>(4 * i + j + 1);
     }
   }
-  return m;
+  return gman::Matrix4<T>(entries);
 }
 
 template <typename T> gman::Matrix4<T> columnWitnessMatrix() {
-  auto m = gman::Matrix4<T>();
-  m[0][0] = reciprocal<T, 3>;
-  m[1][1] = reciprocal<T, 7>;
-  m[2][2] = reciprocal<T, 11>;
-  m[0][3] = reciprocal<T, 5>;
-  m[1][3] = reciprocal<T, 13>;
-  m[2][3] = reciprocal<T, 17>;
-  return m;
+  const T entries[4][4] = {{reciprocal<T, 3>, 0, 0, reciprocal<T, 5>},
+                           {0, reciprocal<T, 7>, 0, reciprocal<T, 13>},
+                           {0, 0, reciprocal<T, 11>, reciprocal<T, 17>},
+                           {0, 0, 0, 1}};
+  return gman::Matrix4<T>(entries);
 }
 
 template <typename T> gman::Matrix4<T> rowWitnessMatrix() {
-  auto m = gman::Matrix4<T>();
-  m[0][0] = reciprocal<T, 3>;
-  m[1][1] = reciprocal<T, 7>;
-  m[2][2] = reciprocal<T, 11>;
-  m[3][0] = reciprocal<T, 5>;
-  m[3][1] = reciprocal<T, 13>;
-  m[3][2] = reciprocal<T, 17>;
-  return m;
+  const T entries[4][4] = {{reciprocal<T, 3>, 0, 0, 0},
+                           {0, reciprocal<T, 7>, 0, 0},
+                           {0, 0, reciprocal<T, 11>, 0},
+                           {reciprocal<T, 5>, reciprocal<T, 13>, reciprocal<T, 17>, 1}};
+  return gman::Matrix4<T>(entries);
 }
 
 template <typename T> std::vector<T> partsOf(std::vector<T> const& values) { return values; }

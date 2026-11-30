@@ -21,7 +21,6 @@
 #include <cmath>
 #include <optional>
 
-#include "gmanerror.h"
 #include "gmanmatrix4.h"
 #include "gmanpoint.h"
 #include "gmanvector.h"
@@ -38,20 +37,18 @@ public:
   // The identity, its own inverse.
   InvertibleMatrix() = default;
 
-  // Inverts forward once. Empty when GMANMatrix4::invert throws, or when the
+  // Inverts forward once. Empty when GMANMatrix4::inverted is empty, or when the
   // determinant of forward or of backward is exactly 0 or non-finite. Throws
   // nothing.
   static std::optional<InvertibleMatrix> of(GMANMatrix4 const& forward) {
-    GMANMatrix4 backward = forward;
-    try {
-      backward.invert();
-    } catch (GMANError const&) {
+    const auto backward = forward.inverted();
+    if (!backward) {
       return std::nullopt;
     }
-    if (!hasUsableDeterminant(forward) || !hasUsableDeterminant(backward)) {
+    if (!hasUsableDeterminant(forward) || !hasUsableDeterminant(*backward)) {
       return std::nullopt;
     }
-    return InvertibleMatrix(forward, backward);
+    return InvertibleMatrix(forward, *backward);
   }
 
   GMANMatrix4 const& forward() const { return forwardMatrix; }
@@ -61,7 +58,7 @@ public:
   InvertibleMatrix inverse() const { return InvertibleMatrix(backwardMatrix, forwardMatrix); }
 
 private:
-  static bool hasUsableDeterminant(GMANMatrix4 m) {
+  static bool hasUsableDeterminant(GMANMatrix4 const& m) {
     const auto determinant = m.determinant();
     return determinant != 0 && std::isfinite(determinant);
   }

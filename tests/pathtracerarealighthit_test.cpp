@@ -114,7 +114,7 @@ bool cornersAllMissEmitter(gman::VSPerspective& viewingSys, int px, int py) {
 
 GMANRaySphere* addEmitterSphere(GMANWorld& world, GMANLight const& areaLight) {
   GMANMatrix4 place;
-  place.trans(0.0, 0.0, kEmitterCentreZ);
+  place = place * gman::trans<RtFloat>(0.0, 0.0, kEmitterCentreZ);
   GMANTransform const transform = makeTransform(place);
   auto sphereOwner = gman::make<GMANRaySphere>(kEmitterRadius, -kEmitterRadius, kEmitterRadius, 360.0f,
                                                GMANParameterList(), transform);
@@ -166,8 +166,8 @@ bool cornersAllOnBackDisk(gman::VSPerspective& viewingSys, int px, int py) {
 
 GMANRayDisk* addBackFacingDisk(GMANWorld& world, GMANLight const& areaLight) {
   GMANMatrix4 place;
-  place.rot(GMANRadians(180.0f), 1.0f, 0.0f, 0.0f);
-  place.trans(kBackDiskCentreX, 0.0f, kEmitterCentreZ);
+  place = place * gman::rot<RtFloat>(GMANRadians(180.0f), 1.0f, 0.0f, 0.0f);
+  place = place * gman::trans<RtFloat>(kBackDiskCentreX, 0.0f, kEmitterCentreZ);
   GMANTransform const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kBackDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
@@ -307,7 +307,7 @@ void testMirrorBounce() {
   GMANRaySphere* emitter = addEmitterSphere(world, areaLight);
 
   GMANMatrix4 mirrorPlace;
-  mirrorPlace.trans(kMirrorCentreX, 0.0, kMirrorCentreZ);
+  mirrorPlace = mirrorPlace * gman::trans<RtFloat>(kMirrorCentreX, 0.0, kMirrorCentreZ);
   GMANTransform const mirrorTransform = makeTransform(mirrorPlace);
   auto mirrorOwner = gman::make<GMANRaySphere>(kMirrorRadius, -kMirrorRadius, kMirrorRadius, 360.0f,
                                                GMANParameterList(), mirrorTransform);

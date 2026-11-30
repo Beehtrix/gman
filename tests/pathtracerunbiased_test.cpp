@@ -115,7 +115,7 @@ struct HairlineScene {
                      GMANVector(kLightDirectionX, kLightDirectionY, kLightDirectionZ)),
         viewingSys(kFrameSize, kFrameSize, squareScreenWindow(), identity, kViewFov, kSceneNear, kSceneFar) {
     GMANMatrix4 place;
-    place.trans(0.0f, 0.0f, kRingDepth);
+    place = place * gman::trans<RtFloat>(0.0f, 0.0f, kRingDepth);
     auto ring = gman::make<GMANRayTorus>(kRingMajorRadius, kRingMinorRadius, -kHalfTurn, kHalfTurn, kFullTurn,
                                          GMANParameterList(), makeTransform(place));
     gman::Appearance appearance;

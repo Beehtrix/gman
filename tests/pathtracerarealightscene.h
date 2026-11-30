@@ -50,7 +50,7 @@ inline constexpr RtFloat kAreaLe = 10.0f;
 inline GMANRaySphere* addEmittingSphere(GMANWorld& world, GMANLight const& areaLight, RtFloat radius, RtFloat centreX,
                                         RtFloat centreY, RtFloat centreZ) {
   GMANMatrix4 place;
-  place.trans(centreX, centreY, centreZ);
+  place = place * gman::trans<RtFloat>(centreX, centreY, centreZ);
   GMANTransform const transform = makeTransform(place);
   auto sphereOwner = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
   auto* const sphere = sphereOwner.get();

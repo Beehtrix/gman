@@ -115,7 +115,7 @@ StackRender renderStack(int layerCount) {
   for (int layer = 0; layer < layerCount; ++layer) {
     RtFloat const z = kFirstLayerZ + (RtFloat)layer * kLayerSpacing;
     GMANMatrix4 place;
-    place.trans(0.0, 0.0, z);
+    place = place * gman::trans<RtFloat>(0.0, 0.0, z);
     GMANTransform transform = makeTransform(place);
     world.add(renderer.getPrimitiveFactory()->getRSDisk(0.0, kDiskRadius, 360.0, GMANParameterList(), options, attr,
                                                         transform));

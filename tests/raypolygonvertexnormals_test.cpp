@@ -344,7 +344,7 @@ void testContinuityAcrossDiagonal() {
 void testNonUniformScaleUsesInverseTranspose() {
   constexpr double scaleX = 2.0;
   GMANMatrix4 matrix;
-  matrix.scale((RtFloat)scaleX, 1.0f, 1.0f);
+  matrix = matrix * gman::scale<RtFloat>((RtFloat)scaleX, 1.0f, 1.0f);
   GMANTransform transform = makeTransform(matrix);
 
   std::array<Vec3, 4> const normals = tiltedNormals();
@@ -624,7 +624,7 @@ void testNonFiniteLiftLeavesNoShadowOrigin() {
 
 void testSingularTransformShadesFlat() {
   GMANMatrix4 matrix;
-  matrix.scale(1.0f, 1.0f, 0.0f);
+  matrix = matrix * gman::scale<RtFloat>(1.0f, 1.0f, 0.0f);
   GMANTransform transform = makeTransform(matrix);
   Built built;
   std::string const log = capturedWarnings("raypolygonvertexnormals_singular.log", [&] {

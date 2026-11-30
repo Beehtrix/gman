@@ -26,10 +26,10 @@
 
 #pragma once
 
-#include <cstddef>
 #include <type_traits>
 
 #include "gman/export.h"
+#include "gmanmatrix.h"
 #include "gmanreal.h"
 #include "ri.h"
 
@@ -45,74 +45,54 @@ using GMANVector = gman::Vector<RtFloat>;
 
 namespace gman {
 
-// A 4x4 matrix over the real scalar T. A 4x4 array of any arithmetic type builds
-// a Matrix4 or sets its basis, and Matrix4<U> converts explicitly to Matrix4<T>.
-template <typename T> class GMAN_EXPORT Matrix4 {
-private:
-  T mtrx[4][4];
+template <typename T> class GMAN_EXPORT Matrix4;
+
+/// A 4x4 matrix over the real scalar T, an immutable value: Matrix's operations return a new
+/// matrix and the in-place mutators of earlier versions are deleted. A 4x4 array of any
+/// arithmetic type builds a Matrix4, and Matrix4<U> converts explicitly to Matrix4<T>. A
+/// Matrix<T, 4> converts implicitly, so a product rebinds a Matrix4. The builders
+/// persp, trans, rot, scale, skew, prjPersp and prjOrtho return the matrix of their transform;
+/// a caller composes by value, m = m * gman::trans(dx, dy, dz).
+template <typename T> class GMAN_EXPORT Matrix4 : public Matrix<T, 4> {
+protected:
+  using Matrix<T, 4>::mtrx;
 
 public:
-  Matrix4();
+  Matrix4() = default;
+  Matrix4(Matrix<T, 4> const& m) : Matrix<T, 4>(m) {}
+
   template <typename U>
     requires std::is_arithmetic_v<U>
-  explicit Matrix4(U const (*m)[4]) {
-    for (int i = 0; i < 4; i++)
-      for (int j = 0; j < 4; j++)
-        mtrx[i][j] = static_cast<T>(m[i][j]);
-  }
+  explicit Matrix4(U const (*m)[4]) : Matrix<T, 4>(m) {}
 
-  template <typename U> explicit Matrix4(Matrix4<U> const& m) {
-    for (int i = 0; i < 4; i++)
-      for (int j = 0; j < 4; j++)
-        mtrx[i][j] = static_cast<T>(m[i][j]);
-  }
+  template <typename U> explicit Matrix4(Matrix4<U> const& m) : Matrix<T, 4>(static_cast<Matrix<U, 4> const&>(m)) {}
 
-  void identity();
-  void concat(Matrix4 const& m);
-  void persp(T fov);
-  void trans(T dx, T dy, T dz);
-  void rot(T angle, T dx, T dy, T dz);
-  void scale(T sx, T sy, T sz);
-  void skew(T angle, Vector<T>& a, Vector<T>& b);
+  void identity() = delete;
+  void concat(Matrix4 const& m) = delete;
+  Matrix4& assign(Matrix4 const& m) = delete;
+  void persp(T fov) = delete;
+  void trans(T dx, T dy, T dz) = delete;
+  void rot(T angle, T dx, T dy, T dz) = delete;
+  void scale(T sx, T sy, T sz) = delete;
+  void skew(T angle, Vector<T>& a, Vector<T>& b) = delete;
+  void prjPersp(T fov, T nearOne, T farOne) = delete;
+  void prjOrtho(T nearOne, T farOne) = delete;
 
-  void prjPersp(T fov, T nearOne, T farOne);
-  void prjOrtho(T nearOne, T farOne);
-
-  T determinant();
-  void invert();
+  template <typename U>
+    requires std::is_arithmetic_v<U>
+  void setBasis(U const (&b)[4][4]) = delete;
 
   void p3m(int n, T* src, T* dest) const;
   void p4m(int n, T* src, T* dest) const;
-
-  Matrix4 operator*(T f) const;
-  Matrix4& operator*=(T f);
-  Matrix4 operator*(Matrix4 const& m) const;
-  Matrix4& operator*=(Matrix4 const& m);
-  Matrix4 operator+(Matrix4 const& m) const;
-  Matrix4& operator+=(Matrix4 const& m);
-
-  Matrix4(Matrix4 const& m) = default;
-
-  Matrix4& operator=(Matrix4 const& m);
-
-  Matrix4& assign(Matrix4 const& m);
-
-  template <typename U>
-    requires std::is_arithmetic_v<U>
-  void setBasis(U const (&b)[4][4]) {
-    for (int i = 0; i < 4; i++) {
-      for (int j = 0; j < 4; j++) {
-        mtrx[i][j] = static_cast<T>(b[i][j]);
-      }
-    }
-  }
-
-  T* operator[](std::size_t i) { return mtrx[i]; }
-
-  T const* operator[](std::size_t i) const { return mtrx[i]; }
-
-  T const (&get() const)[4][4] { return mtrx; }
 };
+
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> persp(T fov);
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> trans(T dx, T dy, T dz);
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> rot(T angle, T dx, T dy, T dz);
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> scale(T sx, T sy, T sz);
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> skew(T angle, Vector<T>& a, Vector<T>& b);
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> prjPersp(T fov, T nearOne, T farOne);
+template <typename T> [[nodiscard]] GMAN_EXPORT Matrix4<T> prjOrtho(T nearOne, T farOne);
 
 } // namespace gman
 

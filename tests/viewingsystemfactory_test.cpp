@@ -22,7 +22,8 @@
  * gman::makeViewingSystem returns the viewing system for a
  * gman::ViewingSystemInputs: orthographic when the projection name is
  * "orthographic", perspective for any other name, with the fov, screen window,
- * raster resolution and world-to-camera matrix carried through.
+ * raster resolution and world-to-camera matrix carried through. A world-to-camera
+ * matrix with no inverse throws GMANError with code RIE_MATH.
  *
  * Revert check: making makeViewingSystem always build the perspective system
  * turns the orthographic ray assertions red.
@@ -34,6 +35,7 @@
 #include <string>
 
 #include "check.h"
+#include "gmanerror.h"
 #include "gmanmatrix4.h"
 #include "gmanray.h"
 #include "gmanviewingsystem.h"
@@ -61,8 +63,8 @@ gman::ViewingSystemInputs inputsFor(std::string const& projectionName, RtFloat f
 
 GMANMatrix4 nonIdentityWorldToCamera() {
   GMANMatrix4 m;
-  m.rot(0.4, 1.0, 0.3, 0.0);
-  m.trans(2.0, -1.5, 4.0);
+  m = m * gman::rot<RtFloat>(0.4, 1.0, 0.3, 0.0);
+  m = m * gman::trans<RtFloat>(2.0, -1.5, 4.0);
   return m;
 }
 
@@ -126,12 +128,24 @@ void testWorldToCameraCarried() {
   }
 }
 
+void testSingularWorldToCameraThrows() {
+  GMANMatrix4 const singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
+  auto code = RtInt(0);
+  try {
+    static_cast<void>(gman::makeViewingSystem(inputsFor("perspective", 90.0), singular));
+  } catch (GMANError const& error) {
+    code = error.getCode();
+  }
+  check(code == RIE_MATH, "factory: a singular world-to-camera matrix throws GMANError with code RIE_MATH");
+}
+
 } // namespace
 
 int main() {
   testProjectionName();
   testFovReachesProjection();
   testWorldToCameraCarried();
+  testSingularWorldToCameraThrows();
 
   return checkSummary("the factory builds the viewing system its inputs name");
 }

@@ -129,7 +129,7 @@ void testScaledLargeOccludedFloor() {
   world.add(std::move(floor));
 
   GMANMatrix4 place;
-  place.trans(kSphereCentreX * kScale, kSphereCentreY * kScale, kSphereCentreZ * kScale);
+  place = place * gman::trans<RtFloat>(kSphereCentreX * kScale, kSphereCentreY * kScale, kSphereCentreZ * kScale);
   GMANTransform const transform = makeTransform(place);
   RtFloat const scaledRadius = kSphereRadius * kScale;
   auto sphere =

@@ -196,8 +196,8 @@ void testBicubicPeriodicClosure() {
 // same periodic identity testBicubicPeriodicClosure checks under Bezier.
 void testBicubicBSplinePeriodicClosureAtMinimum() {
   GMANMatrix4 uMat, vMat;
-  uMat.setBasis(RiBSplineBasis);
-  vMat.setBasis(RiBSplineBasis);
+  uMat = GMANMatrix4(RiBSplineBasis);
+  vMat = GMANMatrix4(RiBSplineBasis);
   GMANBasis basis(uMat, 1, vMat, 1);
 
   // nu=3 periodic (the step=1 floor), nv=4 nonperiodic (one v sub-patch).

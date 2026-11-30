@@ -70,7 +70,7 @@ GMANOptions::ScreenWindowStruct squareScreenWindow() {
 GMANPrimitive* addSphereAt(GMANRaytraceRenderer& renderer, GMANWorld& world, GMANOptions& options, GMANAttributes& attr,
                            RtFloat centreZ) {
   GMANMatrix4 place;
-  place.trans(0.0, 0.0, centreZ);
+  place = place * gman::trans<RtFloat>(0.0, 0.0, centreZ);
   GMANTransform transform = makeTransform(place);
   auto sphereOwner =
       renderer.getPrimitiveFactory()->getRSSphere(1.0, -1.0, 1.0, 360.0, GMANParameterList(), options, attr, transform);
@@ -178,7 +178,7 @@ int main() {
   GMANWorld world;
 
   GMANMatrix4 place;
-  place.trans(0.0, 0.0, 5.0);
+  place = place * gman::trans<RtFloat>(0.0, 0.0, 5.0);
   GMANTransform transform = makeTransform(place);
 
   GMANAttributes attr;

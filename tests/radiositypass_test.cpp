@@ -183,7 +183,7 @@ GMANTransform identityTransform() {
 
 GMANTransform translationTransform(RtFloat x, RtFloat y, RtFloat z) {
   GMANMatrix4 matrix;
-  matrix.trans(x, y, z);
+  matrix = matrix * gman::trans<RtFloat>(x, y, z);
   return makeTransform(matrix);
 }
 

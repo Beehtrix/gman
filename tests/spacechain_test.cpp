@@ -87,7 +87,7 @@ void testFullChain() {
   // Camera setup: "Translate 0 0 5" before RiWorldBegin, matching
   // tests/rib/sphere.rib.
   GMANMatrix4 worldToCamera;
-  worldToCamera.trans(0.0, 0.0, 5.0);
+  worldToCamera = worldToCamera * gman::trans<RtFloat>(0.0, 0.0, 5.0);
 
   gman::VSPerspective vs(100, 100, sw, worldToCamera, 90.0, 1.0, 100.0);
 
@@ -98,7 +98,7 @@ void testFullChain() {
   // the CTM (it snapshots it) and a local transform applies to the point
   // before everything already accumulated, not after.
   GMANMatrix4 localTranslate;
-  localTranslate.trans(1.0, 0.0, 0.0);
+  localTranslate = localTranslate * gman::trans<RtFloat>(1.0, 0.0, 0.0);
   GMANTransform objectCTM = makeTransform(worldToCamera);
   GMANTransform localXform = makeTransform(localTranslate);
   localXform.concat(objectCTM);

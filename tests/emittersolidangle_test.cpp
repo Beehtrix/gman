@@ -917,11 +917,11 @@ std::uint32_t runSwitchCases(DiskEmitter const& emitter, Rectangle const& bounds
 
 void testDisks() {
   GMANMatrix4 rigid;
-  rigid.rot(GMANRadians(30.0f), 1.0f, 0.0f, 0.0f);
-  rigid.trans(0.3f, -0.2f, 1.5f);
+  rigid = rigid * gman::rot<RtFloat>(GMANRadians(30.0f), 1.0f, 0.0f, 0.0f);
+  rigid = rigid * gman::trans<RtFloat>(0.3f, -0.2f, 1.5f);
   GMANMatrix4 skewed;
-  skewed.rot(GMANRadians(45.0f), 0.0f, 1.0f, 0.0f);
-  skewed.scale(2.0f, 1.0f, 1.0f);
+  skewed = skewed * gman::rot<RtFloat>(GMANRadians(45.0f), 0.0f, 1.0f, 0.0f);
+  skewed = skewed * gman::scale<RtFloat>(2.0f, 1.0f, 1.0f);
 
   const auto unit = DiskEmitter(1.0f, 360.0f, rigid);
   const auto unitBounds = Rectangle{-1.0, 1.0, -1.0, 1.0};
@@ -944,7 +944,7 @@ void testDisks() {
               "rotated, non-uniformly scaled disk, within its switch", 33u);
 
   GMANMatrix4 turned;
-  turned.rot(GMANRadians(30.0f), 1.0f, 0.0f, 0.0f);
+  turned = turned * gman::rot<RtFloat>(GMANRadians(30.0f), 1.0f, 0.0f, 0.0f);
   const auto large = DiskEmitter(4.0f, 360.0f, turned);
   runDiskCase(large, {0.0, 0.0, -1.0e-3}, Rectangle{-4.0, 4.0, -4.0, 4.0}, true, Strategy::solidAngle,
               "radius-4 disk, 1e-3 above its centre", 34u);
@@ -1122,10 +1122,10 @@ void runSphereCase(SphereEmitter const& emitter, Vec const& objectP, bool rigid,
 
 void testSpheres() {
   GMANMatrix4 rigid;
-  rigid.rot(GMANRadians(30.0f), 1.0f, 0.0f, 0.0f);
-  rigid.trans(0.3f, -0.2f, 1.5f);
+  rigid = rigid * gman::rot<RtFloat>(GMANRadians(30.0f), 1.0f, 0.0f, 0.0f);
+  rigid = rigid * gman::trans<RtFloat>(0.3f, -0.2f, 1.5f);
   GMANMatrix4 stretched;
-  stretched.scale(2.0f, 1.0f, 1.0f);
+  stretched = stretched * gman::scale<RtFloat>(2.0f, 1.0f, 1.0f);
 
   const auto two = SphereEmitter(2.0f, -2.0f, 2.0f, 360.0f, rigid);
   runSphereCase(two, {0.0, 6.0, -8.0}, true, Strategy::solidAngle, "radius-2 sphere seen from 10", 50u);

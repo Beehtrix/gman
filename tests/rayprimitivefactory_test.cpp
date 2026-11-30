@@ -63,7 +63,7 @@ gman::Owned<GMANRaySphere> buildSphere(GMANRayPrimitiveFactory& manager, RtFloat
 void testTranslate() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
-  matrix.trans(3.0, 0.0, 0.0);
+  matrix = matrix * gman::trans<RtFloat>(3.0, 0.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
@@ -89,7 +89,7 @@ void testTranslate() {
 void testNonUniformScaleNormal() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
-  matrix.scale(2.0, 1.0, 1.0);
+  matrix = matrix * gman::scale<RtFloat>(2.0, 1.0, 1.0);
   GMANTransform transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
@@ -114,7 +114,7 @@ void testNonUniformScaleNormal() {
 void testNonUniformScaleDistance() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
-  matrix.scale(2.0, 1.0, 1.0);
+  matrix = matrix * gman::scale<RtFloat>(2.0, 1.0, 1.0);
   GMANTransform transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
@@ -171,7 +171,7 @@ void testParametersSurvive() {
 void testSingularTransform() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
-  matrix.scale(1.0, 1.0, 0.0);
+  matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   gman::Owned<GMANRaySphere> sphere;
@@ -198,7 +198,7 @@ void testSingularTransform() {
 void testRotation() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
-  matrix.rot(GMANRadians(90.0), 0.0, 0.0, 1.0);
+  matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 0.0, 1.0);
   GMANTransform transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 90.0, transform);

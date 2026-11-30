@@ -105,7 +105,7 @@ bool near(RtFloat a, RtFloat b, RtFloat tol = kTolerance) { return std::fabs(a -
 
 GMANTransform translated(RtFloat dx, RtFloat dy, RtFloat dz) {
   GMANMatrix4 m;
-  m.trans(dx, dy, dz);
+  m = m * gman::trans<RtFloat>(dx, dy, dz);
   return makeTransform(m);
 }
 
@@ -215,7 +215,7 @@ FixtureHandles buildCheck1Fixture(bool swapOverlap, GMANWorld& world, std::vecto
   // whatever ray reaches it.
   if (includeSingular) {
     GMANMatrix4 singularMatrix;
-    singularMatrix.scale(1.0, 1.0, 0.0);
+    singularMatrix = singularMatrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
     add(gman::make<GMANRayCone>(2.0, 1.0, 360.0, GMANParameterList(), makeTransform(singularMatrix)));
   }
 

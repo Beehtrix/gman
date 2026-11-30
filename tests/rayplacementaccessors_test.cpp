@@ -56,13 +56,13 @@ namespace {
 // identity matrix or the untransformed shutter-open transform).
 GMANMatrix4 representativePlacement() {
   GMANMatrix4 m;
-  m.trans(3.0, -2.0, 7.0);
+  m = m * gman::trans<RtFloat>(3.0, -2.0, 7.0);
   GMANMatrix4 r;
-  r.rot(GMANRadians(25.0), 1.0, 0.0, 0.0);
-  m.concat(r);
+  r = r * gman::rot<RtFloat>(GMANRadians(25.0), 1.0, 0.0, 0.0);
+  m = m * r;
   GMANMatrix4 s;
-  s.scale(1.3, 0.7, 2.1);
-  m.concat(s);
+  s = s * gman::scale<RtFloat>(1.3, 0.7, 2.1);
+  m = m * s;
   return m;
 }
 
@@ -91,7 +91,7 @@ void checkSingularMisses(std::string const& shape, GMANRayPrimitive const& ident
 
 void testSingularPlacement() {
   GMANMatrix4 flat;
-  flat.scale(1.0, 1.0, 0.0);
+  flat = flat * gman::scale<RtFloat>(1.0, 1.0, 0.0);
   GMANTransform const transform = makeTransform(flat);
   GMANTransform const identity = makeTransform(GMANMatrix4());
   GMANRay const sideways(GMANPoint(-10.0, 0.0, 0.25), GMANVector(1.0, 0.0, 0.0));

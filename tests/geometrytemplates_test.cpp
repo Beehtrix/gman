@@ -127,13 +127,13 @@ struct Vector4Kind {
 struct Matrix4Kind {
   template <typename T> using Type = gman::Matrix4<T>;
   template <typename T> static Type<T> make(T a, T b, T c, T d) {
-    Type<T> m;
+    T entries[4][4];
     for (RtInt i = 0; i < 4; i++) {
       for (RtInt j = 0; j < 4; j++) {
-        m[i][j] = a * static_cast<T>(i) + b * static_cast<T>(j) + c * static_cast<T>(i * j) + d;
+        entries[i][j] = a * static_cast<T>(i) + b * static_cast<T>(j) + c * static_cast<T>(i * j) + d;
       }
     }
-    return m;
+    return Type<T>(entries);
   }
   template <typename T> static std::vector<T> parts(Type<T> const& m) {
     std::vector<T> all;
@@ -295,10 +295,8 @@ template <typename T> void checkIndexing(std::string const& scalar) {
 }
 
 template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
-  gman::Matrix4<T> columnTranslation;
-  columnTranslation[0][3] = 10;
-  columnTranslation[1][3] = 20;
-  columnTranslation[2][3] = 30;
+  const T translationEntries[4][4] = {{1, 0, 0, 10}, {0, 1, 0, 20}, {0, 0, 1, 30}, {0, 0, 0, 1}};
+  const gman::Matrix4<T> columnTranslation(translationEntries);
 
   gman::Vector<T> vector(1, 2, 3);
   vector *= columnTranslation;
@@ -310,10 +308,8 @@ template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
   check(point == gman::Point<T>(11, 22, 33), scalar + ": Point operator*= Matrix4 transforms the point");
   check(point != gman::Point<T>(11, 22, 34), scalar + ": Point operator!= tells points apart");
 
-  gman::Matrix4<T> scaling;
-  scaling.scale(2, 4, 8);
-  auto inverse = scaling;
-  inverse.invert();
+  const auto scaling = gman::scale<T>(2, 4, 8);
+  const auto inverse = scaling.inverted().value();
   check(inverse[0][0] == T(1) / 2 && inverse[1][1] == T(1) / 4 && inverse[2][2] == T(1) / 8 && inverse[3][3] == 1,
         scalar + ": Matrix4 invert inverts a scale");
   const auto product = scaling * inverse;
@@ -337,8 +333,7 @@ template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
         scalar + ": HPoint wToOne divides by w");
 
   gman::Vector4<T> four(1, 2, 3, 1);
-  gman::Matrix4<T> rowTranslation;
-  rowTranslation.trans(1, 2, 3);
+  const auto rowTranslation = gman::trans<T>(1, 2, 3);
   four *= rowTranslation;
   check(four.getX() == 2 && four.getY() == 4 && four.getZ() == 6 && four.getW() == 1,
         scalar + ": Vector4 operator*= Matrix4 transforms the vector");

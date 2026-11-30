@@ -315,7 +315,7 @@ struct TracedScene {
 
   void addSphere(GMANPoint const& centre, RtFloat radius, gman::Appearance const& look) {
     GMANMatrix4 place;
-    place.trans(centre.getX(), centre.getY(), centre.getZ());
+    place = place * gman::trans<RtFloat>(centre.getX(), centre.getY(), centre.getZ());
     GMANTransform const transform = makeTransform(place);
     auto sphere = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
     sphere->setAppearance(look);
@@ -401,8 +401,8 @@ struct EmitterScene : TracedScene {
 
   void addDisk(GMANPoint const& centre, RtFloat yawDegrees, bool emitting) {
     GMANMatrix4 place;
-    place.rot(GMANRadians(yawDegrees), 0.0f, 1.0f, 0.0f);
-    place.trans(centre.getX(), centre.getY(), centre.getZ());
+    place = place * gman::rot<RtFloat>(GMANRadians(yawDegrees), 0.0f, 1.0f, 0.0f);
+    place = place * gman::trans<RtFloat>(centre.getX(), centre.getY(), centre.getZ());
     GMANTransform const transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kEmitterRadius, 360.0f, GMANParameterList(), transform);
     gman::Appearance look = surface(loadShader("matte", matteParams(1.0f, 1.0f)), kEmitterBlack);

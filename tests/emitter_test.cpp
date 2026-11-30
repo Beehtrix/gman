@@ -204,7 +204,7 @@ void testSingularEnumeration() {
   setScreenOutput(false);
 
   GMANMatrix4 flat;
-  flat.scale(1.0f, 1.0f, 0.0f);
+  flat = flat * gman::scale<RtFloat>(1.0f, 1.0f, 0.0f);
   GMANTransform const singular = makeTransform(flat);
 
   GMANLight const regularLight(GMAN_LIGHT_AREA, GMANColor(4.0f, 4.0f, 4.0f), GMANPoint(), GMANVector());
@@ -284,7 +284,7 @@ void checkSingularEmitter(gman::Emitter const& emitter, std::string const& label
 
 void testSingularEmitters() {
   GMANMatrix4 flat;
-  flat.scale(1.0f, 1.0f, 0.0f);
+  flat = flat * gman::scale<RtFloat>(1.0f, 1.0f, 0.0f);
   GMANTransform const singular = makeTransform(flat);
 
   GMANLight const sphereLight(GMAN_LIGHT_AREA, GMANColor(4.0f, 4.0f, 4.0f), GMANPoint(), GMANVector());
@@ -443,7 +443,7 @@ void testSampleArea() {
 void testScaledSphere(RtFloat scale, std::uint32_t dim) {
   constexpr RtFloat kLe = 10.0f;
   GMANMatrix4 place;
-  place.scale(scale, scale, scale);
+  place = place * gman::scale<RtFloat>(scale, scale, scale);
   GMANTransform const transform = makeTransform(place);
   auto sphere = gman::make<GMANRaySphere>(1.0f, -1.0f, 1.0f, 360.0f, GMANParameterList(), transform);
   GMANLight const light(GMAN_LIGHT_AREA, GMANColor(kLe, kLe, kLe), GMANPoint(), GMANVector());
@@ -497,8 +497,8 @@ void testScaledSphere(RtFloat scale, std::uint32_t dim) {
 void testScaledDisk() {
   constexpr RtFloat kLe = 10.0f;
   GMANMatrix4 place;
-  place.rot(GMANRadians(45.0f), 0.0f, 1.0f, 0.0f);
-  place.scale(2.0f, 1.0f, 1.0f);
+  place = place * gman::rot<RtFloat>(GMANRadians(45.0f), 0.0f, 1.0f, 0.0f);
+  place = place * gman::scale<RtFloat>(2.0f, 1.0f, 1.0f);
   GMANTransform const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, 1.0f, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
@@ -635,7 +635,7 @@ void testLightSolidAnglePdfConsistency() {
 
   // The same sphere, scaled non-uniformly: J varies pointwise over it.
   GMANMatrix4 spherePlace;
-  spherePlace.scale(2.0f, 1.0f, 1.0f);
+  spherePlace = spherePlace * gman::scale<RtFloat>(2.0f, 1.0f, 1.0f);
   GMANTransform const sphereTransform = makeTransform(spherePlace);
   GMANRaySphere scaledSphere(2.0f, -2.0f, 2.0f, 360.0f, GMANParameterList(), sphereTransform);
   GMANLight const scaledSphereLight(GMAN_LIGHT_AREA, GMANColor(4.0f, 4.0f, 4.0f), GMANPoint(), GMANVector());
@@ -648,8 +648,8 @@ void testLightSolidAnglePdfConsistency() {
   // A unit disk, rotated then scaled as testScaledDisk's own placement is:
   // |n'| differs from 1.
   GMANMatrix4 diskPlace;
-  diskPlace.rot(GMANRadians(45.0f), 0.0f, 1.0f, 0.0f);
-  diskPlace.scale(2.0f, 1.0f, 1.0f);
+  diskPlace = diskPlace * gman::rot<RtFloat>(GMANRadians(45.0f), 0.0f, 1.0f, 0.0f);
+  diskPlace = diskPlace * gman::scale<RtFloat>(2.0f, 1.0f, 1.0f);
   GMANTransform const diskTransform = makeTransform(diskPlace);
   GMANRayDisk disk(0.0f, 1.0f, 360.0f, GMANParameterList(), diskTransform);
   GMANLight const diskLight(GMAN_LIGHT_AREA, GMANColor(4.0f, 4.0f, 4.0f), GMANPoint(), GMANVector());

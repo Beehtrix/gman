@@ -26,6 +26,7 @@
 #pragma once
 
 #include "gman/export.h"
+#include "gmanerror.h"
 #include "gmanmatrix4.h"
 #include "gmanoptions.h"
 #include "gmanpoint.h"
@@ -46,11 +47,18 @@ protected:
   GMANMatrix4 worldToCamera;
   GMANMatrix4 cameraToWorld;
 
+  static GMANMatrix4 inverseOrThrow(GMANMatrix4 const& m) {
+    const auto inverse = m.inverted();
+    if (!inverse) {
+      GMANError error(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
+      throw error;
+    }
+    return *inverse;
+  }
+
 public:
   GMANViewingSystem(RtInt xr, RtInt yr, const GMANOptions::ScreenWindowStruct& s, const GMANMatrix4& w2c)
-      : xres(xr), yres(yr), sw(s), worldToCamera(w2c), cameraToWorld(w2c) {
-    cameraToWorld.invert();
-  }
+      : xres(xr), yres(yr), sw(s), worldToCamera(w2c), cameraToWorld(inverseOrThrow(w2c)) {}
   virtual ~GMANViewingSystem() {}
 
   const GMANMatrix4& getWorldToCamera(RtVoid) const { return worldToCamera; }

@@ -153,7 +153,7 @@ void testFarRootFromInside() {
 // predict by hand. ----
 void testRotatingTransform() {
   GMANMatrix4 matrix;
-  matrix.rot(GMANRadians(90.0), 0.0, 1.0, 0.0);
+  matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCone cone(1.0, 1.0, 360.0, GMANParameterList(), transform);
@@ -172,8 +172,8 @@ void testRotatingTransform() {
 // ---- check 5b: a shear tells transformNormal(objectToCamera, n) apart
 // from transformDirection(objectToCamera, n) ----
 void testShearTransform() {
-  GMANMatrix4 matrix; // identity, then sheared
-  matrix[2][0] = 2.0;
+  const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
+  const GMANMatrix4 matrix(sheared); // identity, then sheared
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCone cone(1.0, 1.0, 360.0, GMANParameterList(), transform);
@@ -195,7 +195,7 @@ void testShearTransform() {
 // ---- check 5c: a uniform scale leaves t a camera-space distance ----
 void testUniformScale() {
   GMANMatrix4 matrix;
-  matrix.scale(2.0, 2.0, 2.0);
+  matrix = matrix * gman::scale<RtFloat>(2.0, 2.0, 2.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCone cone(1.0, 1.0, 360.0, GMANParameterList(), transform);
@@ -214,7 +214,7 @@ void testUniformScale() {
 // ---- check 6: a singular transform misses ----
 void testSingularTransform() {
   GMANMatrix4 matrix;
-  matrix.scale(1.0, 1.0, 0.0);
+  matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   GMANRayCone cone(1.0, 1.0, 360.0, GMANParameterList(), transform);

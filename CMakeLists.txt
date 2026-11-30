@@ -211,6 +211,7 @@ add_library(gman SHARED
   libgman/gmanloadablerenderman.cpp
   libgman/gmanloadableshader.cpp
   libgman/gmanlog.cpp
+  libgman/gmanmatrix.cpp
   libgman/gmanmatrix4.cpp
   libgman/gmannoise.cpp
   libgman/gmannormal.cpp

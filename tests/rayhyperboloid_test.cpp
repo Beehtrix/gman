@@ -169,7 +169,7 @@ void testDescendingSegment() {
 // ---- check 5a: a rotation places the segment's axis along camera x ----
 void testRotatingTransform() {
   GMANMatrix4 matrix;
-  matrix.rot(GMANRadians(90.0), 0.0, 1.0, 0.0);
+  matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
@@ -193,8 +193,8 @@ void testRotatingTransform() {
 // unchanged; only the normal, which carries a nonzero z component after
 // the shear, exposes it. ----
 void testShearTransform() {
-  GMANMatrix4 matrix; // identity, then sheared
-  matrix[2][0] = 2.0;
+  const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
+  const GMANMatrix4 matrix(sheared); // identity, then sheared
   GMANTransform transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
@@ -219,7 +219,7 @@ void testShearTransform() {
 // ---- check 5c: a uniform scale leaves t a camera-space distance ----
 void testUniformScale() {
   GMANMatrix4 matrix;
-  matrix.scale(2.0, 2.0, 2.0);
+  matrix = matrix * gman::scale<RtFloat>(2.0, 2.0, 2.0);
   GMANTransform transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
@@ -241,7 +241,7 @@ void testUniformScale() {
 // ---- check 6: a singular transform misses ----
 void testSingularTransform() {
   GMANMatrix4 matrix;
-  matrix.scale(1.0, 1.0, 0.0);
+  matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};

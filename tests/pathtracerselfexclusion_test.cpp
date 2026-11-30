@@ -131,7 +131,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
   GMANWorld world;
 
   GMANMatrix4 place;
-  place.trans(0.0f, 0.0f, kDiskZ);
+  place = place * gman::trans<RtFloat>(0.0f, 0.0f, kDiskZ);
   GMANTransform const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
@@ -231,7 +231,7 @@ PairRender renderDiskAndSphere(bool misEnabled) {
   renderer.setMultipleImportanceSampling(misEnabled);
 
   GMANMatrix4 place;
-  place.trans(0.0f, 0.0f, kDiskZ);
+  place = place * gman::trans<RtFloat>(0.0f, 0.0f, kDiskZ);
   GMANTransform const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();

@@ -67,7 +67,7 @@ namespace {
 // sweep contrasts against skewedPlacement below.
 GMANMatrix4 translatedPlacement(RtFloat scale) {
   GMANMatrix4 m;
-  m.trans(3.0 * scale, 0.0, 0.0);
+  m = m * gman::trans<RtFloat>(3.0 * scale, 0.0, 0.0);
   return m;
 }
 
@@ -76,19 +76,19 @@ GMANMatrix4 translatedPlacement(RtFloat scale) {
 // condition-number-4 case.
 GMANMatrix4 skewedPlacement(RtFloat scale) {
   GMANMatrix4 m;
-  m.trans(3.0 * scale, 0.0, 0.0);
+  m = m * gman::trans<RtFloat>(3.0 * scale, 0.0, 0.0);
   GMANMatrix4 rx;
-  rx.rot(GMANRadians(25.0), 1.0, 0.0, 0.0);
-  m.concat(rx);
+  rx = rx * gman::rot<RtFloat>(GMANRadians(25.0), 1.0, 0.0, 0.0);
+  m = m * rx;
   GMANMatrix4 ry;
-  ry.rot(GMANRadians(35.0), 0.0, 1.0, 0.0);
-  m.concat(ry);
+  ry = ry * gman::rot<RtFloat>(GMANRadians(35.0), 0.0, 1.0, 0.0);
+  m = m * ry;
   GMANMatrix4 rz;
-  rz.rot(GMANRadians(15.0), 0.0, 0.0, 1.0);
-  m.concat(rz);
+  rz = rz * gman::rot<RtFloat>(GMANRadians(15.0), 0.0, 0.0, 1.0);
+  m = m * rz;
   GMANMatrix4 s;
-  s.scale(1.0, 2.0, 0.5);
-  m.concat(s);
+  s = s * gman::scale<RtFloat>(1.0, 2.0, 0.5);
+  m = m * s;
   return m;
 }
 
@@ -330,7 +330,7 @@ void sweepAllCells() {
 // to 0), so both readings come from the one production code path.
 void sweepLargePrimitiveRow(RtFloat radius) {
   GMANMatrix4 placement;
-  placement.trans(0.0, 0.0, (double)radius + 5.0);
+  placement = placement * gman::trans<RtFloat>(0.0, 0.0, (double)radius + 5.0);
   auto sphereOwner =
       gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), makeTransform(placement));
   auto* const sphere = sphereOwner.get();

@@ -31,7 +31,6 @@
 #include "gmanerror.h"
 #include "gmanmath.h"
 #include "gmanmatrix4.h"
-#include "gmanmatrixlu.h"
 #include "gmanpoint.h"
 #include "gmanreal.h"
 #include "gmanvector.h"
@@ -39,50 +38,19 @@
 
 namespace gman {
 
-template <typename T> Matrix4<T>::Matrix4() { identity(); }
-
-template <typename T> void Matrix4<T>::identity() {
-  for (int i = 0; i < 4; i++)
-    for (int j = 0; j < 4; j++)
-      if (i == j)
-        mtrx[i][j] = 1.0;
-      else
-        mtrx[i][j] = 0.0;
-}
-
-template <typename T> Matrix4<T>& Matrix4<T>::operator=(Matrix4 const& m) {
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) {
-      mtrx[i][j] = m[i][j];
-    }
-  }
-
-  return *this;
-}
-
-template <typename T> void Matrix4<T>::concat(Matrix4 const& m) { *this *= m; }
-
 // near=1 far=+infinity (The RenderMan Companion)
-template <typename T> void Matrix4<T>::persp(T fov) {
-  Matrix4 m;
-  T t = tan((fov / 2) * DEGTORAD);
-  m.mtrx[0][3] = t;
-  m.mtrx[1][3] = -t;
-  m.mtrx[2][3] = t;
-  m.mtrx[3][3] = 0.0;
-  concat(m);
+template <typename T> Matrix4<T> persp(T fov) {
+  const T t = tan((fov / 2) * DEGTORAD);
+  const T entries[4][4] = {{1, 0, 0, t}, {0, 1, 0, -t}, {0, 0, 1, t}, {0, 0, 0, 0}};
+  return Matrix4<T>(entries);
 }
 
-template <typename T> void Matrix4<T>::trans(T dx, T dy, T dz) {
-  Matrix4 m;
-  m.mtrx[3][0] = dx;
-  m.mtrx[3][1] = dy;
-  m.mtrx[3][2] = dz;
-  concat(m);
+template <typename T> Matrix4<T> trans(T dx, T dy, T dz) {
+  const T entries[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {dx, dy, dz, 1}};
+  return Matrix4<T>(entries);
 }
 
-template <typename T> void Matrix4<T>::rot(T angle, T dx, T dy, T dz) {
-  Matrix4 m;
+template <typename T> Matrix4<T> rot(T angle, T dx, T dy, T dz) {
   T s, c, omc, xx, xy, xz, yy, yz, zz;
 
   // Normalize the axis
@@ -101,31 +69,19 @@ template <typename T> void Matrix4<T>::rot(T angle, T dx, T dy, T dz) {
   yz = dy * dz;
   zz = dz * dz;
 
-  m.mtrx[0][0] = omc * xx + c;
-  m.mtrx[1][0] = omc * xy - dz * s;
-  m.mtrx[2][0] = omc * xz + dy * s;
-
-  m.mtrx[0][1] = omc * xy + dz * s;
-  m.mtrx[1][1] = omc * yy + c;
-  m.mtrx[2][1] = omc * yz - dx * s;
-
-  m.mtrx[0][2] = omc * xz - dy * s;
-  m.mtrx[1][2] = omc * yz + dx * s;
-  m.mtrx[2][2] = omc * zz + c;
-
-  concat(m);
+  const T entries[4][4] = {{omc * xx + c, omc * xy + dz * s, omc * xz - dy * s, 0},
+                           {omc * xy - dz * s, omc * yy + c, omc * yz + dx * s, 0},
+                           {omc * xz + dy * s, omc * yz - dx * s, omc * zz + c, 0},
+                           {0, 0, 0, 1}};
+  return Matrix4<T>(entries);
 }
 
-template <typename T> void Matrix4<T>::scale(T sx, T sy, T sz) {
-  Matrix4 m;
-  m.mtrx[0][0] = sx;
-  m.mtrx[1][1] = sy;
-  m.mtrx[2][2] = sz;
-  concat(m);
+template <typename T> Matrix4<T> scale(T sx, T sy, T sz) {
+  const T entries[4][4] = {{sx, 0, 0, 0}, {0, sy, 0, 0}, {0, 0, sz, 0}, {0, 0, 0, 1}};
+  return Matrix4<T>(entries);
 }
 
-template <typename T> void Matrix4<T>::skew(T angle, Vector<T>& a, Vector<T>& b) {
-  Matrix4 m;
+template <typename T> Matrix4<T> skew(T angle, Vector<T>& a, Vector<T>& b) {
   Vector<T> n1, n2;
   Vector<T> a1, a2;
   T an1, an2;
@@ -155,19 +111,14 @@ template <typename T> void Matrix4<T>::skew(T angle, Vector<T>& a, Vector<T>& b)
     alpha = ry / rx - an2 / an1;
   }
 
-  m.mtrx[0][0] = n1.getX() * n2.getX() * alpha + 1.0;
-  m.mtrx[1][0] = n1.getY() * n2.getX() * alpha;
-  m.mtrx[2][0] = n1.getZ() * n2.getX() * alpha;
-
-  m.mtrx[0][1] = n1.getX() * n2.getY() * alpha;
-  m.mtrx[1][1] = n1.getY() * n2.getY() * alpha + 1.0;
-  m.mtrx[2][1] = n1.getZ() * n2.getY() * alpha;
-
-  m.mtrx[0][2] = n1.getX() * n2.getZ() * alpha;
-  m.mtrx[1][2] = n1.getY() * n2.getZ() * alpha;
-  m.mtrx[2][2] = n1.getZ() * n2.getZ() * alpha + 1.0;
-
-  concat(m);
+  const T entries[4][4] = {{static_cast<T>(n1.getX() * n2.getX() * alpha + 1.0), n1.getX() * n2.getY() * alpha,
+                            n1.getX() * n2.getZ() * alpha, 0},
+                           {n1.getY() * n2.getX() * alpha, static_cast<T>(n1.getY() * n2.getY() * alpha + 1.0),
+                            n1.getY() * n2.getZ() * alpha, 0},
+                           {n1.getZ() * n2.getX() * alpha, n1.getZ() * n2.getY() * alpha,
+                            static_cast<T>(n1.getZ() * n2.getZ() * alpha + 1.0), 0},
+                           {0, 0, 0, 1}};
+  return Matrix4<T>(entries);
 }
 
 // RiProjection perspective and orthographic matrix.
@@ -177,35 +128,23 @@ template <typename T> void Matrix4<T>::skew(T angle, Vector<T>& a, Vector<T>& b)
 // in use for the projection stage (see persp(), above, which the RiPerspective
 // transform command builds the same way). w is placed in row 3 so it carries
 // z directly (RenderMan's camera looks down +z) instead of a constant.
-template <typename T> void Matrix4<T>::prjPersp(T fov, T nearDist, T farDist) {
-  T invT = 1.0 / tan((fov / 2) * DEGTORAD);
-
-  identity();
-  mtrx[0][0] = invT;
-  mtrx[1][1] = invT;
-  mtrx[2][2] = (farDist + nearDist) / (farDist - nearDist);
-  mtrx[2][3] = -2.0 * farDist * nearDist / (farDist - nearDist);
-  mtrx[3][2] = 1.0;
-  mtrx[3][3] = 0.0;
+template <typename T> Matrix4<T> prjPersp(T fov, T nearDist, T farDist) {
+  const T invT = 1.0 / tan((fov / 2) * DEGTORAD);
+  const T entries[4][4] = {{invT, 0, 0, 0},
+                           {0, invT, 0, 0},
+                           {0, 0, (farDist + nearDist) / (farDist - nearDist),
+                            static_cast<T>(-2.0 * farDist * nearDist / (farDist - nearDist))},
+                           {0, 0, 1, 0}};
+  return Matrix4<T>(entries);
 }
 
-template <typename T> void Matrix4<T>::prjOrtho(T nearDist, T farDist) {
-  identity();
-  mtrx[2][2] = 2.0 / (farDist - nearDist);
-  mtrx[2][3] = -(farDist + nearDist) / (farDist - nearDist);
-}
-
-template <typename T> T Matrix4<T>::determinant() { return lu::determinant(mtrx); }
-
-// Throws GMANError(RIE_MATH) when the matrix has no finite inverse: a non-finite entry, a pivot of
-// exactly 0, or a non-finite entry in the inverse.
-template <typename T> void Matrix4<T>::invert() {
-  Matrix4 inv;
-  if (!lu::invert(mtrx, inv.mtrx)) {
-    GMANError error(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
-    throw error;
-  }
-  *this = inv;
+template <typename T> Matrix4<T> prjOrtho(T nearDist, T farDist) {
+  const T entries[4][4] = {
+      {1, 0, 0, 0},
+      {0, 1, 0, 0},
+      {0, 0, static_cast<T>(2.0 / (farDist - nearDist)), -(farDist + nearDist) / (farDist - nearDist)},
+      {0, 0, 0, 1}};
+  return Matrix4<T>(entries);
 }
 
 // Row-vector (p*M) transform of a non-homogeneous point: dest_j =
@@ -248,65 +187,6 @@ template <typename T> void Matrix4<T>::p4m(int nbpts, T* src, T* dest) const {
     dest[3 + i] = x * mtrx[0][3] + y * mtrx[1][3] + z * mtrx[2][3] + w * mtrx[3][3];
   }
 }
-template <typename T> Matrix4<T> Matrix4<T>::operator*(T f) const {
-  Matrix4 res(*this);
-
-  res *= f;
-
-  return res;
-}
-
-// Scales every one of the 16 entries by f.
-template <typename T> Matrix4<T>& Matrix4<T>::operator*=(T f) {
-  for (int i = 0; i < 4; i++)
-    for (int j = 0; j < 4; j++)
-      mtrx[i][j] *= f;
-
-  return *this;
-}
-
-template <typename T> Matrix4<T> Matrix4<T>::operator*(Matrix4 const& m) const {
-  Matrix4 res(*this);
-
-  res *= m;
-  return res;
-}
-
-template <typename T> Matrix4<T>& Matrix4<T>::operator*=(Matrix4 const& m) {
-  Matrix4 res;
-
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) {
-      res[i][j] = 0.0;
-      for (int k = 0; k < 4; k++) {
-        res[i][j] += mtrx[i][k] * m[k][j];
-      }
-    }
-  }
-  *this = res;
-  return *this;
-}
-
-template <typename T> Matrix4<T> Matrix4<T>::operator+(Matrix4 const& m) const {
-  Matrix4 res(*this);
-
-  res += m;
-  return res;
-}
-
-template <typename T> Matrix4<T>& Matrix4<T>::operator+=(Matrix4 const& m) {
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) {
-      mtrx[i][j] += m.mtrx[i][j];
-    }
-  }
-  return *this;
-}
-
-template <typename T> Matrix4<T>& Matrix4<T>::assign(Matrix4 const& m) {
-  *this = m;
-  return *this;
-}
 
 GMANPoint transformPoint(GMANMatrix4 const& m, GMANPoint const& p) {
   auto src = std::array{p.getX(), p.getY(), p.getZ()};
@@ -327,3 +207,24 @@ GMANVector transformDirection(GMANMatrix4 const& m, GMANVector const& v) {
 
 template class gman::Matrix4<RtFloat>;
 template class gman::Matrix4<gman::PartnerReal>;
+
+template gman::Matrix4<RtFloat> gman::persp<RtFloat>(RtFloat);
+template gman::Matrix4<RtFloat> gman::trans<RtFloat>(RtFloat, RtFloat, RtFloat);
+template gman::Matrix4<RtFloat> gman::rot<RtFloat>(RtFloat, RtFloat, RtFloat, RtFloat);
+template gman::Matrix4<RtFloat> gman::scale<RtFloat>(RtFloat, RtFloat, RtFloat);
+template gman::Matrix4<RtFloat> gman::skew<RtFloat>(RtFloat, gman::Vector<RtFloat>&, gman::Vector<RtFloat>&);
+template gman::Matrix4<RtFloat> gman::prjPersp<RtFloat>(RtFloat, RtFloat, RtFloat);
+template gman::Matrix4<RtFloat> gman::prjOrtho<RtFloat>(RtFloat, RtFloat);
+
+template gman::Matrix4<gman::PartnerReal> gman::persp<gman::PartnerReal>(gman::PartnerReal);
+template gman::Matrix4<gman::PartnerReal> gman::trans<gman::PartnerReal>(gman::PartnerReal, gman::PartnerReal,
+                                                                         gman::PartnerReal);
+template gman::Matrix4<gman::PartnerReal> gman::rot<gman::PartnerReal>(gman::PartnerReal, gman::PartnerReal,
+                                                                       gman::PartnerReal, gman::PartnerReal);
+template gman::Matrix4<gman::PartnerReal> gman::scale<gman::PartnerReal>(gman::PartnerReal, gman::PartnerReal,
+                                                                         gman::PartnerReal);
+template gman::Matrix4<gman::PartnerReal>
+gman::skew<gman::PartnerReal>(gman::PartnerReal, gman::Vector<gman::PartnerReal>&, gman::Vector<gman::PartnerReal>&);
+template gman::Matrix4<gman::PartnerReal> gman::prjPersp<gman::PartnerReal>(gman::PartnerReal, gman::PartnerReal,
+                                                                            gman::PartnerReal);
+template gman::Matrix4<gman::PartnerReal> gman::prjOrtho<gman::PartnerReal>(gman::PartnerReal, gman::PartnerReal);

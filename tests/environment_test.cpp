@@ -84,7 +84,7 @@ void checkColorNear(GMANColor const& got, GMANColor const& want, RtFloat tol, st
 
 // ---- toWorld and the plumbing (commit 1) ----
 
-// AGENTS.md's row-vector convention: GMANMatrix4::rot's own y-axis matrix
+// AGENTS.md's row-vector convention: gman::rot's own y-axis matrix
 // gives v' = (x*cos(a) + z*sin(a), y, -x*sin(a) + z*cos(a)) -- calibrated
 // against tests/rib/rotate.rib's own comment ("Rotate 90 0 1 0 turns the
 // world x axis onto -z", i.e. (1,0,0) -> (0,0,-1) under this same matrix).
@@ -92,11 +92,11 @@ void checkColorNear(GMANColor const& got, GMANColor const& want, RtFloat tol, st
 void testToWorldRotatesDirection() {
   GMANSurfaceEnv env;
   GMANMatrix4 m;
-  m.rot((RtFloat)(std::numbers::pi / 2.0), 0, 1, 0);
+  m = m * gman::rot<RtFloat>((RtFloat)(std::numbers::pi / 2.0), 0, 1, 0);
   // A translation must not move a direction: toWorld is RSL's
   // vtransform("current", "world", v), which reads only cameraToWorld's
   // upper-left 3x3. Folded in here to prove exactly that.
-  m.trans((RtFloat)3.0, (RtFloat)-7.0, (RtFloat)11.0);
+  m = m * gman::trans<RtFloat>((RtFloat)3.0, (RtFloat)-7.0, (RtFloat)11.0);
   env.cameraToWorld = m;
 
   const auto world = env.toWorld(GMANVector((RtFloat)0.0, (RtFloat)0.0, (RtFloat)1.0));
@@ -112,7 +112,7 @@ void testToWorldRotatesDirection() {
 void testMatrixReachesShader() {
   GMANOptions options;
   GMANMatrix4 m;
-  m.rot((RtFloat)(std::numbers::pi / 2.0), 0, 1, 0);
+  m = m * gman::rot<RtFloat>((RtFloat)(std::numbers::pi / 2.0), 0, 1, 0);
   options.setCameraToWorld(m);
 
   GMANAttributes attr;

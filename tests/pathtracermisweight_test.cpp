@@ -93,7 +93,7 @@ std::vector<gman::Emitter> buildTwoLightEmitters(GMANWorld& world, GMANLight con
   world.add(std::move(hostOwner));
 
   GMANMatrix4 place;
-  place.trans(0.0f, 0.0f, -std::numbers::pi_v<RtFloat>);
+  place = place * gman::trans<RtFloat>(0.0f, 0.0f, -std::numbers::pi_v<RtFloat>);
   GMANTransform const transform = makeTransform(place);
   auto areaSphereOwner = gman::make<GMANRaySphere>(1.0f, -1.0f, 1.0f, 360.0f, GMANParameterList(), transform);
   areaSphere = areaSphereOwner.get();

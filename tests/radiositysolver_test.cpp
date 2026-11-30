@@ -154,7 +154,7 @@ double relativeError(double measured, double expected) { return std::fabs(measur
 
 GMANTransform translation(double x, double y, double z) {
   GMANMatrix4 matrix;
-  matrix.trans((RtFloat)x, (RtFloat)y, (RtFloat)z);
+  matrix = matrix * gman::trans<RtFloat>((RtFloat)x, (RtFloat)y, (RtFloat)z);
   return makeTransform(matrix);
 }
 

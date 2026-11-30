@@ -205,5 +205,5 @@ public:
 
   /* Motion block */
   RtVoid setTransform(GMANMatrix4& m);
-  RtVoid buildTransform(GMANMatrix4& m);
+  RtVoid buildTransform(GMANMatrix4 const& m);
 };

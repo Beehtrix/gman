@@ -600,6 +600,13 @@ set_tests_properties(normalizescale PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+add_executable(gman_matrixgeneric matrixgeneric_test.cpp)
+target_link_libraries(gman_matrixgeneric PRIVATE gman)
+add_test(NAME matrixgeneric COMMAND gman_matrixgeneric)
+set_tests_properties(matrixgeneric PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
 add_executable(gman_matrix4template matrix4template_test.cpp)
 target_link_libraries(gman_matrix4template PRIVATE gman)
 add_test(NAME matrix4template COMMAND gman_matrix4template)

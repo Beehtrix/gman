@@ -38,6 +38,7 @@
 #include "gmanbasis.h"
 #include "gmanbody.h"
 #include "gmancolor.h"
+#include "gmanerror.h"
 #include "gmanface.h"
 #include "gmanlog.h"
 #include "gmanmath.h"
@@ -1307,8 +1308,12 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
   // once per primitive rather than once per vertex. Row-vector convention
   // (p*M, translation in row 3) makes the inverse-transpose of M's linear
   // part exactly Minv's own upper-left 3x3 block used as n*Minv.
-  GMANMatrix4 ctmInv = t.interpolate(0.0);
-  ctmInv.invert();
+  const auto ctmInverse = t.interpolate(0.0).inverted();
+  if (!ctmInverse) {
+    GMANError error(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
+    throw error;
+  }
+  GMANMatrix4 const ctmInv = *ctmInverse;
 
   // Shading setup, resolved once per primitive rather than once per vertex.
   gman::Appearance const appearance = gman::appearanceOf(attr);

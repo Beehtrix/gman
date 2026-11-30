@@ -70,31 +70,17 @@ bool withinRelative(float actual, float expected) {
   return std::fabs(actual - expected) <= kTolerance * std::fmax(1.0f, std::fabs(expected));
 }
 
-GMANMatrix4 nonUniformScale() {
-  GMANMatrix4 m;
-  m.scale(2.0f, 0.5f, 3.0f);
-  return m;
-}
+GMANMatrix4 nonUniformScale() { return gman::scale(2.0f, 0.5f, 3.0f); }
 
 GMANMatrix4 shear() {
-  GMANMatrix4 m;
-  m[1][0] = 0.8f;
-  m[0][2] = 0.5f;
-  return m;
+  const RtFloat sheared[4][4] = {{1, 0, 0.5f, 0}, {0.8f, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
+  return GMANMatrix4(sheared);
 }
 
-GMANMatrix4 rotationAboutNonAxis() {
-  GMANMatrix4 m;
-  m.rot(0.7f, 1.0f, 2.0f, 3.0f);
-  return m;
-}
+GMANMatrix4 rotationAboutNonAxis() { return gman::rot(0.7f, 1.0f, 2.0f, 3.0f); }
 
 GMANMatrix4 composition() {
-  GMANMatrix4 m = nonUniformScale();
-  m.concat(shear());
-  m.concat(rotationAboutNonAxis());
-  m.trans(4.0f, -2.0f, 7.0f);
-  return m;
+  return nonUniformScale() * shear() * rotationAboutNonAxis() * gman::trans(4.0f, -2.0f, 7.0f);
 }
 
 struct NormalCase {
@@ -136,8 +122,7 @@ void checkNormalRule(NormalCase const& matrixCase, TangentPair const& pair) {
 }
 
 void checkOf() {
-  GMANMatrix4 singular;
-  singular.scale(1.0f, 1.0f, 0.0f);
+  GMANMatrix4 const singular = gman::scale(1.0f, 1.0f, 0.0f);
   check(!gman::InvertibleMatrix::of(singular).has_value(), "of: Scale 1 1 0 is empty");
 
   GMANMatrix4 const input = composition();
@@ -147,16 +132,13 @@ void checkOf() {
 }
 
 void checkOfRejectsAnUnusableDeterminant() {
-  GMANMatrix4 underflowing;
-  underflowing.scale(1e-16f, 1e-16f, 1e-16f);
-  GMANMatrix4 inverse = underflowing;
-  inverse.invert();
-  check(withinRelative(inverse[0][0], 1e16f), "of: Scale 1e-16 1e-16 1e-16 inverts");
+  GMANMatrix4 const underflowing = gman::scale(1e-16f, 1e-16f, 1e-16f);
+  const auto inverse = underflowing.inverted();
+  check(inverse.has_value() && withinRelative((*inverse)[0][0], 1e16f), "of: Scale 1e-16 1e-16 1e-16 inverts");
   check(!gman::InvertibleMatrix::of(underflowing).has_value(),
         "of: a uniform scale whose determinant rounds to 0 is empty");
 
-  GMANMatrix4 overflowing;
-  overflowing.scale(1e-13f, 1e-13f, 1e-13f);
+  GMANMatrix4 const overflowing = gman::scale(1e-13f, 1e-13f, 1e-13f);
   check(!gman::InvertibleMatrix::of(overflowing).has_value(),
         "of: a uniform scale whose backward determinant overflows is empty");
 }

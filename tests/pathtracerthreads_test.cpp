@@ -510,8 +510,8 @@ void checkMissingTextureWarnsOnce() {
 
 GMANMatrix4 offAxisWorldToCamera() {
   GMANMatrix4 m;
-  m.rot(kViewRotateAngle, kViewRotateAxisX, kViewRotateAxisY, kViewRotateAxisZ);
-  m.trans(kViewTranslateX, kViewTranslateY, kViewTranslateZ);
+  m = m * gman::rot<RtFloat>(kViewRotateAngle, kViewRotateAxisX, kViewRotateAxisY, kViewRotateAxisZ);
+  m = m * gman::trans<RtFloat>(kViewTranslateX, kViewTranslateY, kViewTranslateZ);
   return m;
 }
 

@@ -84,8 +84,8 @@ GMANTransform identityTransform() {
 // gman::albedo's env from a different matrix than gman::shade's fails.
 GMANMatrix4 sampleCameraToWorld() {
   GMANMatrix4 matrix;
-  matrix.rot(0.4f, 0.0f, 1.0f, 0.0f);
-  matrix.trans(2.0f, -1.0f, 3.0f);
+  matrix = matrix * gman::rot<RtFloat>(0.4f, 0.0f, 1.0f, 0.0f);
+  matrix = matrix * gman::trans<RtFloat>(2.0f, -1.0f, 3.0f);
   return matrix;
 }
 

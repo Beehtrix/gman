@@ -210,10 +210,10 @@ void testSphereDensity() {
   GMANPoint const centre(0.3f, -0.2f, 5.0f);
   // Rotate, then translate: p * M applies concat's left operand first.
   GMANMatrix4 placement;
-  placement.rot(GMANRadians(31.0), 0.2, 1.0, 0.4);
+  placement = placement * gman::rot<RtFloat>(GMANRadians(31.0), 0.2, 1.0, 0.4);
   GMANMatrix4 move;
-  move.trans(centre.getX(), centre.getY(), centre.getZ());
-  placement.concat(move);
+  move = move * gman::trans<RtFloat>(centre.getX(), centre.getY(), centre.getZ());
+  placement = placement * move;
 
   GMANWorld world;
   world.add(gman::make<GMANRaySphere>((RtFloat)radius, (RtFloat)-radius, (RtFloat)radius, 360.0f, GMANParameterList(),
@@ -266,7 +266,7 @@ void testSphereDensity() {
 
 void testSphereSameNode() {
   GMANMatrix4 placement;
-  placement.trans(0.4f, 0.1f, 5.0f);
+  placement = placement * gman::trans<RtFloat>(0.4f, 0.1f, 5.0f);
   GMANWorld world;
   world.add(gman::make<GMANRaySphere>(1.2f, -1.2f, 1.2f, 360.0f, GMANParameterList(), makeTransform(placement)));
   // A second primitive at exactly the same place: every node coincides

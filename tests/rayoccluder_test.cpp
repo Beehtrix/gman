@@ -77,7 +77,7 @@ GMANColor const kShaderWeight(1.0f, 0.5f, 0.25f);
 // alone, so a blocker meant to fully occlude has to say so.
 gman::Owned<GMANRaySphere> sphereAt(RtFloat radius, RtFloat cx, RtFloat cy, RtFloat cz) {
   GMANMatrix4 place;
-  place.trans(cx, cy, cz);
+  place = place * gman::trans<RtFloat>(cx, cy, cz);
   GMANTransform const transform = makeTransform(place);
   auto sphere = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
   gman::Appearance opaque;

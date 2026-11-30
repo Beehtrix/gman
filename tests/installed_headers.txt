@@ -28,6 +28,7 @@ gmanloadablerenderer.h
 gmanloadableshader.h
 gmanlog.h
 gmanmath.h
+gmanmatrix.h
 gmanmatrix4.h
 gmannormal.h
 gmanobject.h

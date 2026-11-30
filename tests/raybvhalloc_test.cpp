@@ -107,7 +107,7 @@ constexpr int kBatchCount = 3;
 
 GMANTransform translated(RtFloat dx, RtFloat dy, RtFloat dz) {
   GMANMatrix4 m;
-  m.trans(dx, dy, dz);
+  m = m * gman::trans<RtFloat>(dx, dy, dz);
   return makeTransform(m);
 }
 

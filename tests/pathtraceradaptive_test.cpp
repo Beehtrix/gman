@@ -257,8 +257,8 @@ struct FloorScene {
 
   void addEmittingDisk() {
     GMANMatrix4 place;
-    place.rot(GMANRadians(kDiskTiltDegrees), 1.0f, 0.0f, 0.0f);
-    place.trans(kDiskCentreX, kDiskCentreY, kDiskCentreZ);
+    place = place * gman::rot<RtFloat>(GMANRadians(kDiskTiltDegrees), 1.0f, 0.0f, 0.0f);
+    place = place * gman::trans<RtFloat>(kDiskCentreX, kDiskCentreY, kDiskCentreZ);
     GMANTransform const transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
     gman::Appearance appearance;

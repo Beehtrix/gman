@@ -234,7 +234,7 @@ void testFlatRoundTrip() {
 // Aimed along camera x instead, this ray crosses that plane transversally.
 void testFlatRotatingTransform() {
   GMANMatrix4 matrix;
-  matrix.rot(GMANRadians(90.0), 0.0, 1.0, 0.0);
+  matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
   GMANTransform transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, 0.0};
@@ -255,8 +255,8 @@ void testFlatRotatingTransform() {
 // z ray finds it -- unlike the rotation above, z here still reaches the
 // object's flat plane transversally.
 void testFlatShearTransform() {
-  GMANMatrix4 matrix; // identity, then sheared
-  matrix[2][0] = 2.0;
+  const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
+  const GMANMatrix4 matrix(sheared); // identity, then sheared
   GMANTransform transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, 0.0};
