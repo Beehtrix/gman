@@ -217,10 +217,9 @@ void placeEmitterPoint(InvertibleMatrix const& objectToCamera, GMANPoint const& 
 // objectToCamera's inverse transpose, before normalizing. Exact for any
 // invertible affine placement; 1 within float rounding for a rigid one.
 RtFloat areaJacobian(InvertibleMatrix const& objectToCamera, GMANVector const& objectNormal) {
-  auto linear = objectToCamera.forward(); // determinant() is non-const
-  const auto linearDet = linear.determinant();
+  const auto linearDet = objectToCamera.determinant();
   auto nPrime = gman::transformNormal(objectToCamera, objectNormal); // magnitude() is non-const
-  return std::fabs(linearDet) * nPrime.magnitude();
+  return static_cast<RtFloat>(std::fabs(linearDet) * nPrime.magnitude());
 }
 
 // Whether every coordinate of p is finite.
@@ -837,11 +836,11 @@ std::optional<SphereCone> sphereCone(WideVector const& q, WideReal radius) {
 // object-space unit direction: the reciprocal of the solid-angle Jacobian of
 // w -> L w / |L w|, 1 for a rigid or uniformly scaled placement.
 WideReal directionDensityScale(InvertibleMatrix const& objectToCamera, WideVector const& w) {
-  auto linear = Matrix4<WideReal>(objectToCamera.forward()); // determinant() is non-const
+  auto linear = Matrix4<WideReal>(objectToCamera.forward());
   auto direction = Vector4<WideReal>(w.getX(), w.getY(), w.getZ(), 0.0);
   direction *= linear;
   const auto placed = WideVector(direction).magnitude();
-  return placed * placed * placed / std::fabs(linear.determinant());
+  return placed * placed * placed / std::fabs(objectToCamera.determinant());
 }
 
 // The camera-space density of a direction from the object-space point q
@@ -964,9 +963,8 @@ RtFloat emittingShapeCameraArea(GMANRayPrimitive const& shape, InvertibleMatrix 
                                  return objectArea * areaJacobian(objectToCamera, diskNormal);
                                },
                                [&objectToCamera, objectArea](auto) {
-                                 auto linear = objectToCamera.forward(); // determinant() is non-const
-                                 const auto linearDet = std::fabs(linear.determinant());
-                                 return objectArea * std::pow(linearDet, (RtFloat)(2.0 / 3.0));
+                                 const auto linearDet = std::fabs(objectToCamera.determinant());
+                                 return static_cast<RtFloat>(objectArea * std::pow(linearDet, (RtFloat)(2.0 / 3.0)));
                                }},
                     classifyEmittingShape(shape));
 }

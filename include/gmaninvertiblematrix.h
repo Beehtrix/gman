@@ -21,53 +21,67 @@
 #include <cmath>
 #include <optional>
 
+#include "gmanmatrix.h"
 #include "gmanmatrix4.h"
 #include "gmanpoint.h"
+#include "gmanreal.h"
 #include "gmanvector.h"
 #include "ri.h"
 
 namespace gman {
 
-// A placement and its inverse, computed once and carried together.
-// backward() is forward()'s inverse; of returns empty for a matrix with
-// no inverse, so a held pair is always usable. A matrix applies as a row
-// vector, p * m (AGENTS.md's CTM convention).
+// A placement and its inverse, computed once and carried together, each with
+// its determinant in WideReal. backward() is forward()'s inverse; of returns
+// empty for a matrix with no inverse, so a held pair is always usable. A
+// matrix applies as a row vector, p * m (AGENTS.md's CTM convention).
 class InvertibleMatrix {
 public:
-  // The identity, its own inverse.
+  // The identity, its own inverse, with determinant 1.
   InvertibleMatrix() = default;
 
-  // Inverts forward once. Empty when GMANMatrix4::inverted is empty, or when the
-  // determinant of forward or of backward is exactly 0 or non-finite. Throws
+  // Inverts forward once and takes both determinants once. Empty when
+  // GMANMatrix4::inverted is empty, or when the determinant of forward or of
+  // backward is exactly 0 or non-finite in RtFloat or in WideReal. Throws
   // nothing.
   static std::optional<InvertibleMatrix> of(GMANMatrix4 const& forward) {
     const auto backward = forward.inverted();
     if (!backward) {
       return std::nullopt;
     }
-    if (!hasUsableDeterminant(forward) || !hasUsableDeterminant(*backward)) {
+    if (!isUsable(forward.determinant()) || !isUsable(backward->determinant())) {
       return std::nullopt;
     }
-    return InvertibleMatrix(forward, *backward);
+    const auto forwardWide = Matrix<WideReal, 4>(forward).determinant();
+    const auto backwardWide = Matrix<WideReal, 4>(*backward).determinant();
+    if (!isUsable(forwardWide) || !isUsable(backwardWide)) {
+      return std::nullopt;
+    }
+    return InvertibleMatrix(forward, *backward, forwardWide, backwardWide);
   }
 
   GMANMatrix4 const& forward() const { return forwardMatrix; }
   GMANMatrix4 const& backward() const { return backwardMatrix; }
 
-  // The same pair with its halves swapped: no arithmetic.
-  InvertibleMatrix inverse() const { return InvertibleMatrix(backwardMatrix, forwardMatrix); }
+  // forward()'s determinant, taken in WideReal when the pair was built.
+  WideReal determinant() const { return forwardDeterminant; }
 
-private:
-  static bool hasUsableDeterminant(GMANMatrix4 const& m) {
-    const auto determinant = m.determinant();
-    return determinant != 0 && std::isfinite(determinant);
+  // The same pair with its halves swapped: no arithmetic.
+  InvertibleMatrix inverse() const {
+    return InvertibleMatrix(backwardMatrix, forwardMatrix, backwardDeterminant, forwardDeterminant);
   }
 
-  InvertibleMatrix(GMANMatrix4 const& forwardHalf, GMANMatrix4 const& backwardHalf)
-      : forwardMatrix(forwardHalf), backwardMatrix(backwardHalf) {}
+private:
+  static bool isUsable(WideReal determinant) { return determinant != 0 && std::isfinite(determinant); }
+
+  InvertibleMatrix(GMANMatrix4 const& forwardHalf, GMANMatrix4 const& backwardHalf, WideReal forwardHalfDeterminant,
+                   WideReal backwardHalfDeterminant)
+      : forwardMatrix(forwardHalf), backwardMatrix(backwardHalf), forwardDeterminant(forwardHalfDeterminant),
+        backwardDeterminant(backwardHalfDeterminant) {}
 
   GMANMatrix4 forwardMatrix;
   GMANMatrix4 backwardMatrix;
+  WideReal forwardDeterminant = 1;
+  WideReal backwardDeterminant = 1;
 };
 
 // m.forward() applied to a point. A point moving the other way passes

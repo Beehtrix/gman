@@ -22,6 +22,9 @@
  * gman::InvertibleMatrix carries a placement and its inverse. `of` holds a
  * value exactly when the matrix inverts, forward() times backward() is the
  * identity, inverse() swaps the halves, and a default pair is the identity.
+ * `of` is also empty when the determinant of forward() or of backward() is
+ * exactly 0 or non-finite, and determinant() holds forward()'s determinant in
+ * WideReal, taken once when the pair is built.
  * Its transformPoint and transformDirection equal the GMANMatrix4 forms on
  * forward(). Its transformNormal applies forward()'s inverse transpose: for
  * tangents t1 and t2 and n = t1 x t2, det(M) * transformNormal(M, n) equals
@@ -37,9 +40,12 @@
 #include <vector>
 
 #include "check.h"
+#include "geometrycheck.h"
 #include "gmaninvertiblematrix.h"
+#include "gmanmatrix.h"
 #include "gmanmatrix4.h"
 #include "gmanpoint.h"
+#include "gmanreal.h"
 #include "gmanvector.h"
 
 namespace {
@@ -109,8 +115,7 @@ void checkNormalRule(NormalCase const& matrixCase, TangentPair const& pair) {
     return;
   }
 
-  GMANMatrix4 mutableCopy = matrixCase.matrix;
-  float const det = mutableCopy.determinant();
+  float const det = matrixCase.matrix.determinant();
   GMANVector const n = pair.t1.cross(pair.t2);
   GMANVector const actual = gman::transformNormal(*placement, n) * det;
   GMANVector const expected =
@@ -141,6 +146,26 @@ void checkOfRejectsAnUnusableDeterminant() {
   GMANMatrix4 const overflowing = gman::scale(1e-13f, 1e-13f, 1e-13f);
   check(!gman::InvertibleMatrix::of(overflowing).has_value(),
         "of: a uniform scale whose backward determinant overflows is empty");
+}
+
+void checkDeterminantIsHeldWide() {
+  GMANMatrix4 const input = composition();
+  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(input);
+  if (!placement) {
+    check(false, "determinant: composition inverts");
+    return;
+  }
+
+  auto const wideForward = gman::Matrix<gman::WideReal, 4>(input).determinant();
+  auto const wideBackward = gman::Matrix<gman::WideReal, 4>(placement->backward()).determinant();
+  check(static_cast<gman::WideReal>(input.determinant()) != wideForward,
+        "determinant: composition's RtFloat and WideReal determinants differ");
+  check(placement->determinant() == wideForward, "determinant: the pair holds forward's WideReal determinant");
+  check(placement->inverse().determinant() == wideBackward,
+        "determinant: inverse() holds backward's WideReal determinant");
+  check(gman::InvertibleMatrix().determinant() == 1, "determinant: the default pair's is 1");
+  check(!gman::InvertibleMatrix::of(geometrycheck::sequentialMatrix<RtFloat>()).has_value(),
+        "of: a rank-2 matrix is empty");
 }
 
 void checkProduct() {
@@ -208,6 +233,7 @@ void checkNormalRules() {
 int main() {
   checkOf();
   checkOfRejectsAnUnusableDeterminant();
+  checkDeterminantIsHeldWide();
   checkProduct();
   checkInverse();
   checkDefault();
