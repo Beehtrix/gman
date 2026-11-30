@@ -275,7 +275,11 @@ template <typename T, std::size_t N> void testNonFiniteBesideAZeroColumn() {
     auto entries = withZeroColumn<T, N>(0);
     entries[N * (N - 1) + 1] = value;
     const auto m = gridOf<T, N>(entries);
-    const auto kind = std::isnan(value) ? "NaN" : "infinity";
+    auto kind = std::string("NaN");
+    if (value == infinity)
+      kind = "infinity";
+    if (value == -infinity)
+      kind = "negative infinity";
     expectBool(label<T, N>(std::string("factor with ") + kind + " beside a zero column is singular"),
                lu::factor(m.cells).singular, true);
     expectBool(label<T, N>(std::string("determinant with ") + kind + " beside a zero column is NaN"),
