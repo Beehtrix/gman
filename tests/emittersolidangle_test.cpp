@@ -178,9 +178,9 @@ struct QuadratureRule {
 
 // The Legendre polynomial of degree n at x and its derivative there.
 std::pair<double, double> legendre(int n, double x) {
-  double previous = 1.0;
+  auto previous = 1.0;
   auto value = x;
-  for (int k = 2; k <= n; ++k) {
+  for (auto k = 2; k <= n; ++k) {
     const auto next = ((2.0 * k - 1.0) * x * value - (k - 1.0) * previous) / k;
     previous = value;
     value = next;
@@ -191,9 +191,9 @@ std::pair<double, double> legendre(int n, double x) {
 // The n-point Gauss-Legendre rule on [0, 1].
 QuadratureRule gaussLegendre(int n) {
   QuadratureRule rule;
-  for (int i = 0; i < n; ++i) {
+  for (auto i = 0; i < n; ++i) {
     auto x = std::cos(std::numbers::pi * (i + 0.75) / (n + 0.5));
-    for (int iteration = 0; iteration < kNewtonIterations; ++iteration) {
+    for (auto iteration = 0; iteration < kNewtonIterations; ++iteration) {
       const auto [value, slope] = legendre(n, x);
       const auto step = value / slope;
       x -= step;
@@ -252,8 +252,8 @@ double regionIntegral(gman::Emitter const& emitter, GMANPoint const& p, Region c
   const auto normal = toNormal(region.normal);
   const auto edgeRule = gaussLegendre(kEdgeNodes);
   const auto cosineRule = gaussLegendre(kCosineNodes);
-  double total = 0.0;
-  double signedArea = 0.0;
+  auto total = 0.0;
+  auto signedArea = 0.0;
   for (std::size_t i = 0; i < region.loop.size(); ++i) {
     const auto a = region.loop[i] - foot;
     const auto b = region.loop[(i + 1) % region.loop.size()] - foot;
@@ -280,7 +280,7 @@ double regionIntegral(gman::Emitter const& emitter, GMANPoint const& p, Region c
         const auto reach = std::sqrt(reachSquared);
         const auto edgeCosine = height / std::sqrt(height * height + reachSquared);
         const auto along = (x / reach) * e1 + (y / reach) * e2;
-        double inner = 0.0;
+        auto inner = 0.0;
         for (std::size_t j = 0; j < cosineRule.nodes.size(); ++j) {
           const auto cosine = edgeCosine + (1.0 - edgeCosine) * cosineRule.nodes[j];
           const auto rho = height * std::sqrt((1.0 - cosine) * (1.0 + cosine)) / cosine;
@@ -360,7 +360,7 @@ void tallyHit(Case const& c, gman::EmitterSample const& s, Vec const& drawn, Tal
   const auto rounding = kWiRounding * (distance + kRoundings * c.scale);
   GMANHit hit;
   if (!c.emitter.shape->intersect(GMANRay(c.p, s.wi), hit)) {
-    double grazing = 1.0;
+    auto grazing = 1.0;
     if (c.normalAt) {
       grazing = std::fabs(dot(c.normalAt(drawn), toVec(s.wi)));
     }
@@ -418,8 +418,8 @@ Tally drawCase(Case const& c, std::uint32_t dim) {
 double acceptanceOf(Tally const& tally) { return (double)tally.acceptedCount / kDraws; }
 
 double integralOf(Case const& c) {
-  double integral = 0.0;
-  for (double const regionValue : c.regionIntegrals) {
+  auto integral = 0.0;
+  for (auto const regionValue : c.regionIntegrals) {
     integral += regionValue;
   }
   return integral;
@@ -563,7 +563,7 @@ std::vector<GMANPoint> facing(std::vector<GMANPoint> loop, Vec const& side) {
 
 std::vector<Vec> toVecs(std::vector<GMANPoint> const& loop) {
   std::vector<Vec> result;
-  for (GMANPoint const& point : loop) {
+  for (auto const& point : loop) {
     result.push_back(toVec(point));
   }
   return result;
@@ -583,7 +583,7 @@ std::vector<Region> faceRegions(GMANRayPolygonMesh const& mesh) {
 
 std::vector<double> integrals(gman::Emitter const& emitter, GMANPoint const& p, std::vector<Region> const& regions) {
   std::vector<double> result;
-  for (Region const& region : regions) {
+  for (auto const& region : regions) {
     result.push_back(regionIntegral(emitter, p, region));
   }
   return result;
@@ -605,7 +605,7 @@ struct MeshEmitter {
 std::vector<GMANPoint> equilateralTriangle() {
   const auto radius = 1.0 / std::numbers::sqrt3;
   std::vector<GMANPoint> loop;
-  for (int k = 0; k < 3; ++k) {
+  for (auto k = 0; k < 3; ++k) {
     const auto angle = std::numbers::pi / 2.0 + 2.0 * std::numbers::pi * k / 3.0;
     loop.push_back(toPoint(Vec{radius * std::cos(angle), 0.0, radius * std::sin(angle)}));
   }
@@ -715,7 +715,7 @@ std::size_t nearestFace(GMANRayPolygonMesh const& mesh, Vec const& point) {
     const auto loop = toVecs(face.getOuterLoop());
     auto low = loop[0];
     auto high = loop[0];
-    for (Vec const& corner : loop) {
+    for (auto const& corner : loop) {
       low = Vec{std::min(low.x, corner.x), std::min(low.y, corner.y), std::min(low.z, corner.z)};
       high = Vec{std::max(high.x, corner.x), std::max(high.y, corner.y), std::max(high.z, corner.z)};
     }
@@ -856,9 +856,9 @@ void runDiskCase(DiskEmitter const& emitter, Vec const& objectP, Rectangle const
   const auto objectNormal = Vec{0.0, 0.0, -1.0};
   const auto normal = normalized(placeNormal(m, objectNormal));
   std::vector<Region> regions;
-  for (int quarter = 0; quarter < 4; ++quarter) {
+  for (auto quarter = 0; quarter < 4; ++quarter) {
     auto region = Region{{place(m, Vec{0.0, 0.0, 0.0})}, normal};
-    for (int j = 0; j <= kArcSegments; ++j) {
+    for (auto j = 0; j <= kArcSegments; ++j) {
       const auto angle = sweep * (quarter + static_cast<double>(j) / kArcSegments) / 4.0;
       region.loop.push_back(place(m, Vec{radius * std::cos(angle), radius * std::sin(angle), 0.0}));
     }
@@ -993,11 +993,11 @@ double coneIntegral(SphereEmitter const& emitter, GMANPoint const& p) {
   const auto e2 = cross(axis, e1);
   const auto [oneMinusCos, solidAngle] = coneOf(static_cast<double>(emitter.sphere.getRadius()), length(toCentre));
   const auto rule = gaussLegendre(kCosineNodes);
-  double total = 0.0;
+  auto total = 0.0;
   for (std::size_t i = 0; i < rule.nodes.size(); ++i) {
     const auto below = oneMinusCos * rule.nodes[i];
     const auto sinTheta = std::sqrt(below * (2.0 - below));
-    for (int panel = 0; panel < kTurnPanels; ++panel) {
+    for (auto panel = 0; panel < kTurnPanels; ++panel) {
       for (std::size_t k = 0; k < rule.nodes.size(); ++k) {
         const auto phi = 2.0 * std::numbers::pi * (panel + rule.nodes[k]) / kTurnPanels;
         const auto direction = (1.0 - below) * axis + (sinTheta * std::cos(phi)) * e1 + (sinTheta * std::sin(phi)) * e2;
@@ -1031,14 +1031,14 @@ double zoneIntegral(SphereEmitter const& emitter, GMANPoint const& p, double zLo
   if (objectP.x == 0.0 && objectP.y == 0.0 && horizon > zLow && horizon < zHigh) {
     zBreaks.insert(zBreaks.begin() + 1, horizon);
   }
-  double total = 0.0;
+  auto total = 0.0;
   for (std::size_t piece = 0; piece + 1 < zBreaks.size(); ++piece) {
-    for (int zPanel = 0; zPanel < kZonePanels; ++zPanel) {
+    for (auto zPanel = 0; zPanel < kZonePanels; ++zPanel) {
       const auto zWidth = (zBreaks[piece + 1] - zBreaks[piece]) / kZonePanels;
       for (std::size_t i = 0; i < rule.nodes.size(); ++i) {
         const auto z = zBreaks[piece] + zWidth * (zPanel + rule.nodes[i]);
         const auto ring = std::sqrt((radius - z) * (radius + z));
-        for (int turnPanel = 0; turnPanel < kTurnPanels; ++turnPanel) {
+        for (auto turnPanel = 0; turnPanel < kTurnPanels; ++turnPanel) {
           const auto turnWidth = (turnHigh - turnLow) / kTurnPanels;
           for (std::size_t k = 0; k < rule.nodes.size(); ++k) {
             const auto phi = turnLow + turnWidth * (turnPanel + rule.nodes[k]);
@@ -1090,7 +1090,7 @@ void runSphereCase(SphereEmitter const& emitter, Vec const& objectP, bool rigid,
   } else if (full) {
     c.regionIntegrals = {zoneIntegral(emitter, c.p, zLow, zHigh, 0.0, sweep)};
   } else {
-    for (int quarter = 0; quarter < 4; ++quarter) {
+    for (auto quarter = 0; quarter < 4; ++quarter) {
       c.regionIntegrals.push_back(
           zoneIntegral(emitter, c.p, zLow, zHigh, sweep * quarter / 4.0, sweep * (quarter + 1) / 4.0));
     }

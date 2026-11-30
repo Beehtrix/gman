@@ -128,8 +128,8 @@ struct Matrix4Kind {
   template <typename T> using Type = gman::Matrix4<T>;
   template <typename T> static Type<T> make(T a, T b, T c, T d) {
     T entries[4][4];
-    for (RtInt i = 0; i < 4; i++) {
-      for (RtInt j = 0; j < 4; j++) {
+    for (auto i = 0; i < 4; i++) {
+      for (auto j = 0; j < 4; j++) {
         entries[i][j] = a * static_cast<T>(i) + b * static_cast<T>(j) + c * static_cast<T>(i * j) + d;
       }
     }
@@ -137,8 +137,8 @@ struct Matrix4Kind {
   }
   template <typename T> static std::vector<T> parts(Type<T> const& m) {
     std::vector<T> all;
-    for (RtInt i = 0; i < 4; i++) {
-      for (RtInt j = 0; j < 4; j++) {
+    for (auto i = 0; i < 4; i++) {
+      for (auto j = 0; j < 4; j++) {
         all.push_back(m[i][j]);
       }
     }
@@ -147,10 +147,10 @@ struct Matrix4Kind {
 };
 
 template <typename T> T coneDefect() {
-  const gman::Point<T> eye(0, 0, 0);
+  const auto eye = gman::Point<T>(0, 0, 0);
   const auto centre = gman::Point<T>(0, 0, 1) * 2;
   const auto radius = static_cast<T>(2e-4);
-  const gman::Vector<T> toCentre(eye, centre);
+  const auto toCentre = gman::Vector<T>(eye, centre);
   const auto distanceSquared = toCentre.dot(toCentre);
   const auto sineSquared = radius * radius / distanceSquared;
   return 1 - std::sqrt(1 - sineSquared);
@@ -206,13 +206,13 @@ template <typename Kind> void checkConversions(std::string const& kind) {
 
   const auto narrow = Kind::template make<Narrow>(static_cast<Narrow>(0.1), static_cast<Narrow>(0.3),
                                                   static_cast<Narrow>(-0.7), static_cast<Narrow>(1.9));
-  const WideType widened(narrow);
-  const NarrowType roundTrip(widened);
+  const auto widened = WideType(narrow);
+  const auto roundTrip = NarrowType(widened);
   const auto original = Kind::template parts<Narrow>(narrow);
   const auto widenedParts = Kind::template parts<Wide>(widened);
   const auto roundTripParts = Kind::template parts<Narrow>(roundTrip);
-  bool widenedExact = widenedParts.size() == original.size();
-  bool roundTripExact = roundTripParts.size() == original.size();
+  auto widenedExact = widenedParts.size() == original.size();
+  auto roundTripExact = roundTripParts.size() == original.size();
   for (std::size_t i = 0; widenedExact && roundTripExact && i < original.size(); ++i) {
     widenedExact = widenedExact && widenedParts[i] == static_cast<Wide>(original[i]);
     roundTripExact = roundTripExact && roundTripParts[i] == original[i];
@@ -221,11 +221,11 @@ template <typename Kind> void checkConversions(std::string const& kind) {
   check(roundTripExact, kind + ": the narrower instance converted to the wider and back keeps every component");
 
   const auto wide = Kind::template make<Wide>(Wide(1) / 3, Wide(2) / 7, Wide(-5) / 11, Wide(13) / 17);
-  const NarrowType narrowed(wide);
+  const auto narrowed = NarrowType(wide);
   const auto wideParts = Kind::template parts<Wide>(wide);
   const auto narrowedParts = Kind::template parts<Narrow>(narrowed);
-  bool narrowedExact = narrowedParts.size() == wideParts.size();
-  bool narrowingLoses = false;
+  auto narrowedExact = narrowedParts.size() == wideParts.size();
+  auto narrowingLoses = false;
   for (std::size_t i = 0; narrowedExact && i < wideParts.size(); ++i) {
     narrowedExact = narrowedParts[i] == static_cast<Narrow>(wideParts[i]);
     narrowingLoses = narrowingLoses || static_cast<Wide>(narrowedParts[i]) != wideParts[i];
@@ -239,9 +239,9 @@ template <typename Kind, typename T> void checkCopies(std::string const& name) {
   static_assert(std::is_copy_constructible_v<Type>);
   static_assert(std::is_copy_assignable_v<Type>);
 
-  const Type source = Kind::template make<T>(T(1) / 4, T(-3) / 8, T(5) / 2, T(7) / 16);
-  const Type copy(source);
-  Type assigned = Kind::template make<T>(T(9), T(9), T(9), T(9));
+  const auto source = Kind::template make<T>(T(1) / 4, T(-3) / 8, T(5) / 2, T(7) / 16);
+  const auto copy = Type(source);
+  auto assigned = Kind::template make<T>(T(9), T(9), T(9), T(9));
   assigned = source;
   const auto sourceParts = Kind::template parts<T>(source);
   check(Kind::template parts<T>(copy) == sourceParts, name + ": a copy reproduces the source");
@@ -263,17 +263,17 @@ template <typename T> void checkIndexing(std::string const& scalar) {
   static_assert(std::is_same_v<decltype(std::declval<gman::Point<T>&>()[std::size_t{}]), T const&>);
   static_assert(std::is_same_v<decltype(std::declval<gman::Point<T> const&>()[std::size_t{}]), T const&>);
 
-  gman::Vector<T> vector(1, 2, 3);
-  gman::Normal<T> normal(4, 5, 6);
-  const gman::Point<T> point(7, 8, 9);
+  auto vector = gman::Vector<T>(1, 2, 3);
+  auto normal = gman::Normal<T>(4, 5, 6);
+  const auto point = gman::Point<T>(7, 8, 9);
   const T vectorParts[3] = {vector.getX(), vector.getY(), vector.getZ()};
   const T normalParts[3] = {normal.getX(), normal.getY(), normal.getZ()};
   const T pointParts[3] = {point.getX(), point.getY(), point.getZ()};
-  bool vectorMatches = true;
-  bool normalMatches = true;
-  bool pointMatches = true;
-  bool constVectorMatches = true;
-  bool constNormalMatches = true;
+  auto vectorMatches = true;
+  auto normalMatches = true;
+  auto pointMatches = true;
+  auto constVectorMatches = true;
+  auto constNormalMatches = true;
   for (std::size_t i = 0; i < 3; ++i) {
     vectorMatches = vectorMatches && vector[i] == vectorParts[i];
     normalMatches = normalMatches && normal[i] == normalParts[i];
@@ -296,14 +296,14 @@ template <typename T> void checkIndexing(std::string const& scalar) {
 
 template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
   const T translationEntries[4][4] = {{1, 0, 0, 10}, {0, 1, 0, 20}, {0, 0, 1, 30}, {0, 0, 0, 1}};
-  const gman::Matrix4<T> columnTranslation(translationEntries);
+  const auto columnTranslation = gman::Matrix4<T>(translationEntries);
 
-  gman::Vector<T> vector(1, 2, 3);
+  auto vector = gman::Vector<T>(1, 2, 3);
   vector *= columnTranslation;
   check(vector.getX() == 11 && vector.getY() == 22 && vector.getZ() == 33,
         scalar + ": Vector operator*= Matrix4 transforms the vector");
 
-  gman::Point<T> point(1, 2, 3);
+  auto point = gman::Point<T>(1, 2, 3);
   point *= columnTranslation;
   check(point == gman::Point<T>(11, 22, 33), scalar + ": Point operator*= Matrix4 transforms the point");
   check(point != gman::Point<T>(11, 22, 34), scalar + ": Point operator!= tells points apart");
@@ -313,26 +313,26 @@ template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
   check(inverse[0][0] == T(1) / 2 && inverse[1][1] == T(1) / 4 && inverse[2][2] == T(1) / 8 && inverse[3][3] == 1,
         scalar + ": Matrix4 invert inverts a scale");
   const auto product = scaling * inverse;
-  bool identity = true;
-  for (RtInt i = 0; i < 4; i++) {
-    for (RtInt j = 0; j < 4; j++) {
+  auto identity = true;
+  for (auto i = 0; i < 4; i++) {
+    for (auto j = 0; j < 4; j++) {
       identity = identity && product[i][j] == (i == j ? 1 : 0);
     }
   }
   check(identity, scalar + ": a Matrix4 times its inverse is the identity");
 
-  const gman::Normal<T> normal(1, 2, 3);
+  const auto normal = gman::Normal<T>(1, 2, 3);
   check(normal.getX() == 1 && normal.getY() == 2 && normal.getZ() == 3, scalar + ": Normal constructs from components");
-  const gman::Normal<T> fromPoint(point);
+  const auto fromPoint = gman::Normal<T>(point);
   check(fromPoint.getX() == 11 && fromPoint.getY() == 22 && fromPoint.getZ() == 33,
         scalar + ": Normal constructs from a Point");
 
-  gman::HPoint<T> homogeneous(2, 4, 6, 2);
+  auto homogeneous = gman::HPoint<T>(2, 4, 6, 2);
   homogeneous.wToOne();
   check(homogeneous.getX() == 1 && homogeneous.getY() == 2 && homogeneous.getZ() == 3 && homogeneous.getW() == 1,
         scalar + ": HPoint wToOne divides by w");
 
-  gman::Vector4<T> four(1, 2, 3, 1);
+  auto four = gman::Vector4<T>(1, 2, 3, 1);
   const auto rowTranslation = gman::trans<T>(1, 2, 3);
   four *= rowTranslation;
   check(four.getX() == 2 && four.getY() == 4 && four.getZ() == 6 && four.getW() == 1,
@@ -375,10 +375,10 @@ void checkBridge() {
   assertBridge<gman::PartnerReal>();
 
   const RtFloat parts[4] = {1, 2, 3, 4};
-  const gman::Vector4<RtFloat> four(parts);
+  const auto four = gman::Vector4<RtFloat>(parts);
   check(four.getX() == 1 && four.getY() == 2 && four.getZ() == 3 && four.getW() == 4,
         "the RtFloat Vector4 reads four components from an RtFloat array");
-  const GMANVector aliased(parts);
+  const auto aliased = GMANVector(parts);
   check(aliased.getZ() == 3, "GMANVector names the RtFloat Vector");
 }
 

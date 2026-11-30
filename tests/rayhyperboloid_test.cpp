@@ -54,12 +54,12 @@ GMANRayHyperboloid segmentHyperboloid(RtFloat thetamax) {
 // ---- check 1: aimed across the axis, at the segment's own midpoint
 // height (z == 0, v == 0.5, r == 1/sqrt(2)) ----
 void testAcrossAxisHit() {
-  GMANRayHyperboloid hyperboloid = segmentHyperboloid(360.0);
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto hyperboloid = segmentHyperboloid(360.0);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound, "across axis: a ray toward the axis hits the segment's midpoint radius");
   check(near(hit.t, 5.0 - invSqrt2), "across axis: t == 5 - 1/sqrt(2)");
   check(near(hit.point.getX(), -invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -71,24 +71,24 @@ void testAcrossAxisHit() {
 
 // ---- check 2: an off-axis hit on a partial wedge round trips ----
 void testOffAxisRoundTrip() {
-  GMANRayHyperboloid hyperboloid = segmentHyperboloid(90.0);
-  GMANPoint const target = hyperboloid.getLocation(0.5, 0.5);
+  auto hyperboloid = segmentHyperboloid(90.0);
+  auto const target = hyperboloid.getLocation(0.5, 0.5);
   GMANPoint const origin(5.0, 5.0, target.getZ());
   GMANVector const direction(origin, target);
-  GMANRay ray(origin, direction);
+  auto ray = GMANRay(origin, direction);
   GMANHit hit;
 
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound, "off-axis: the ray hits the partial hyperboloid");
 
-  GMANPoint const roundTrip = hyperboloid.getLocation(hit.u, hit.v);
+  auto const roundTrip = hyperboloid.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "off-axis: getLocation(hit.u, hit.v) reproduces hit.point");
   check(hit.u >= 0.0 && hit.u <= 1.0, "off-axis: 0 <= u <= 1");
   check(hit.v >= 0.0 && hit.v <= 1.0, "off-axis: 0 <= v <= 1");
 
-  GMANVector expectedNormal = gman::transformNormal(gman::InvertibleMatrix(), hyperboloid.getNormal(hit.u, hit.v));
+  auto expectedNormal = gman::transformNormal(gman::InvertibleMatrix(), hyperboloid.getNormal(hit.u, hit.v));
   expectedNormal.normalize();
   check(near(hit.normal.getX(), expectedNormal.getX()) && near(hit.normal.getY(), expectedNormal.getY()) &&
             near(hit.normal.getZ(), expectedNormal.getZ()),
@@ -100,15 +100,15 @@ void testOffAxisRoundTrip() {
 // v approaches 1, so pairing a near-v-1 hit with a partial wedge would
 // couple the two bounds together instead of pinning the v-band alone. ----
 void testBoundsBite() {
-  GMANRayHyperboloid full = segmentHyperboloid(360.0);
+  auto full = segmentHyperboloid(360.0);
 
   // z == 1.5 is v == 1.25, past the point2 end of the segment.
-  GMANRay aboveBand(GMANPoint(-5.0, 0.0, 1.5), GMANVector(1.0, 0.0, 0.0));
+  auto aboveBand = GMANRay(GMANPoint(-5.0, 0.0, 1.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit aboveHit;
   check(!full.intersect(aboveBand, aboveHit), "v-band: z == 1.5 is past point2 (v == 1.25) and misses");
 
   // z == 0.98 is v == 0.99, just inside the point2 end.
-  GMANRay insideBand(GMANPoint(-5.0, 0.0, 0.98), GMANVector(1.0, 0.0, 0.0));
+  auto insideBand = GMANRay(GMANPoint(-5.0, 0.0, 0.98), GMANVector(1.0, 0.0, 0.0));
   GMANHit insideHit;
   check(full.intersect(insideBand, insideHit) && near(insideHit.point.getZ(), 0.98),
         "v-band: z == 0.98 is just inside point2 (v == 0.99) and hits");
@@ -117,17 +117,17 @@ void testBoundsBite() {
   // reaches 135 degrees at u == 1.5, outside the 90-degree wedge, and 45
   // degrees at u == 0.5, inside it. v == 0.5 keeps phi(v) away from the
   // v-band's own edge case above.
-  GMANRayHyperboloid wedge = segmentHyperboloid(90.0);
-  GMANPoint const insideWedgeTarget = wedge.getLocation(0.5, 0.5);
-  GMANPoint const outsideWedgeTarget = wedge.getLocation(1.5, 0.5);
+  auto wedge = segmentHyperboloid(90.0);
+  auto const insideWedgeTarget = wedge.getLocation(0.5, 0.5);
+  auto const outsideWedgeTarget = wedge.getLocation(1.5, 0.5);
 
   GMANPoint const wedgeOrigin(-5.0, 5.0, outsideWedgeTarget.getZ());
-  GMANRay outsideWedge(wedgeOrigin, GMANVector(wedgeOrigin, outsideWedgeTarget));
+  auto outsideWedge = GMANRay(wedgeOrigin, GMANVector(wedgeOrigin, outsideWedgeTarget));
   GMANHit wedgeMiss;
   check(!wedge.intersect(outsideWedge, wedgeMiss), "wedge: theta == 135 degrees is outside a 90-degree wedge");
 
   GMANPoint const insideOrigin(5.0, 5.0, insideWedgeTarget.getZ());
-  GMANRay insideWedgeRay(insideOrigin, GMANVector(insideOrigin, insideWedgeTarget));
+  auto insideWedgeRay = GMANRay(insideOrigin, GMANVector(insideOrigin, insideWedgeTarget));
   GMANHit wedgeHit;
   check(wedge.intersect(insideWedgeRay, wedgeHit), "wedge: theta == 45 degrees is inside a 90-degree wedge");
 }
@@ -135,12 +135,12 @@ void testBoundsBite() {
 // ---- check 4: a ray from inside the segment's radius, angled across the
 // axis, hits the far wall ----
 void testFarRootFromInside() {
-  GMANRayHyperboloid hyperboloid = segmentHyperboloid(360.0);
-  GMANRay ray(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto hyperboloid = segmentHyperboloid(360.0);
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, invSqrt2), "far root: a ray from inside the segment's radius hits the far wall");
   check(near(hit.point.getX(), invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "far root: point == (1/sqrt(2), 0, 0)");
@@ -153,12 +153,12 @@ void testFarRootFromInside() {
 void testDescendingSegment() {
   RtPoint p1 = {0.0, 1.0, 1.0};
   RtPoint p2 = {1.0, 0.0, -1.0};
-  GMANRayHyperboloid hyperboloid(p1, p2, 360.0, GMANParameterList());
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto hyperboloid = GMANRayHyperboloid(p1, p2, 360.0, GMANParameterList());
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - invSqrt2), "descending: t == 5 - 1/sqrt(2), the same physical wall");
   check(near(hit.point.getX(), -invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "descending: point == (-1/sqrt(2), 0, 0)");
@@ -170,16 +170,16 @@ void testDescendingSegment() {
 void testRotatingTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
   RtPoint p2 = {0.0, 1.0, 1.0};
-  GMANRayHyperboloid hyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, -1.0));
+  auto hyperboloid = GMANRayHyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, -1.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - invSqrt2), "rotation: t == 5 - 1/sqrt(2)");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), invSqrt2),
         "rotation: point == (0, 0, 1/sqrt(2))");
@@ -194,17 +194,17 @@ void testRotatingTransform() {
 // the shear, exposes it. ----
 void testShearTransform() {
   const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
-  const GMANMatrix4 matrix(sheared); // identity, then sheared
-  GMANTransform transform = makeTransform(matrix);
+  const auto matrix = GMANMatrix4(sheared); // identity, then sheared
+  auto transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
   RtPoint p2 = {0.0, 1.0, 1.0};
-  GMANRayHyperboloid hyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto hyperboloid = GMANRayHyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - invSqrt2), "shear: t == 5 - 1/sqrt(2)");
   check(near(hit.point.getX(), -invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "shear: point == (-1/sqrt(2), 0, 0)");
@@ -220,15 +220,15 @@ void testShearTransform() {
 void testUniformScale() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(2.0, 2.0, 2.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
   RtPoint p2 = {0.0, 1.0, 1.0};
-  GMANRayHyperboloid hyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto hyperboloid = GMANRayHyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = hyperboloid.intersect(ray, hit);
+  auto const hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 10.0 - std::numbers::sqrt2_v<RtFloat>),
         "uniform scale: t == 10 - sqrt(2), the camera-space distance");
   check(near(hit.point.getX(), -std::numbers::sqrt2_v<RtFloat>) && near(hit.point.getY(), 0.0) &&
@@ -242,12 +242,12 @@ void testUniformScale() {
 void testSingularTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   RtPoint p1 = {1.0, 0.0, -1.0};
   RtPoint p2 = {0.0, 1.0, 1.0};
-  GMANRayHyperboloid hyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto hyperboloid = GMANRayHyperboloid(p1, p2, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
   check(!hyperboloid.intersect(ray, hit), "singular transform: a hyperboloid with no invertible object space misses");
@@ -256,21 +256,21 @@ void testSingularTransform() {
 // ---- check 7: the ray's interval rejects a hit before tmin and one past
 // tmax ----
 void testIntervalRejects() {
-  GMANRayHyperboloid hyperboloid = segmentHyperboloid(360.0);
+  auto hyperboloid = segmentHyperboloid(360.0);
   GMANPoint const origin(-5.0, 0.0, 0.0);
   GMANVector const direction(1.0, 0.0, 0.0);
   GMANHit hit;
 
-  GMANRay shortRay(origin, direction, RI_EPSILON, 4.0);
+  auto shortRay = GMANRay(origin, direction, RI_EPSILON, 4.0);
   check(!hyperboloid.intersect(shortRay, hit), "interval: tmax below the wall hit (~4.29) rejects it");
 
-  GMANRay farRay(origin, direction, 6.0, RI_INFINITY);
+  auto farRay = GMANRay(origin, direction, 6.0, RI_INFINITY);
   check(!hyperboloid.intersect(farRay, hit), "interval: tmin above both wall hits (~4.29 and ~5.71) rejects them");
 }
 
 // ---- a null wedge misses instead of filling NaN ----
 void testDegenerateHyperboloidMisses() {
-  GMANRayHyperboloid nullWedge = segmentHyperboloid(0.0);
+  auto nullWedge = segmentHyperboloid(0.0);
   GMANHit hit;
   check(!nullWedge.intersect(GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0)), hit),
         "degenerate: thetamax == 0 misses");

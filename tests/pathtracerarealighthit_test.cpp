@@ -67,18 +67,18 @@ constexpr RtFloat kEmitterRadius = 2.0f;
 constexpr double kSelectionMargin = 0.05;
 
 bool sphereHitDouble(GMANRay const& ray, double cx, double cy, double cz, double radius) {
-  GMANVector const d = ray.getDirection();
+  auto const d = ray.getDirection();
   double const ocx = -cx, ocy = -cy, ocz = -cz; // ray origin is always the camera-space eye, (0, 0, 0)
   double const dx = (double)d.getX(), dy = (double)d.getY(), dz = (double)d.getZ();
-  double const b = 2.0 * (dx * ocx + dy * ocy + dz * ocz);
-  double const c = ocx * ocx + ocy * ocy + ocz * ocz - radius * radius;
-  double const disc = b * b - 4.0 * c;
+  auto const b = 2.0 * (dx * ocx + dy * ocy + dz * ocz);
+  auto const c = ocx * ocx + ocy * ocy + ocz * ocz - radius * radius;
+  auto const disc = b * b - 4.0 * c;
   if (disc < 0.0) {
     return false;
   }
-  double const sq = std::sqrt(disc);
-  double const t0 = (-b - sq) / 2.0;
-  double const t1 = (-b + sq) / 2.0;
+  auto const sq = std::sqrt(disc);
+  auto const t0 = (-b - sq) / 2.0;
+  auto const t1 = (-b + sq) / 2.0;
   return t0 > 1e-6 || t1 > 1e-6;
 }
 
@@ -87,9 +87,9 @@ constexpr RtInt kDirectRes = 41;
 constexpr RtInt kDirectSamples = 4;
 
 bool cornersAllHitEmitter(gman::VSPerspective& viewingSys, int px, int py) {
-  for (int dy = 0; dy <= 1; ++dy) {
-    for (int dx = 0; dx <= 1; ++dx) {
-      GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  for (auto dy = 0; dy <= 1; ++dy) {
+    for (auto dx = 0; dx <= 1; ++dx) {
+      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
       if (!sphereHitDouble(corner, 0.0, 0.0, (double)kEmitterCentreZ,
                            (double)kEmitterRadius * (1.0 - kSelectionMargin))) {
         return false;
@@ -100,9 +100,9 @@ bool cornersAllHitEmitter(gman::VSPerspective& viewingSys, int px, int py) {
 }
 
 bool cornersAllMissEmitter(gman::VSPerspective& viewingSys, int px, int py) {
-  for (int dy = 0; dy <= 1; ++dy) {
-    for (int dx = 0; dx <= 1; ++dx) {
-      GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  for (auto dy = 0; dy <= 1; ++dy) {
+    for (auto dx = 0; dx <= 1; ++dx) {
+      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
       if (sphereHitDouble(corner, 0.0, 0.0, (double)kEmitterCentreZ,
                           (double)kEmitterRadius * (1.0 + kSelectionMargin))) {
         return false;
@@ -115,7 +115,7 @@ bool cornersAllMissEmitter(gman::VSPerspective& viewingSys, int px, int py) {
 GMANRaySphere* addEmitterSphere(GMANWorld& world, GMANLight const& areaLight) {
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0, 0.0, kEmitterCentreZ);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto sphereOwner = gman::make<GMANRaySphere>(kEmitterRadius, -kEmitterRadius, kEmitterRadius, 360.0f,
                                                GMANParameterList(), transform);
   auto* const sphere = sphereOwner.get();
@@ -137,24 +137,24 @@ constexpr RtFloat kBackDiskCentreX = 6.0f;
 constexpr RtFloat kBackDiskRadius = 1.0f;
 
 bool diskHitDouble(GMANRay const& ray, double cx, double planeZ, double radius) {
-  GMANVector const d = ray.getDirection();
-  double const dz = (double)d.getZ();
+  auto const d = ray.getDirection();
+  auto const dz = (double)d.getZ();
   if (dz == 0.0) {
     return false;
   }
-  double const t = planeZ / dz; // ray origin is always the camera-space eye, (0, 0, 0)
+  auto const t = planeZ / dz; // ray origin is always the camera-space eye, (0, 0, 0)
   if (t <= 0.0) {
     return false;
   }
-  double const x = t * (double)d.getX() - cx;
-  double const y = t * (double)d.getY();
+  auto const x = t * (double)d.getX() - cx;
+  auto const y = t * (double)d.getY();
   return x * x + y * y <= radius * radius;
 }
 
 bool cornersAllOnBackDisk(gman::VSPerspective& viewingSys, int px, int py) {
-  for (int dy = 0; dy <= 1; ++dy) {
-    for (int dx = 0; dx <= 1; ++dx) {
-      GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  for (auto dy = 0; dy <= 1; ++dy) {
+    for (auto dx = 0; dx <= 1; ++dx) {
+      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
       if (!diskHitDouble(corner, (double)kBackDiskCentreX, (double)kEmitterCentreZ,
                          (double)kBackDiskRadius * (1.0 - kSelectionMargin))) {
         return false;
@@ -168,7 +168,7 @@ GMANRayDisk* addBackFacingDisk(GMANWorld& world, GMANLight const& areaLight) {
   GMANMatrix4 place;
   place = place * gman::rot<RtFloat>(GMANRadians(180.0f), 1.0f, 0.0f, 0.0f);
   place = place * gman::trans<RtFloat>(kBackDiskCentreX, 0.0f, kEmitterCentreZ);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kBackDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
   gman::Appearance appearance;
@@ -189,7 +189,7 @@ void testDirectHit() {
   options.setBackground(GMANColor(0.0f, 0.0f, 0.0f));
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kDirectRes, kDirectRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
+  auto viewingSys = gman::VSPerspective(kDirectRes, kDirectRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
@@ -198,16 +198,16 @@ void testDirectHit() {
   GMANLight const backDiskLight(GMAN_LIGHT_AREA, GMANColor(kAreaLe, kAreaLe, kAreaLe), GMANPoint(), GMANVector());
   addBackFacingDisk(world, backDiskLight);
 
-  GMANFrameBuffer frameBuffer(kDirectRes, kDirectRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kDirectRes, kDirectRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   check(renderer.droppedPathCount() == 0, "direct hit: droppedPathCount() is 0");
 
   std::size_t onCount = 0, offCount = 0, backCount = 0;
   bool onExact = true, offExact = true, backExact = true;
-  for (int py = 0; py < kDirectRes; ++py) {
-    for (int px = 0; px < kDirectRes; ++px) {
-      GMANColor const actual = frameBuffer.getPixel(px, py);
+  for (auto py = 0; py < kDirectRes; ++py) {
+    for (auto px = 0; px < kDirectRes; ++px) {
+      auto const actual = frameBuffer.getPixel(px, py);
       if (cornersAllHitEmitter(viewingSys, px, py)) {
         ++onCount;
         if (std::fabs(actual.getRed() - kAreaLe) > 1e-4 || std::fabs(actual.getGreen() - kAreaLe) > 1e-4 ||
@@ -266,8 +266,8 @@ bool reflectsOntoEmitter(GMANRaySphere const& mirror, GMANRaySphere const& emitt
   if (-cameraRay.getDirection().dot(mirrorHit.normal) < kGrazingCosine) {
     return false;
   }
-  GMANVector const reflected = reflectDirection(cameraRay.getDirection(), mirrorHit.normal);
-  GMANPoint const origin =
+  auto const reflected = reflectDirection(cameraRay.getDirection(), mirrorHit.normal);
+  auto const origin =
       gman::offsetOrigin(mirrorHit.point, mirrorHit.normal, reflected, gman::primitiveMagnitude(mirror.getBBox()));
   GMANRay const secondary(origin, reflected);
   GMANHit emitterHit;
@@ -279,9 +279,9 @@ bool reflectsOntoEmitter(GMANRaySphere const& mirror, GMANRaySphere const& emitt
 
 bool cornersAllReflectOntoEmitter(gman::VSPerspective& viewingSys, GMANRaySphere const& selectionMirror,
                                   GMANRaySphere const& selectionEmitter, int px, int py) {
-  for (int dy = 0; dy <= 1; ++dy) {
-    for (int dx = 0; dx <= 1; ++dx) {
-      GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  for (auto dy = 0; dy <= 1; ++dy) {
+    for (auto dx = 0; dx <= 1; ++dx) {
+      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
       if (!reflectsOntoEmitter(selectionMirror, selectionEmitter, corner)) {
         return false;
       }
@@ -299,16 +299,16 @@ void testMirrorBounce() {
   options.setBackground(GMANColor(0.0f, 0.0f, 0.0f));
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kMirrorRes, kMirrorRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
+  auto viewingSys = gman::VSPerspective(kMirrorRes, kMirrorRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(kAreaLe, kAreaLe, kAreaLe), GMANPoint(), GMANVector());
-  GMANRaySphere* emitter = addEmitterSphere(world, areaLight);
+  auto* emitter = addEmitterSphere(world, areaLight);
 
   GMANMatrix4 mirrorPlace;
   mirrorPlace = mirrorPlace * gman::trans<RtFloat>(kMirrorCentreX, 0.0, kMirrorCentreZ);
-  GMANTransform const mirrorTransform = makeTransform(mirrorPlace);
+  auto const mirrorTransform = makeTransform(mirrorPlace);
   auto mirrorOwner = gman::make<GMANRaySphere>(kMirrorRadius, -kMirrorRadius, kMirrorRadius, 360.0f,
                                                GMANParameterList(), mirrorTransform);
   auto* const mirror = mirrorOwner.get();
@@ -319,7 +319,7 @@ void testMirrorBounce() {
   mirror->setAppearance(mirrorAppearance);
   world.add(std::move(mirrorOwner));
 
-  GMANFrameBuffer frameBuffer(kMirrorRes, kMirrorRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kMirrorRes, kMirrorRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   check(renderer.droppedPathCount() == 0, "mirror bounce: droppedPathCount() is 0");
@@ -329,13 +329,13 @@ void testMirrorBounce() {
   // distorting copy of either sphere.
   std::vector<double> reflectedValues[3];
   std::size_t reflectedCount = 0;
-  for (int py = 0; py < kMirrorRes; ++py) {
-    for (int px = 0; px < kMirrorRes; ++px) {
+  for (auto py = 0; py < kMirrorRes; ++py) {
+    for (auto px = 0; px < kMirrorRes; ++px) {
       if (!cornersAllReflectOntoEmitter(viewingSys, *mirror, *emitter, px, py)) {
         continue;
       }
       ++reflectedCount;
-      GMANColor const actual = frameBuffer.getPixel(px, py);
+      auto const actual = frameBuffer.getPixel(px, py);
       reflectedValues[0].push_back(actual.getRed());
       reflectedValues[1].push_back(actual.getGreen());
       reflectedValues[2].push_back(actual.getBlue());
@@ -345,8 +345,8 @@ void testMirrorBounce() {
   std::printf("mirror bounce: %zu pixel(s) measured\n", reflectedCount);
 
   char const* const channelName[3] = {"red", "green", "blue"};
-  for (int c = 0; c < 3; ++c) {
-    GmanMeanStderr const stat = meanStderr(reflectedValues[c]);
+  for (auto c = 0; c < 3; ++c) {
+    auto const stat = meanStderr(reflectedValues[c]);
     std::printf("mirror bounce %s: mean %.6f, expected %.6f\n", channelName[c], stat.mean, (double)kAreaLe);
     checkNear(stat.mean, (double)kAreaLe, stat.stderrOfMean, kMirrorTolerance * (double)kAreaLe,
               std::string("mirror bounce: the ") + channelName[c] + " channel's mean is within 5 sigma of Le");
@@ -374,10 +374,10 @@ std::vector<GMANPoint> paneAt(RtFloat z, bool reversedWinding) {
 }
 
 bool cornersWithinAxisCone(gman::VSPerspective& viewingSys, int px, int py) {
-  double const cosMax = std::cos(kGlassConeRadians);
-  for (int dy = 0; dy <= 1; ++dy) {
-    for (int dx = 0; dx <= 1; ++dx) {
-      GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  auto const cosMax = std::cos(kGlassConeRadians);
+  for (auto dy = 0; dy <= 1; ++dy) {
+    for (auto dx = 0; dx <= 1; ++dx) {
+      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
       if ((double)corner.getDirection().getZ() < cosMax) {
         return false;
       }
@@ -395,7 +395,7 @@ void testGlassTransmission() {
   options.setBackground(GMANColor(0.0f, 0.0f, 0.0f));
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kGlassRes, kGlassRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
+  auto viewingSys = gman::VSPerspective(kGlassRes, kGlassRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
@@ -413,20 +413,20 @@ void testGlassTransmission() {
   far->setAppearance(glassAppearance);
   world.add(std::move(far));
 
-  GMANFrameBuffer frameBuffer(kGlassRes, kGlassRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kGlassRes, kGlassRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   check(renderer.droppedPathCount() == 0, "glass transmission: droppedPathCount() is 0");
 
   std::vector<double> transmittedValues[3];
   std::size_t transmittedCount = 0;
-  for (int py = 0; py < kGlassRes; ++py) {
-    for (int px = 0; px < kGlassRes; ++px) {
+  for (auto py = 0; py < kGlassRes; ++py) {
+    for (auto px = 0; px < kGlassRes; ++px) {
       if (!cornersWithinAxisCone(viewingSys, px, py)) {
         continue;
       }
       ++transmittedCount;
-      GMANColor const actual = frameBuffer.getPixel(px, py);
+      auto const actual = frameBuffer.getPixel(px, py);
       transmittedValues[0].push_back(actual.getRed());
       transmittedValues[1].push_back(actual.getGreen());
       transmittedValues[2].push_back(actual.getBlue());
@@ -440,10 +440,10 @@ void testGlassTransmission() {
   // contributes Le*(1-F)^2*F^(2n), a geometric series in F^2 that sums to
   // (1-F)^2/(1-F^2) = (1-F)/(1+F), the index-squared term cancelling across
   // the slab.
-  double const expected = (double)kAreaLe * (1.0 - kFresnelNormal) / (1.0 + kFresnelNormal);
+  auto const expected = (double)kAreaLe * (1.0 - kFresnelNormal) / (1.0 + kFresnelNormal);
   char const* const channelName[3] = {"red", "green", "blue"};
-  for (int c = 0; c < 3; ++c) {
-    GmanMeanStderr const stat = meanStderr(transmittedValues[c]);
+  for (auto c = 0; c < 3; ++c) {
+    auto const stat = meanStderr(transmittedValues[c]);
     std::printf("glass transmission %s: mean %.6f, expected %.6f\n", channelName[c], stat.mean, expected);
     checkNear(stat.mean, expected, stat.stderrOfMean, kGlassTolerance * expected,
               std::string("glass transmission: the ") + channelName[c] +

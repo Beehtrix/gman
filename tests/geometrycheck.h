@@ -213,7 +213,7 @@ void expectClose(std::string const& what, G const& got, std::vector<ScalarOf<G>>
 }
 
 template <typename E, typename F> void expectThrows(std::string const& what, F&& action) {
-  bool thrown = false;
+  auto thrown = false;
   try {
     action();
   } catch (E const&) {

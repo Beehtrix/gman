@@ -45,11 +45,11 @@ GMANRayCylinder fullCylinder() { return GMANRayCylinder(1.0, -1.0, 1.0, 360.0, G
 // cylinder has no axial hit at all -- a ray down its axis has no x or y
 // component to solve for -- so this is aimed across the axis instead. ----
 void testAcrossAxisHit() {
-  GMANRayCylinder cylinder = fullCylinder();
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto cylinder = fullCylinder();
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = cylinder.intersect(ray, hit);
+  auto const hitFound = cylinder.intersect(ray, hit);
   check(hitFound, "across axis: a ray toward the axis hits the unit cylinder");
   check(near(hit.t, 4.0), "across axis: t == 4");
   check(near(hit.point.getX(), -1.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -61,11 +61,11 @@ void testAcrossAxisHit() {
 
 // ---- check 2: an off-axis hit on a partial wedge round trips ----
 void testOffAxisRoundTrip() {
-  GMANRayCylinder cylinder(2.0, 0.0, 4.0, 270.0, GMANParameterList());
-  GMANRay ray(GMANPoint(-10.0, 1.0, 1.0), GMANVector(1.0, 0.0, 0.0));
+  auto cylinder = GMANRayCylinder(2.0, 0.0, 4.0, 270.0, GMANParameterList());
+  auto ray = GMANRay(GMANPoint(-10.0, 1.0, 1.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = cylinder.intersect(ray, hit);
+  auto const hitFound = cylinder.intersect(ray, hit);
   check(hitFound, "off-axis: the ray hits the radius-2 cylinder");
   // theta == 150 degrees: sqrt(4 - 1) == sqrt(3), so the wall sits at
   // x == -sqrt(3), y == 1.
@@ -73,7 +73,7 @@ void testOffAxisRoundTrip() {
             near(hit.point.getZ(), 1.0),
         "off-axis: point == (-sqrt(3), 1, 1)");
 
-  GMANPoint const roundTrip = cylinder.getLocation(hit.u, hit.v);
+  auto const roundTrip = cylinder.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "off-axis: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -84,13 +84,13 @@ void testOffAxisRoundTrip() {
 
 // ---- check 3: the z-band and the wedge each clip ----
 void testBoundsBite() {
-  GMANRayCylinder cylinder = fullCylinder();
+  auto cylinder = fullCylinder();
 
-  GMANRay aboveBand(GMANPoint(-5.0, 0.0, 1.5), GMANVector(1.0, 0.0, 0.0));
+  auto aboveBand = GMANRay(GMANPoint(-5.0, 0.0, 1.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit aboveHit;
   check(!cylinder.intersect(aboveBand, aboveHit), "z-band: z == 1.5 is above zmax and misses");
 
-  GMANRay insideBand(GMANPoint(-5.0, 0.0, 0.99), GMANVector(1.0, 0.0, 0.0));
+  auto insideBand = GMANRay(GMANPoint(-5.0, 0.0, 0.99), GMANVector(1.0, 0.0, 0.0));
   GMANHit insideHit;
   check(cylinder.intersect(insideBand, insideHit) && near(insideHit.point.getZ(), 0.99),
         "z-band: z == 0.99 is just inside zmax and hits");
@@ -98,15 +98,15 @@ void testBoundsBite() {
   // y == -0.5: both roots (theta == 210 and 330 degrees) fall outside the
   // 90-degree wedge, so the loop rejects the near one and falls through to
   // reject the far one too.
-  GMANRayCylinder wedge(1.0, -1.0, 1.0, 90.0, GMANParameterList());
-  GMANRay outsideWedge(GMANPoint(-5.0, -0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto wedge = GMANRayCylinder(1.0, -1.0, 1.0, 90.0, GMANParameterList());
+  auto outsideWedge = GMANRay(GMANPoint(-5.0, -0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit wedgeMiss;
   check(!wedge.intersect(outsideWedge, wedgeMiss), "wedge: theta == 210 and 330 degrees are outside a 90-degree wedge");
 
   // y == 0.5: the near root (theta == 150 degrees) is outside the wedge
   // and the far root (theta == 30 degrees) is inside it, so the loop
   // falls through to a hit.
-  GMANRay insideWedge(GMANPoint(-5.0, 0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto insideWedge = GMANRay(GMANPoint(-5.0, 0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit wedgeHit;
   check(wedge.intersect(insideWedge, wedgeHit), "wedge: the near root misses at 150 degrees, the far one hits at 30");
 }
@@ -116,11 +116,11 @@ void testBoundsBite() {
 // a == 0, b == 0 miss gman::solveRayQuadratic's own linear branch
 // reports. ----
 void testFarRootFromInside() {
-  GMANRayCylinder cylinder = fullCylinder();
-  GMANRay ray(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto cylinder = fullCylinder();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = cylinder.intersect(ray, hit);
+  auto const hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 1.0), "far root: a ray from the bore's centre hits the far wall at t == 1");
   check(near(hit.point.getX(), 1.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "far root: point == (1, 0, 0)");
@@ -130,13 +130,13 @@ void testFarRootFromInside() {
 void testRotatingTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayCylinder cylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.0, -5.0, 0.0), GMANVector(0.0, 1.0, 0.0));
+  auto cylinder = GMANRayCylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.0, -5.0, 0.0), GMANVector(0.0, 1.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = cylinder.intersect(ray, hit);
+  auto const hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 4.0), "rotation: t == 4, the rotated cylinder's wall at camera y == -1");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), -1.0) && near(hit.point.getZ(), 0.0),
         "rotation: point == (0, -1, 0)");
@@ -150,14 +150,14 @@ void testRotatingTransform() {
 // ----
 void testShearTransform() {
   const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
-  const GMANMatrix4 matrix(sheared); // identity, then sheared
-  GMANTransform transform = makeTransform(matrix);
+  const auto matrix = GMANMatrix4(sheared); // identity, then sheared
+  auto transform = makeTransform(matrix);
 
-  GMANRayCylinder cylinder(1.0, -2.0, 2.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-5.0, 0.0, 1.0), GMANVector(1.0, 0.0, 0.0));
+  auto cylinder = GMANRayCylinder(1.0, -2.0, 2.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 1.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = cylinder.intersect(ray, hit);
+  auto const hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 6.0), "shear: t == 6");
   check(near(hit.point.getX(), 1.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 1.0),
         "shear: point == (1, 0, 1)");
@@ -165,7 +165,7 @@ void testShearTransform() {
   // the object normal's x == -1 into the camera normal's z, through
   // objectToCamera.backward()'s own [2][0] == -2. transformDirection(objectToCamera,
   // ...) -- the naive substitute -- would instead leave it (-1, 0, 0).
-  RtFloat const sqrt5 = (RtFloat)std::sqrt(5.0);
+  auto const sqrt5 = (RtFloat)std::sqrt(5.0);
   check(near(hit.normal.getX(), -1.0 / sqrt5) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), 2.0 / sqrt5),
         "shear: normal == (-1, 0, 2)/sqrt(5), the inverse transpose, not transformDirection(objectToCamera, "
         "...)'s (-1, 0, 0)");
@@ -177,13 +177,13 @@ void testShearTransform() {
 void testUniformScale() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(2.0, 2.0, 2.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayCylinder cylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto cylinder = GMANRayCylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = cylinder.intersect(ray, hit);
+  auto const hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 8.0), "uniform scale: t == 8, the camera-space distance to the doubled radius-2 wall");
   check(near(hit.point.getX(), -2.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "uniform scale: point == (-2, 0, 0)");
@@ -198,10 +198,10 @@ void testUniformScale() {
 void testSingularTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayCylinder cylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto cylinder = GMANRayCylinder(1.0, -1.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
   check(!cylinder.intersect(ray, hit), "singular transform: a cylinder with no invertible object space misses");
@@ -210,15 +210,15 @@ void testSingularTransform() {
 // ---- check 7: the ray's interval rejects a hit before tmin and one past
 // tmax ----
 void testIntervalRejects() {
-  GMANRayCylinder cylinder = fullCylinder();
+  auto cylinder = fullCylinder();
   GMANPoint const origin(-5.0, 0.0, 0.0);
   GMANVector const direction(1.0, 0.0, 0.0);
   GMANHit hit;
 
-  GMANRay shortRay(origin, direction, RI_EPSILON, 3.0);
+  auto shortRay = GMANRay(origin, direction, RI_EPSILON, 3.0);
   check(!cylinder.intersect(shortRay, hit), "interval: tmax below the wall hit (4) rejects it");
 
-  GMANRay farRay(origin, direction, 7.0, RI_INFINITY);
+  auto farRay = GMANRay(origin, direction, 7.0, RI_INFINITY);
   check(!cylinder.intersect(farRay, hit), "interval: tmin above both wall hits (4 and 6) rejects them");
 }
 
@@ -228,13 +228,13 @@ void testDegenerateCylindersMiss() {
   GMANVector const direction(1.0, 0.0, 0.0);
   GMANHit hit;
 
-  GMANRayCylinder nullBand(1.0, 0.0, 0.0, 360.0, GMANParameterList());
+  auto nullBand = GMANRayCylinder(1.0, 0.0, 0.0, 360.0, GMANParameterList());
   check(!nullBand.intersect(GMANRay(origin, direction), hit), "degenerate: zmin == zmax misses");
 
-  GMANRayCylinder nullWedge(1.0, -1.0, 1.0, 0.0, GMANParameterList());
+  auto nullWedge = GMANRayCylinder(1.0, -1.0, 1.0, 0.0, GMANParameterList());
   check(!nullWedge.intersect(GMANRay(origin, direction), hit), "degenerate: thetamax == 0 misses");
 
-  GMANRayCylinder nullRadius(0.0, -1.0, 1.0, 360.0, GMANParameterList());
+  auto nullRadius = GMANRayCylinder(0.0, -1.0, 1.0, 360.0, GMANParameterList());
   check(!nullRadius.intersect(GMANRay(origin, direction), hit), "degenerate: radius == 0 misses");
 }
 

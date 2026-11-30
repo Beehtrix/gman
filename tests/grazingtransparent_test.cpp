@@ -97,7 +97,7 @@ int main() {
   options.setPixelFilter(RiBoxFilter, 1.0, 1.0);
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kResX, kResY, silhouetteScreenWindow(), identity, 90.0, 0.5, 100.0);
+  auto viewingSys = gman::VSPerspective(kResX, kResY, silhouetteScreenWindow(), identity, 90.0, 0.5, 100.0);
 
   GMANRaytraceRenderer renderer;
   GMANWorld world;
@@ -107,19 +107,19 @@ int main() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0, 0.0, kSphereZ);
-  GMANTransform transform = makeTransform(place);
+  auto transform = makeTransform(place);
   auto sphere =
       gman::make<GMANRaySphere>(kSphereRadius, -kSphereRadius, kSphereRadius, 360.0f, GMANParameterList(), transform);
   sphere->setAppearance(gman::appearanceOf(attr));
   world.add(std::move(sphere));
 
   GMANColor const background(1.0f, 1.0f, 1.0f);
-  GMANFrameBuffer frameBuffer(kResX, kResY, background);
+  auto frameBuffer = GMANFrameBuffer(kResX, kResY, background);
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
-  GMANColor const pixel = frameBuffer.getPixel(kCheckColumn, 0);
+  auto const pixel = frameBuffer.getPixel(kCheckColumn, 0);
 
-  RtFloat const twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
-  RtFloat const threeLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
+  auto const twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
+  auto const threeLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
   std::printf("check 8: column %d red=%.6f two-layer prediction=%.6f three-layer prediction=%.6f\n", kCheckColumn,
               pixel.getRed(), twoLayers, threeLayers);
 

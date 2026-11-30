@@ -99,10 +99,10 @@ void testPrjOrtho() {
 }
 
 void testDeterminant() {
-  GMANMatrix4 t = gman::trans<RtFloat>(5.0, -2.0, 3.0);
+  auto t = gman::trans<RtFloat>(5.0, -2.0, 3.0);
   check(near(t.determinant(), 1.0), "determinant: a pure translation is 1");
 
-  GMANMatrix4 s = gman::scale<RtFloat>(2.0, 3.0, 4.0);
+  auto s = gman::scale<RtFloat>(2.0, 3.0, 4.0);
   check(near(s.determinant(), 24.0), "determinant: scale(2,3,4) is 24");
 
   GMANMatrix4 id;
@@ -111,19 +111,19 @@ void testDeterminant() {
 
 void testInvertConcat() {
   // A representative CTM: translate, then rotate, then a non-uniform scale.
-  GMANMatrix4 m = gman::trans<RtFloat>(1.0, 2.0, 3.0);
-  GMANMatrix4 r = gman::rot<RtFloat>(0.7, 0.0, 0.0, 1.0);
+  auto m = gman::trans<RtFloat>(1.0, 2.0, 3.0);
+  auto r = gman::rot<RtFloat>(0.7, 0.0, 0.0, 1.0);
   m = m * r;
-  GMANMatrix4 s = gman::scale<RtFloat>(2.0, 0.5, 3.0);
+  auto s = gman::scale<RtFloat>(2.0, 0.5, 3.0);
   m = m * s;
 
   GMANMatrix4 inv = m.inverted().value();
 
   GMANMatrix4 product = m * inv;
 
-  bool isIdentity = true;
-  for (int i = 0; i < 4; ++i) {
-    for (int j = 0; j < 4; ++j) {
+  auto isIdentity = true;
+  for (auto i = 0; i < 4; ++i) {
+    for (auto j = 0; j < 4; ++j) {
       RtFloat expect = (i == j) ? 1.0 : 0.0;
       if (!near(product[i][j], expect, 1e-3)) {
         isIdentity = false;
@@ -134,7 +134,7 @@ void testInvertConcat() {
 
   // A singular matrix (zero scale collapses a whole axis) has no inverse
   // rather than a garbage one.
-  GMANMatrix4 const singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
+  auto const singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
   check(!singular.inverted().has_value(), "invert: a singular matrix has no inverse instead of dividing by zero");
 }
 
@@ -149,7 +149,7 @@ void testDenseMatrixCofactors() {
       {2, -3, -2, -1},
       {-2, -3, 3, 3},
   };
-  GMANMatrix4 m(dense);
+  auto m = GMANMatrix4(dense);
   check(near(m.determinant(), -2.0), "determinant: a dense matrix exercising all twelve cofactors");
 
   GMANMatrix4 inv = m.inverted().value();
@@ -160,9 +160,9 @@ void testDenseMatrixCofactors() {
       {-12, 4, 7, -7},
       {-13.5, 4, 7.5, -8},
   };
-  bool matches = true;
-  for (int i = 0; i < 4; ++i) {
-    for (int j = 0; j < 4; ++j) {
+  auto matches = true;
+  for (auto i = 0; i < 4; ++i) {
+    for (auto j = 0; j < 4; ++j) {
       if (!near(inv[i][j], expect[i][j])) {
         matches = false;
       }
@@ -175,7 +175,7 @@ void testP3mRowVectorConvention() {
   // p3m must consume the same row-vector, translation-in-row-3 layout
   // trans()/rot()/scale()/concat() already build (GMANTransform::apply's
   // whole job), not GMANPoint::operator*='s translation-in-column-3 shape.
-  GMANMatrix4 t = gman::trans<RtFloat>(5.0, 0.0, 0.0);
+  auto t = gman::trans<RtFloat>(5.0, 0.0, 0.0);
   RtFloat src[] = {1.0, 2.0, 3.0};
   RtFloat dst[3];
   t.p3m(1, src, dst);
@@ -184,7 +184,7 @@ void testP3mRowVectorConvention() {
   // Rotate (1,0,0) by +90deg about Z: row-vector p*R sends it to (0,1,0)
   // for gman::rot()'s sign convention (hand-derived from rot()'s
   // own [row][col] layout, independent of p3m).
-  GMANMatrix4 r = gman::rot<RtFloat>(std::numbers::pi / 2.0, 0.0, 0.0, 1.0);
+  auto r = gman::rot<RtFloat>(std::numbers::pi / 2.0, 0.0, 0.0, 1.0);
   RtFloat srcR[] = {1.0, 0.0, 0.0};
   RtFloat dstR[3];
   r.p3m(1, srcR, dstR);
@@ -197,7 +197,7 @@ void testP4mCarriesW() {
   // object/world/camera CTM chain (row-vector, translation in row 3), not
   // the projection matrix (consumed via GMANVector4::projTransform
   // instead, which uses the other layout; see testPrjPersp).
-  GMANMatrix4 t = gman::trans<RtFloat>(5.0, 0.0, 0.0);
+  auto t = gman::trans<RtFloat>(5.0, 0.0, 0.0);
 
   // A point (w=1): p3m and p4m must agree on x,y,z, and p4m leaves w=1
   // rather than normalizing it away.
@@ -229,9 +229,9 @@ void testVector4TimesEqualsMatrixRowVector() {
   //   y: 0.125*3  + 0.25*-6 + 0.5*3  + 1*0 = 0.375
   //   z: 0.125*-3 + 0.25*3  + 0.5*0  + 1*0 = 0.375
   //   w: 0.125*1  + 0.25*0  + 0.5*0  + 1*0 = 0.125
-  GMANMatrix4 bezier(RiBezierBasis);
+  auto bezier = GMANMatrix4(RiBezierBasis);
 
-  GMANVector4 pa(0.125, 0.25, 0.5, 1.0);
+  auto pa = GMANVector4(0.125, 0.25, 0.5, 1.0);
   pa *= bezier;
 
   check(near(pa.getX(), 0.125) && near(pa.getY(), 0.375) && near(pa.getZ(), 0.375) && near(pa.getW(), 0.125),

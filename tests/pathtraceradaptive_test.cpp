@@ -169,14 +169,14 @@ char const* const kRenderLog = "pathtraceradaptive_render.log";
 char const* const kInfoPrefix = "gmanpathtracer: traced ";
 
 std::string readFile(std::string const& path) {
-  std::ifstream in(path, std::ios::binary);
+  auto in = std::ifstream(path, std::ios::binary);
   std::ostringstream contents;
   contents << in.rdbuf();
   return contents.str();
 }
 
 int countOccurrences(std::string const& haystack, std::string const& needle) {
-  int count = 0;
+  auto count = 0;
   std::string::size_type pos = 0;
   while ((pos = haystack.find(needle, pos)) != std::string::npos) {
     ++count;
@@ -202,8 +202,8 @@ bool colorsEqual(GMANColor const& a, GMANColor const& b) {
 }
 
 bool colorsClose(GMANColor const& a, GMANColor const& b, double relativeTolerance) {
-  for (int c = 0; c < 3; ++c) {
-    double const scale = std::fabs(channel(b, c));
+  for (auto c = 0; c < 3; ++c) {
+    auto const scale = std::fabs(channel(b, c));
     if (std::fabs(channel(a, c) - channel(b, c)) > relativeTolerance * scale) {
       return false;
     }
@@ -259,7 +259,7 @@ struct FloorScene {
     GMANMatrix4 place;
     place = place * gman::rot<RtFloat>(GMANRadians(kDiskTiltDegrees), 1.0f, 0.0f, 0.0f);
     place = place * gman::trans<RtFloat>(kDiskCentreX, kDiskCentreY, kDiskCentreZ);
-    GMANTransform const transform = makeTransform(place);
+    auto const transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
     gman::Appearance appearance;
     appearance.areaLight = &areaLight;
@@ -280,15 +280,15 @@ struct FloorScene {
       options.setNamedOption("pathtracer", "minsamples", *minsamples);
     }
 
-    GMANFrameBuffer frameBuffer(kWidth, kHeight, kBlack);
+    auto frameBuffer = GMANFrameBuffer(kWidth, kHeight, kBlack);
     GMANAttributes const attributes;
     beginLogCapture(kRenderLog);
     renderer.render(world, &frameBuffer, &viewingSys, options, attributes);
     Frame frame;
     frame.log = endLogCapture(kRenderLog);
     frame.counts = renderer.slotPathCounts();
-    for (RtInt y = 0; y < kHeight; ++y) {
-      for (RtInt x = 0; x < kWidth; ++x) {
+    for (auto y = 0; y < kHeight; ++y) {
+      for (auto x = 0; x < kWidth; ++x) {
         frame.pixels.push_back(frameBuffer.getPixel(x, y));
       }
     }
@@ -297,8 +297,8 @@ struct FloorScene {
 
   std::vector<std::size_t> backgroundSlots() const {
     std::vector<std::size_t> slots;
-    for (RtInt y = 0; y < kHeight; ++y) {
-      for (RtInt x = 0; x < kWidth; ++x) {
+    for (auto y = 0; y < kHeight; ++y) {
+      for (auto x = 0; x < kWidth; ++x) {
         if (renderer.getDepth(x, y) == RI_INFINITY) {
           slots.push_back(slotIndex(x, y));
         }
@@ -309,8 +309,8 @@ struct FloorScene {
 
   std::vector<std::size_t> floorSlots() {
     std::vector<std::size_t> slots;
-    for (RtInt y = 0; y < kHeight; ++y) {
-      for (RtInt x = 0; x < kWidth; ++x) {
+    for (auto y = 0; y < kHeight; ++y) {
+      for (auto x = 0; x < kWidth; ++x) {
         if (pixelMeasured(viewingSys, x, y)) {
           slots.push_back(slotIndex(x, y));
         }
@@ -325,7 +325,7 @@ struct FloorScene {
 };
 
 bool allCountsAre(Frame const& frame, std::vector<std::size_t> const& slots, std::uint32_t expected) {
-  for (std::size_t const slot : slots) {
+  for (auto const slot : slots) {
     if (frame.counts[slot] != expected) {
       return false;
     }
@@ -334,7 +334,7 @@ bool allCountsAre(Frame const& frame, std::vector<std::size_t> const& slots, std
 }
 
 bool allCountsAre(Frame const& frame, std::uint32_t expected) {
-  for (std::uint32_t const count : frame.counts) {
+  for (auto const count : frame.counts) {
     if (count != expected) {
       return false;
     }
@@ -344,7 +344,7 @@ bool allCountsAre(Frame const& frame, std::uint32_t expected) {
 
 std::size_t totalPaths(Frame const& frame) {
   std::size_t total = 0;
-  for (std::uint32_t const count : frame.counts) {
+  for (auto const count : frame.counts) {
     total += count;
   }
   return total;
@@ -363,13 +363,13 @@ GMANOptions::NamedOptionValue integerOption(RtInt value) { return std::vector<Rt
 
 void checkFlatSlotsAreFlat(FloorScene& flat, std::vector<std::size_t> const& floorSlots,
                            std::vector<std::size_t> const& backgroundSlots) {
-  Frame const one = flat.render(kFlatProbeCounts[0], 0.0f);
-  Frame const two = flat.render(kFlatProbeCounts[1], 0.0f);
-  Frame const four = flat.render(kFlatProbeCounts[2], 0.0f);
+  auto const one = flat.render(kFlatProbeCounts[0], 0.0f);
+  auto const two = flat.render(kFlatProbeCounts[1], 0.0f);
+  auto const four = flat.render(kFlatProbeCounts[2], 0.0f);
 
-  bool floorIdentical = true;
-  bool floorLit = true;
-  for (std::size_t const slot : floorSlots) {
+  auto floorIdentical = true;
+  auto floorLit = true;
+  for (auto const slot : floorSlots) {
     floorIdentical = floorIdentical && colorsEqual(one.pixels[slot], two.pixels[slot]) &&
                      colorsEqual(two.pixels[slot], four.pixels[slot]);
     floorLit = floorLit && one.pixels[slot].getRed() > 0.0f;
@@ -377,8 +377,8 @@ void checkFlatSlotsAreFlat(FloorScene& flat, std::vector<std::size_t> const& flo
   check(floorIdentical, "setup: a flat slot's radiance reads the same at 1, 2 and 4 paths, so every path agrees");
   check(floorLit, "setup: a flat slot's radiance is nonzero");
 
-  bool backgroundBlack = true;
-  for (std::size_t const slot : backgroundSlots) {
+  auto backgroundBlack = true;
+  for (auto const slot : backgroundSlots) {
     backgroundBlack = backgroundBlack && colorsEqual(four.pixels[slot], kBlack);
   }
   check(backgroundBlack, "setup: a background slot reads the black default, so a bounce adds exactly 0");
@@ -387,17 +387,17 @@ void checkFlatSlotsAreFlat(FloorScene& flat, std::vector<std::size_t> const& flo
 void checkSetup(FloorScene& flat, FloorScene& noisy) {
   flat.render(kMaximum, 0.0f);
   noisy.render(kMaximum, 0.0f);
-  std::vector<std::size_t> const flatFloor = flat.floorSlots();
-  std::vector<std::size_t> const flatBackground = flat.backgroundSlots();
-  std::vector<std::size_t> const noisyFloor = noisy.floorSlots();
+  auto const flatFloor = flat.floorSlots();
+  auto const flatBackground = flat.backgroundSlots();
+  auto const noisyFloor = noisy.floorSlots();
   check(!flatFloor.empty() && !flatBackground.empty(), "setup: the flat scene holds flat and background slots");
   check(!noisyFloor.empty(), "setup: the noisy scene holds floor slots");
   checkFlatSlotsAreFlat(flat, flatFloor, flatBackground);
 
-  Frame const two = noisy.render(kFlatProbeCounts[1], 0.0f);
-  Frame const four = noisy.render(kFlatProbeCounts[2], 0.0f);
+  auto const two = noisy.render(kFlatProbeCounts[1], 0.0f);
+  auto const four = noisy.render(kFlatProbeCounts[2], 0.0f);
   std::size_t varying = 0;
-  for (std::size_t const slot : noisyFloor) {
+  for (auto const slot : noisyFloor) {
     if (!colorsEqual(two.pixels[slot], four.pixels[slot])) {
       ++varying;
     }
@@ -407,11 +407,11 @@ void checkSetup(FloorScene& flat, FloorScene& noisy) {
 }
 
 void checkOffIsToday(FloorScene& flat, FloorScene& noisy) {
-  RtFloat const nan = std::numeric_limits<RtFloat>::quiet_NaN();
+  auto const nan = std::numeric_limits<RtFloat>::quiet_NaN();
   for (RtFloat const variance : {RtFloat(0.0), RtFloat(-1.0), nan}) {
-    std::string const label = "A: a PixelVariance of " + std::to_string(variance) + " ";
-    Frame const flatFrame = flat.render(kMaximum, variance);
-    Frame const noisyFrame = noisy.render(kMaximum, variance);
+    auto const label = "A: a PixelVariance of " + std::to_string(variance) + " ";
+    auto const flatFrame = flat.render(kMaximum, variance);
+    auto const noisyFrame = noisy.render(kMaximum, variance);
     check(allCountsAre(flatFrame, kMaximum) && allCountsAre(noisyFrame, kMaximum),
           label + "traces every slot to the maximum");
     check(flatFrame.log.find(kInfoPrefix) == std::string::npos && noisyFrame.log.find(kInfoPrefix) == std::string::npos,
@@ -423,16 +423,16 @@ std::uint32_t pilotAndFloor(std::uint32_t pilot) { return 2 * pilot; }
 
 void checkFlatAndBackgroundCounts(FloorScene& flat) {
   flat.render(kMaximum, 0.0f);
-  std::vector<std::size_t> const floorSlots = flat.floorSlots();
-  std::vector<std::size_t> const backgroundSlots = flat.backgroundSlots();
+  auto const floorSlots = flat.floorSlots();
+  auto const backgroundSlots = flat.backgroundSlots();
 
-  Frame const byDefault = flat.render(kMaximum, kPositiveVariance);
+  auto const byDefault = flat.render(kMaximum, kPositiveVariance);
   check(allCountsAre(byDefault, floorSlots, pilotAndFloor(kDefaultPilot)),
         "B: flat slots trace exactly twice the default minimum, a pilot and the floor of the fresh batch");
   check(allCountsAre(byDefault, backgroundSlots, pilotAndFloor(kDefaultPilot)),
         "B: background slots trace exactly twice the default minimum");
 
-  Frame const explicitMinimum = flat.render(kMaximum, kPositiveVariance, integerOption(kExplicitPilot));
+  auto const explicitMinimum = flat.render(kMaximum, kPositiveVariance, integerOption(kExplicitPilot));
   check(allCountsAre(explicitMinimum, floorSlots, pilotAndFloor(kExplicitPilot)),
         "B: flat slots trace exactly twice an explicit minsamples");
   check(allCountsAre(explicitMinimum, backgroundSlots, pilotAndFloor(kExplicitPilot)),
@@ -441,22 +441,22 @@ void checkFlatAndBackgroundCounts(FloorScene& flat) {
 
 void checkNoisyRunsToMaximum(FloorScene& noisy) {
   noisy.render(kMaximum, 0.0f);
-  std::vector<std::size_t> const floorSlots = noisy.floorSlots();
-  Frame const strict = noisy.render(kMaximum, kUnmeetableVariance);
+  auto const floorSlots = noisy.floorSlots();
+  auto const strict = noisy.render(kMaximum, kUnmeetableVariance);
   check(allCountsAre(strict, floorSlots, kMaximum),
         "C: noisy slots trace exactly the maximum, pilot included, at a PixelVariance they cannot meet");
 }
 
 void checkDivisor(FloorScene& flat) {
-  Frame const single = flat.render(1, 0.0f);
+  auto const single = flat.render(1, 0.0f);
   flat.render(kMaximum, 0.0f);
-  std::vector<std::size_t> const floorSlots = flat.floorSlots();
-  Frame const stopped = flat.render(kMaximum, kPositiveVariance);
-  Frame const full = flat.render(kMaximum, 0.0f);
+  auto const floorSlots = flat.floorSlots();
+  auto const stopped = flat.render(kMaximum, kPositiveVariance);
+  auto const full = flat.render(kMaximum, 0.0f);
 
-  bool stoppedMean = true;
-  bool fullMean = true;
-  for (std::size_t const slot : floorSlots) {
+  auto stoppedMean = true;
+  auto fullMean = true;
+  for (auto const slot : floorSlots) {
     stoppedMean = stoppedMean && colorsClose(stopped.pixels[slot], single.pixels[slot], kMeanTolerance);
     fullMean = fullMean && colorsClose(full.pixels[slot], single.pixels[slot], kMeanTolerance);
   }
@@ -466,7 +466,7 @@ void checkDivisor(FloorScene& flat) {
 }
 
 bool countsWithin(Frame const& frame, std::uint32_t lowest, std::uint32_t highest) {
-  for (std::uint32_t const count : frame.counts) {
+  for (auto const count : frame.counts) {
     if (count < lowest || count > highest) {
       return false;
     }
@@ -475,14 +475,14 @@ bool countsWithin(Frame const& frame, std::uint32_t lowest, std::uint32_t highes
 }
 
 void checkSizingInRender(FloorScene& noisy) {
-  Frame const sized = noisy.render(kMaximum, kSizingVariance, integerOption(kSizingPilot));
+  auto const sized = noisy.render(kMaximum, kSizingVariance, integerOption(kSizingPilot));
   std::set<std::uint32_t> seen;
-  for (std::uint32_t const count : sized.counts) {
+  for (auto const count : sized.counts) {
     seen.insert(count);
   }
-  std::uint32_t const floor = pilotAndFloor(kSizingPilot);
-  bool between = false;
-  for (std::uint32_t const count : seen) {
+  auto const floor = pilotAndFloor(kSizingPilot);
+  auto between = false;
+  for (auto const count : seen) {
     between = between || (count > floor && count < kMaximum);
   }
   check(countsWithin(sized, floor, kMaximum), "E: with minsamples 3 and N 16 every count lies in [6, 16]");
@@ -492,61 +492,61 @@ void checkSizingInRender(FloorScene& noisy) {
 
 void checkDefaultPilotSize(FloorScene& flat) {
   flat.render(kMaximum, 0.0f);
-  std::vector<std::size_t> const floorSlots = flat.floorSlots();
-  Frame const shortRun = flat.render(kShortMaximum, kPositiveVariance);
+  auto const floorSlots = flat.floorSlots();
+  auto const shortRun = flat.render(kShortMaximum, kPositiveVariance);
   check(allCountsAre(shortRun, floorSlots, pilotAndFloor(kDefaultPilot)),
         "E: unset minsamples at N 10 sizes flat slots to 8");
   check(!shortRun.log.empty() && shortRun.log.find("minsamples") == std::string::npos,
         "E: an unset minsamples warns of nothing");
-  Frame const longRun = flat.render(kMaximum, kPositiveVariance);
+  auto const longRun = flat.render(kMaximum, kPositiveVariance);
   check(allCountsAre(longRun, floorSlots, pilotAndFloor(kDefaultPilot)),
         "E: unset minsamples at N 16 sizes flat slots to 8");
 }
 
 void checkPilotSkippedWhenTwiceReachesMaximum(FloorScene& noisy) {
-  Frame const fixed = noisy.render(kShortMaximum, 0.0f);
-  Frame const skipped = noisy.render(kShortMaximum, kPositiveVariance, integerOption(kExplicitPilot));
+  auto const fixed = noisy.render(kShortMaximum, 0.0f);
+  auto const skipped = noisy.render(kShortMaximum, kPositiveVariance, integerOption(kExplicitPilot));
   check(allCountsAre(skipped, kShortMaximum), "E: minsamples 5 at N 10 traces every slot's N paths");
-  bool identical = skipped.pixels.size() == fixed.pixels.size();
+  auto identical = skipped.pixels.size() == fixed.pixels.size();
   for (std::size_t slot = 0; identical && slot < fixed.pixels.size(); ++slot) {
     identical = colorsEqual(skipped.pixels[slot], fixed.pixels[slot]);
   }
   check(identical, "E: every pixel equals the PixelVariance 0 render bit for bit when twice minsamples is N");
 
-  Frame const tiny = noisy.render(kTinyMaximum, kPositiveVariance);
+  auto const tiny = noisy.render(kTinyMaximum, kPositiveVariance);
   check(allCountsAre(tiny, kTinyMaximum), "E: the default minsamples of 2 at N 4 traces every slot's N paths");
   check(kTinyDefaultPilot * 2 == static_cast<std::uint32_t>(kTinyMaximum), "E setup: twice the default is N at N 4");
 }
 
 void checkBadMinsamplesWarns(FloorScene& flat) {
   flat.render(kMaximum, 0.0f);
-  std::vector<std::size_t> const floorSlots = flat.floorSlots();
-  Frame const belowTwo = flat.render(kMaximum, kPositiveVariance, integerOption(kBelowTwo));
+  auto const floorSlots = flat.floorSlots();
+  auto const belowTwo = flat.render(kMaximum, kPositiveVariance, integerOption(kBelowTwo));
   check(countOccurrences(belowTwo.log, minsamplesWarning(kDefaultPilot)) == 1,
         "E: minsamples 1 warns once, naming the default");
   check(allCountsAre(belowTwo, floorSlots, pilotAndFloor(kDefaultPilot)), "E: minsamples 1 takes the default");
 
   Minsamples const floats = GMANOptions::NamedOptionValue{std::vector<RtFloat>{3.0f}};
-  Frame const wrongType = flat.render(kMaximum, kPositiveVariance, floats);
+  auto const wrongType = flat.render(kMaximum, kPositiveVariance, floats);
   check(countOccurrences(wrongType.log, minsamplesWarning(kDefaultPilot)) == 1,
         "E: a minsamples that is not an integer warns once");
   check(allCountsAre(wrongType, floorSlots, pilotAndFloor(kDefaultPilot)),
         "E: a minsamples that is not an integer takes the default");
 
-  Frame const valid = flat.render(kMaximum, kPositiveVariance, integerOption(kSizingPilot));
+  auto const valid = flat.render(kMaximum, kPositiveVariance, integerOption(kSizingPilot));
   check(valid.log.find("minsamples") == std::string::npos, "E: a valid minsamples warns of nothing");
 
-  Frame const atMaximum = flat.render(kMaximum, kPositiveVariance, integerOption(kMaximum));
-  Frame const beyond = flat.render(kMaximum, kPositiveVariance, integerOption(kBeyondMaximum));
+  auto const atMaximum = flat.render(kMaximum, kPositiveVariance, integerOption(kMaximum));
+  auto const beyond = flat.render(kMaximum, kPositiveVariance, integerOption(kBeyondMaximum));
   check(allCountsAre(atMaximum, kMaximum) && allCountsAre(beyond, kMaximum),
         "E: a minsamples at or beyond the maximum runs every slot to the maximum");
 }
 
 void checkInfoLine(FloorScene& noisy) {
-  Frame const frame = noisy.render(kMaximum, kSizingVariance);
-  std::size_t const slots = static_cast<std::size_t>(kWidth) * static_cast<std::size_t>(kHeight);
-  std::size_t const allowed = static_cast<std::size_t>(kMaximum) * slots;
-  std::size_t const traced = totalPaths(frame);
+  auto const frame = noisy.render(kMaximum, kSizingVariance);
+  auto const slots = static_cast<std::size_t>(kWidth) * static_cast<std::size_t>(kHeight);
+  auto const allowed = static_cast<std::size_t>(kMaximum) * slots;
+  auto const traced = totalPaths(frame);
   check(traced < allowed,
         "F setup: the render saved some paths (" + std::to_string(traced) + " of " + std::to_string(allowed) + ")");
   check(countOccurrences(frame.log, kInfoPrefix) == 1, "F: the info line prints once");
@@ -562,7 +562,7 @@ struct PathSample {
 
 gman::SlotStatistics statisticsOf(std::vector<PathSample> const& paths) {
   gman::SlotStatistics stats;
-  for (PathSample const& path : paths) {
+  for (auto const& path : paths) {
     gman::addPath(stats, path.L, path.alpha);
   }
   return stats;
@@ -610,7 +610,7 @@ void checkRequiredPaths() {
   check(sizeOf(identical, kExactTolerance, kFarLowerBound, kUpperBound) == kFarLowerBound,
         "G: paths that all agree need the lower bound");
 
-  RtFloat const nan = std::numeric_limits<RtFloat>::quiet_NaN();
+  auto const nan = std::numeric_limits<RtFloat>::quiet_NaN();
   check(sizeOf({redPath(1.0f)}, kExactTolerance, kFewest, kUpperBound) == kUpperBound,
         "G: one path answers the upper bound");
   check(sizeOf({}, kExactTolerance, kFewest, kUpperBound) == kUpperBound, "G: no path answers the upper bound");
@@ -629,7 +629,7 @@ struct FloatImage {
 };
 
 std::optional<FloatImage> readFloatTIFF(std::string const& path) {
-  TIFF* const tif = TIFFOpen(path.c_str(), "r");
+  auto* const tif = TIFFOpen(path.c_str(), "r");
   if (tif == nullptr) {
     return std::nullopt;
   }
@@ -646,7 +646,7 @@ std::optional<FloatImage> readFloatTIFF(std::string const& path) {
     TIFFClose(tif);
     return std::nullopt;
   }
-  std::vector<float> scanline(static_cast<std::size_t>(image.width) * kRgbaSamples);
+  auto scanline = std::vector<float>(static_cast<std::size_t>(image.width) * kRgbaSamples);
   for (std::uint32_t y = 0; y < image.height; ++y) {
     if (TIFFReadScanline(tif, scanline.data(), y) < 0) {
       TIFFClose(tif);
@@ -663,16 +663,16 @@ std::optional<FloatImage> readFloatTIFF(std::string const& path) {
 }
 
 double rmse(FloatImage const& image, FloatImage const& reference) {
-  double sum = 0.0;
+  auto sum = 0.0;
   for (std::size_t i = 0; i < image.rgb.size(); ++i) {
-    double const difference = static_cast<double>(image.rgb[i]) - static_cast<double>(reference.rgb[i]);
+    auto const difference = static_cast<double>(image.rgb[i]) - static_cast<double>(reference.rgb[i]);
     sum += difference * difference;
   }
   return std::sqrt(sum / static_cast<double>(image.rgb.size()));
 }
 
 std::optional<std::string> replaceOnce(std::string text, std::string const& from, std::string const& to) {
-  std::string::size_type const at = text.find(from);
+  auto const at = text.find(from);
   if (at == std::string::npos) {
     return std::nullopt;
   }
@@ -680,9 +680,8 @@ std::optional<std::string> replaceOnce(std::string text, std::string const& from
 }
 
 std::optional<std::string> measureRib(std::string const& materials, MeasureRun const& run) {
-  std::optional<std::string> rib =
-      replaceOnce(materials, kMeasureDisplayLine,
-                  std::format("Display \"{}.tif\" \"file\" \"rgba\"\nQuantize \"rgba\" 0 0 0 0", run.name));
+  auto rib = replaceOnce(materials, kMeasureDisplayLine,
+                         std::format("Display \"{}.tif\" \"file\" \"rgba\"\nQuantize \"rgba\" 0 0 0 0", run.name));
   if (rib) {
     rib = replaceOnce(*rib, kMeasureSamplesLine,
                       std::format("Option \"pathtracer\" \"integer samples\" [{}]", run.samples));
@@ -695,7 +694,7 @@ std::optional<std::string> measureRib(std::string const& materials, MeasureRun c
 }
 
 std::optional<std::size_t> tracedPaths(std::string const& output) {
-  std::string::size_type const at = output.find(kInfoPrefix);
+  auto const at = output.find(kInfoPrefix);
   if (at == std::string::npos) {
     return std::nullopt;
   }
@@ -723,8 +722,8 @@ ChannelTriple channelMeans(FloatImage const& image) {
   for (std::size_t i = 0; i < image.rgb.size(); ++i) {
     sums[i % kColourChannels] += image.rgb[i];
   }
-  double const pixels = static_cast<double>(image.rgb.size() / kColourChannels);
-  for (double& sum : sums) {
+  auto const pixels = static_cast<double>(image.rgb.size() / kColourChannels);
+  for (auto& sum : sums) {
     sum /= pixels;
   }
   return sums;
@@ -734,7 +733,7 @@ std::vector<double> blockMeans(FloatImage const& image, std::size_t channelIndex
   std::vector<double> means;
   for (std::uint32_t top = 0; top + kBlockSize <= image.height; top += kBlockSize) {
     for (std::uint32_t left = 0; left + kBlockSize <= image.width; left += kBlockSize) {
-      double sum = 0.0;
+      auto sum = 0.0;
       for (std::uint32_t y = top; y < top + kBlockSize; ++y) {
         for (std::uint32_t x = left; x < left + kBlockSize; ++x) {
           sum += image.rgb[(static_cast<std::size_t>(y) * image.width + x) * kColourChannels + channelIndex];
@@ -747,17 +746,17 @@ std::vector<double> blockMeans(FloatImage const& image, std::size_t channelIndex
 }
 
 double pairedZ(std::vector<double> const& image, std::vector<double> const& baseline) {
-  double const count = static_cast<double>(image.size());
-  double mean = 0.0;
+  auto const count = static_cast<double>(image.size());
+  auto mean = 0.0;
   for (std::size_t i = 0; i < image.size(); ++i) {
     mean += (image[i] - baseline[i]) / count;
   }
-  double sumSquares = 0.0;
+  auto sumSquares = 0.0;
   for (std::size_t i = 0; i < image.size(); ++i) {
-    double const deviation = image[i] - baseline[i] - mean;
+    auto const deviation = image[i] - baseline[i] - mean;
     sumSquares += deviation * deviation;
   }
-  double const standardDeviation = std::sqrt(sumSquares / (count - 1.0));
+  auto const standardDeviation = std::sqrt(sumSquares / (count - 1.0));
   if (standardDeviation > 0.0) {
     return mean / (standardDeviation / std::sqrt(count));
   }
@@ -781,8 +780,8 @@ std::optional<double> fellPercent(FloatImage const& image, FloatImage const& bas
 
 Bias biasAgainst(FloatImage const& image, FloatImage const& baseline) {
   Bias bias{};
-  ChannelTriple const imageMeans = channelMeans(image);
-  ChannelTriple const baselineMeans = channelMeans(baseline);
+  auto const imageMeans = channelMeans(image);
+  auto const baselineMeans = channelMeans(baseline);
   for (std::size_t c = 0; c < kColourChannels; ++c) {
     bias.percent[c] = kPercent * (imageMeans[c] - baselineMeans[c]) / baselineMeans[c];
     bias.z[c] = pairedZ(blockMeans(image, c), blockMeans(baseline, c));
@@ -805,7 +804,7 @@ std::string biasColumns(std::optional<Bias> const& bias) {
 }
 
 MeasureOutcome const* findOutcome(std::vector<MeasureOutcome> const& outcomes, char const* name) {
-  for (MeasureOutcome const& outcome : outcomes) {
+  for (auto const& outcome : outcomes) {
     if (std::strcmp(outcome.run->name, name) == 0) {
       return &outcome;
     }
@@ -814,10 +813,10 @@ MeasureOutcome const* findOutcome(std::vector<MeasureOutcome> const& outcomes, c
 }
 
 void printOutcomes(std::vector<MeasureOutcome> const& outcomes) {
-  MeasureOutcome const* const reference = findOutcome(outcomes, kMeasureReference);
-  MeasureOutcome const* const baseline = findOutcome(outcomes, kMeasureBaseline);
-  for (MeasureOutcome const& outcome : outcomes) {
-    std::optional<double> const error =
+  auto const* const reference = findOutcome(outcomes, kMeasureReference);
+  auto const* const baseline = findOutcome(outcomes, kMeasureBaseline);
+  for (auto const& outcome : outcomes) {
+    auto const error =
         reference != nullptr ? std::optional<double>(rmse(outcome.image, reference->image)) : std::nullopt;
     std::optional<Bias> bias;
     if (baseline != nullptr && &outcome != baseline) {
@@ -831,7 +830,7 @@ void printOutcomes(std::vector<MeasureOutcome> const& outcomes) {
 }
 
 bool isRunName(std::string const& name) {
-  for (MeasureRun const& run : kMeasureRuns) {
+  for (auto const& run : kMeasureRuns) {
     if (name == run.name) {
       return true;
     }
@@ -845,49 +844,49 @@ bool wanted(std::vector<std::string> const& names, MeasureRun const& run) {
 
 int runMeasure(std::string const& gman, std::string const& materialsPath, std::string const& outdir,
                std::vector<std::string> const& names) {
-  for (std::string const& name : names) {
+  for (auto const& name : names) {
     if (isRunName(name)) {
       continue;
     }
     std::fprintf(stderr, "measure: unknown run \"%s\"; the runs are", name.c_str());
-    for (MeasureRun const& run : kMeasureRuns) {
+    for (auto const& run : kMeasureRuns) {
       std::fprintf(stderr, " %s", run.name);
     }
     std::fprintf(stderr, "\n");
     return 2;
   }
 
-  std::string const materials = readFile(materialsPath);
+  auto const materials = readFile(materialsPath);
   std::vector<MeasureOutcome> outcomes;
 
-  for (MeasureRun const& run : kMeasureRuns) {
+  for (auto const& run : kMeasureRuns) {
     if (!wanted(names, run)) {
       continue;
     }
-    std::optional<std::string> const rib = measureRib(materials, run);
+    auto const rib = measureRib(materials, run);
     if (!rib) {
       std::fprintf(stderr, "measure: %s lacks a line the runs rewrite\n", materialsPath.c_str());
       return 1;
     }
-    std::string const ribName = std::string(run.name) + ".rib";
+    auto const ribName = std::string(run.name) + ".rib";
     std::ofstream(outdir + "/" + ribName, std::ios::binary) << *rib;
 
     GMANRunOptions options;
     options.workingDirectory = outdir;
     auto const start = std::chrono::steady_clock::now();
-    GMANRunResult const result = runGman(gman, {"-r", "gmanpathtracer", ribName}, options);
-    double const seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    auto const result = runGman(gman, {"-r", "gmanpathtracer", ribName}, options);
+    auto const seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 
-    std::optional<FloatImage> image = readFloatTIFF(outdir + "/" + run.name + ".tif");
+    auto image = readFloatTIFF(outdir + "/" + run.name + ".tif");
     if (result.exitStatus != 0 || !image) {
       std::fprintf(stderr, "measure: %s failed (exit %d)\n%s\n", run.name, result.exitStatus, result.output.c_str());
       return 1;
     }
 
-    std::size_t const slots =
+    auto const slots =
         static_cast<std::size_t>(image->width) * image->height * kMeasureSamplesPerAxis * kMeasureSamplesPerAxis;
-    std::size_t const allowed = static_cast<std::size_t>(run.samples) * slots;
-    std::size_t const traced = tracedPaths(result.output).value_or(allowed);
+    auto const allowed = static_cast<std::size_t>(run.samples) * slots;
+    auto const traced = tracedPaths(result.output).value_or(allowed);
     outcomes.push_back({&run, seconds, traced, allowed, std::move(*image)});
   }
   printOutcomes(outcomes);
@@ -895,8 +894,8 @@ int runMeasure(std::string const& gman, std::string const& materialsPath, std::s
 }
 
 int runChecks() {
-  FloorScene flat(Lighting::distant);
-  FloorScene noisy(Lighting::emittingDisk);
+  auto flat = FloorScene(Lighting::distant);
+  auto noisy = FloorScene(Lighting::emittingDisk);
 
   checkSetup(flat, noisy);
   checkOffIsToday(flat, noisy);

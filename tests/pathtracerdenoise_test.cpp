@@ -135,20 +135,20 @@ GMANOptions::NamedOptionValue real(RtFloat value) { return std::vector<RtFloat>{
 NamedOptions atrous() { return {{"denoise", text("atrous")}}; }
 
 NamedOptions atrousWith(std::string const& name, GMANOptions::NamedOptionValue value) {
-  NamedOptions options = atrous();
+  auto options = atrous();
   options.emplace_back(name, std::move(value));
   return options;
 }
 
 std::string readFile(std::string const& path) {
-  std::ifstream in(path, std::ios::binary);
+  auto in = std::ifstream(path, std::ios::binary);
   std::ostringstream contents;
   contents << in.rdbuf();
   return contents.str();
 }
 
 int countOccurrences(std::string const& haystack, std::string const& needle) {
-  int count = 0;
+  auto count = 0;
   std::string::size_type pos = 0;
   while ((pos = haystack.find(needle, pos)) != std::string::npos) {
     ++count;
@@ -244,15 +244,15 @@ public:
     }
     renderer.setWorkers(settings.workers);
 
-    GMANFrameBuffer frameBuffer(kWidth, kHeight, GMANColor(0.0f, 0.0f, 0.0f));
+    auto frameBuffer = GMANFrameBuffer(kWidth, kHeight, GMANColor(0.0f, 0.0f, 0.0f));
     GMANAttributes const attributes;
     beginLogCapture(kRenderLog);
     renderer.render(world, &frameBuffer, &viewingSys, options, attributes);
     Frame frame;
     frame.log = endLogCapture(kRenderLog);
     frame.guided = renderer.guidedImage();
-    for (RtInt y = 0; y < kHeight; ++y) {
-      for (RtInt x = 0; x < kWidth; ++x) {
+    for (auto y = 0; y < kHeight; ++y) {
+      for (auto x = 0; x < kWidth; ++x) {
         frame.pixels.push_back(frameBuffer.getPixel(x, y));
         frame.alphas.push_back(frameBuffer.getAlpha(x, y));
       }
@@ -274,7 +274,7 @@ private:
     GMANMatrix4 place;
     place = place * gman::rot<RtFloat>(GMANRadians(kDiskTiltDegrees), 1.0f, 0.0f, 0.0f);
     place = place * gman::trans<RtFloat>(kDiskCentreX, kDiskCentreY, kDiskCentreZ);
-    GMANTransform const transform = makeTransform(place);
+    auto const transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
     gman::Appearance appearance;
     appearance.areaLight = &areaLight;
@@ -291,7 +291,7 @@ template <class T> bool bitwiseEqual(std::vector<T> const& a, std::vector<T> con
     return false;
   }
   for (std::size_t i = 0; i < a.size(); ++i) {
-    for (int c = 0; c < 3; ++c) {
+    for (auto c = 0; c < 3; ++c) {
       if (channel(a[i], c) != channel(b[i], c)) {
         return false;
       }
@@ -308,15 +308,15 @@ bool guideEmpty(gman::GuidedImage const& guided) {
 int occurrences(Frame const& frame, std::string const& needle) { return countOccurrences(frame.log, needle); }
 
 double rmsError(FloorScene& scene, std::vector<GMANColor> const& image, std::vector<GMANColor> const& reference) {
-  double sum = 0.0;
+  auto sum = 0.0;
   std::size_t count = 0;
-  for (int y = 0; y < kHeight; ++y) {
-    for (int x = 0; x < kWidth; ++x) {
+  for (auto y = 0; y < kHeight; ++y) {
+    for (auto x = 0; x < kWidth; ++x) {
       if (!scene.measured(x, y)) {
         continue;
       }
-      for (int c = 0; c < 3; ++c) {
-        double const difference = channel(image[pixelIndex(x, y)], c) - channel(reference[pixelIndex(x, y)], c);
+      for (auto c = 0; c < 3; ++c) {
+        auto const difference = channel(image[pixelIndex(x, y)], c) - channel(reference[pixelIndex(x, y)], c);
         sum += difference * difference;
         ++count;
       }
@@ -326,22 +326,22 @@ double rmsError(FloorScene& scene, std::vector<GMANColor> const& image, std::vec
 }
 
 bool guidesMatchFloor(FloorScene& scene, Frame const& frame, bool& sawMeasured, bool& sawSky) {
-  bool ok = true;
-  for (int y = 0; y < kHeight; ++y) {
-    for (int x = 0; x < kWidth; ++x) {
-      std::size_t const i = pixelIndex(x, y);
-      GMANColor const albedo = frame.guided.albedo[i];
-      GMANNormal const normal = frame.guided.normal[i];
+  auto ok = true;
+  for (auto y = 0; y < kHeight; ++y) {
+    for (auto x = 0; x < kWidth; ++x) {
+      auto const i = pixelIndex(x, y);
+      auto const albedo = frame.guided.albedo[i];
+      auto const normal = frame.guided.normal[i];
       if (scene.measured(x, y)) {
         sawMeasured = true;
-        for (int c = 0; c < 3; ++c) {
+        for (auto c = 0; c < 3; ++c) {
           ok = ok && std::fabs(channel(albedo, c) - kFloorReflectance) <= kGuideTolerance;
         }
         ok = ok && std::fabs(normal.getX()) <= kGuideTolerance && std::fabs(normal.getY() - 1.0f) <= kGuideTolerance &&
              std::fabs(normal.getZ()) <= kGuideTolerance;
       } else if (scene.renderer.getDepth(x, y) == RI_INFINITY) {
         sawSky = true;
-        for (int c = 0; c < 3; ++c) {
+        for (auto c = 0; c < 3; ++c) {
           ok = ok && channel(albedo, c) == 0.0;
         }
         ok = ok && normal.getX() == 0.0f && normal.getY() == 0.0f && normal.getZ() == 0.0f;
@@ -353,7 +353,7 @@ bool guidesMatchFloor(FloorScene& scene, Frame const& frame, bool& sawMeasured, 
 
 RtFloat lowerMedianNorm(std::vector<GMANColor> const& colors) {
   std::vector<double> norms;
-  for (GMANColor const& pixel : colors) {
+  for (auto const& pixel : colors) {
     double const r = pixel.getRed();
     double const g = pixel.getGreen();
     double const b = pixel.getBlue();
@@ -376,14 +376,14 @@ std::string infoLine(RtFloat sigmaColor, int iterations = kDefaultIterations, Rt
 }
 
 void checkOff() {
-  FloorScene scene(Lighting::emittingDisk);
+  auto scene = FloorScene(Lighting::emittingDisk);
   Settings absent;
-  Frame const none = [&] {
+  auto const none = [&] {
     Settings settings;
     settings.named = {{"denoise", text("none")}};
     return scene.render(settings);
   }();
-  Frame const missing = scene.render(absent);
+  auto const missing = scene.render(absent);
   check(guideEmpty(missing.guided), "without the option guidedImage() is empty");
   check(guideEmpty(none.guided), "with \"none\" guidedImage() is empty");
   check(bitwiseEqual(missing.pixels, none.pixels), "\"none\" renders the image an absent option renders");
@@ -393,20 +393,20 @@ void checkOff() {
 
   Settings bogus;
   bogus.named = {{"denoise", text("bogus")}};
-  Frame const bogusFrame = scene.render(bogus);
+  auto const bogusFrame = scene.render(bogus);
   check(occurrences(bogusFrame, kSwitchWarning) == 1, "an unknown filter name warns once");
   check(guideEmpty(bogusFrame.guided), "an unknown filter name renders without the stage");
   check(bitwiseEqual(bogusFrame.pixels, missing.pixels), "an unknown filter name renders the undenoised image");
 
   Settings number;
   number.named = {{"denoise", integer(1)}};
-  Frame const numberFrame = scene.render(number);
+  auto const numberFrame = scene.render(number);
   check(occurrences(numberFrame, kSwitchWarning) == 1, "an integer for the filter name warns once");
   check(guideEmpty(numberFrame.guided), "an integer for the filter name renders without the stage");
 }
 
 bool rendersReachAlbedo(NamedOptions const& named) {
-  FloorScene scene(Lighting::distant, Winding::forward, std::make_shared<ThrowingAlbedoShader>());
+  auto scene = FloorScene(Lighting::distant, Winding::forward, std::make_shared<ThrowingAlbedoShader>());
   Settings settings;
   settings.workers = kWorkersFew;
   settings.named = named;
@@ -427,20 +427,20 @@ void checkAlbedoOnlyWhenOn() {
 }
 
 void checkGuides() {
-  FloorScene scene(Lighting::distant);
+  auto scene = FloorScene(Lighting::distant);
   Settings settings;
   settings.named = atrous();
-  Frame const frame = scene.render(settings);
-  bool sawMeasured = false;
-  bool sawSky = false;
+  auto const frame = scene.render(settings);
+  auto sawMeasured = false;
+  auto sawSky = false;
   check(frame.guided.width == kWidth && frame.guided.height == kHeight, "guidedImage() takes the frame's size");
   check(guidesMatchFloor(scene, frame, sawMeasured, sawSky), "the floor's guides read albedo 0.5 and normal +y");
   check(sawMeasured && sawSky, "the frame holds floor pixels and sky pixels");
 
-  FloorScene reversed(Lighting::distant, Winding::reversed);
-  Frame const reversedFrame = reversed.render(settings);
-  bool reversedMeasured = false;
-  bool reversedSky = false;
+  auto reversed = FloorScene(Lighting::distant, Winding::reversed);
+  auto const reversedFrame = reversed.render(settings);
+  auto reversedMeasured = false;
+  auto reversedSky = false;
   check(guidesMatchFloor(reversed, reversedFrame, reversedMeasured, reversedSky),
         "a floor wound the other way reads the same camera-facing normal");
 
@@ -448,37 +448,37 @@ void checkGuides() {
   adaptive.paths = kPilotPaths;
   adaptive.variance = kPositiveVariance;
   adaptive.named = atrous();
-  Frame const adaptiveFrame = scene.render(adaptive);
-  bool adaptiveMeasured = false;
-  bool adaptiveSky = false;
+  auto const adaptiveFrame = scene.render(adaptive);
+  auto adaptiveMeasured = false;
+  auto adaptiveSky = false;
   check(guidesMatchFloor(scene, adaptiveFrame, adaptiveMeasured, adaptiveSky),
         "a pilot's paths add nothing to the guides under a positive PixelVariance");
 }
 
 void checkWiring() {
-  FloorScene scene(Lighting::emittingDisk);
+  auto scene = FloorScene(Lighting::emittingDisk);
   Settings reference;
   reference.paths = kReferencePaths;
-  Frame const referenceFrame = scene.render(reference);
+  auto const referenceFrame = scene.render(reference);
 
   Settings noisy;
-  Frame const noisyFrame = scene.render(noisy);
+  auto const noisyFrame = scene.render(noisy);
   Settings denoised;
   denoised.named = atrous();
-  Frame const denoisedFrame = scene.render(denoised);
+  auto const denoisedFrame = scene.render(denoised);
 
   gman::AtrousParameters const defaults{};
-  std::vector<GMANColor> const filtered = gman::atrousDenoise(denoisedFrame.guided, defaults, kWorkersFew);
+  auto const filtered = gman::atrousDenoise(denoisedFrame.guided, defaults, kWorkersFew);
   check(bitwiseEqual(denoisedFrame.pixels, filtered), "the frame holds atrousDenoise of guidedImage()");
   check(bitwiseEqual(denoisedFrame.guided.color, noisyFrame.pixels),
         "guidedImage() holds the colour as it resolved before the filter");
   check(bitwiseEqual(denoisedFrame.alphas, noisyFrame.alphas), "the filter leaves alpha as sampling resolved it");
 
-  bool changed = false;
-  for (int y = 0; y < kHeight; ++y) {
-    for (int x = 0; x < kWidth; ++x) {
+  auto changed = false;
+  for (auto y = 0; y < kHeight; ++y) {
+    for (auto x = 0; x < kWidth; ++x) {
       if (scene.measured(x, y)) {
-        for (int c = 0; c < 3; ++c) {
+        for (auto c = 0; c < 3; ++c) {
           changed = changed || channel(denoisedFrame.pixels[pixelIndex(x, y)], c) !=
                                    channel(denoisedFrame.guided.color[pixelIndex(x, y)], c);
         }
@@ -493,11 +493,11 @@ void checkWiring() {
 }
 
 void checkInfoLine() {
-  FloorScene scene(Lighting::emittingDisk);
+  auto scene = FloorScene(Lighting::emittingDisk);
   Settings settings;
   settings.named = atrous();
-  Frame const frame = scene.render(settings);
-  RtFloat const sigmaColor = lowerMedianNorm(frame.guided.color);
+  auto const frame = scene.render(settings);
+  auto const sigmaColor = lowerMedianNorm(frame.guided.color);
   check(sigmaColor > 0.0f, "the emitting-disk frame is not black");
   check(occurrences(frame, kInfoPrefix) == 1, "a denoised render logs one info line");
   check(occurrences(frame, infoLine(sigmaColor)) == 1,
@@ -509,16 +509,16 @@ void checkInfoLine() {
   given.named.emplace_back("denoisecolor", real(2.5f));
   given.named.emplace_back("denoisenormal", real(0.25f));
   given.named.emplace_back("denoisealbedo", real(0.125f));
-  Frame const givenFrame = scene.render(given);
+  auto const givenFrame = scene.render(given);
   check(occurrences(givenFrame, infoLine(2.5f, 3, 0.25f, 0.125f)) == 1, "the info line reports the given parameters");
   check(occurrences(givenFrame, "must be") == 0, "valid parameters warn of nothing");
 }
 
 void checkParameters() {
-  FloorScene scene(Lighting::emittingDisk);
+  auto scene = FloorScene(Lighting::emittingDisk);
   Settings probe;
   probe.named = atrous();
-  RtFloat const sigmaColor = lowerMedianNorm(scene.render(probe).guided.color);
+  auto const sigmaColor = lowerMedianNorm(scene.render(probe).guided.color);
 
   struct Case {
     NamedOptions named;
@@ -533,10 +533,10 @@ void checkParameters() {
       {atrousWith("denoisealbedo", real(std::numeric_limits<RtFloat>::quiet_NaN())), kAlbedoWarning,
        "denoisealbedo NaN"},
   };
-  for (Case const& bad : cases) {
+  for (auto const& bad : cases) {
     Settings settings;
     settings.named = bad.named;
-    Frame const frame = scene.render(settings);
+    auto const frame = scene.render(settings);
     check(occurrences(frame, bad.warning) == 1, "a bad value warns once: " + bad.name);
     check(occurrences(frame, "must be") == 1, "a bad value warns of nothing else: " + bad.name);
     check(occurrences(frame, infoLine(sigmaColor)) == 1, "a bad value takes the defaults: " + bad.name);
@@ -544,26 +544,26 @@ void checkParameters() {
 }
 
 void checkBlackFrame() {
-  FloorScene scene(Lighting::none);
+  auto scene = FloorScene(Lighting::none);
   Settings off;
-  Frame const plain = scene.render(off);
+  auto const plain = scene.render(off);
   Settings on;
   on.named = atrous();
-  Frame const frame = scene.render(on);
+  auto const frame = scene.render(on);
   check(bitwiseEqual(frame.pixels, plain.pixels), "a black frame denoises to the same black frame");
   check(occurrences(frame, infoLine(0.0f)) == 1, "a black frame reports a colour sigma of 0");
 }
 
 void checkWorkers() {
-  FloorScene scene(Lighting::emittingDisk);
+  auto scene = FloorScene(Lighting::emittingDisk);
   Settings few;
   few.named = atrous();
   few.workers = kWorkersFew;
   Settings many;
   many.named = atrous();
   many.workers = kWorkersMany;
-  Frame const a = scene.render(few);
-  Frame const b = scene.render(many);
+  auto const a = scene.render(few);
+  auto const b = scene.render(many);
   check(bitwiseEqual(a.pixels, b.pixels), "a denoised render is bitwise identical at one worker and at three");
 }
 

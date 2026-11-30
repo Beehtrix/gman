@@ -212,14 +212,14 @@ GMANOptions::ScreenWindowStruct squareScreenWindow() {
 }
 
 std::string readFile(std::string const& path) {
-  std::ifstream in(path, std::ios::binary);
+  auto in = std::ifstream(path, std::ios::binary);
   std::ostringstream contents;
   contents << in.rdbuf();
   return contents.str();
 }
 
 int countOccurrences(std::string const& haystack, std::string const& needle) {
-  int count = 0;
+  auto count = 0;
   std::string::size_type pos = 0;
   while ((pos = haystack.find(needle, pos)) != std::string::npos) {
     ++count;
@@ -243,9 +243,9 @@ std::string endLogCapture(std::string const& path) {
 
 GMANParameterList floatParams(std::vector<RtToken> const& tokens, std::vector<RtFloat> values) {
   static GMANDictionary dictionary;
-  std::vector<RtToken> names = tokens;
+  auto names = tokens;
   std::vector<RtPointer> parms;
-  for (RtFloat& value : values) {
+  for (auto& value : values) {
     parms.push_back(&value);
   }
   return GMANParameterList(dictionary, static_cast<RtInt>(names.size()), names.data(), parms.data());
@@ -316,7 +316,7 @@ struct TracedScene {
   void addSphere(GMANPoint const& centre, RtFloat radius, gman::Appearance const& look) {
     GMANMatrix4 place;
     place = place * gman::trans<RtFloat>(centre.getX(), centre.getY(), centre.getZ());
-    GMANTransform const transform = makeTransform(place);
+    auto const transform = makeTransform(place);
     auto sphere = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
     sphere->setAppearance(look);
     world.add(std::move(sphere));
@@ -371,7 +371,7 @@ std::unique_ptr<TracedScene> boxScene(bool indirect) {
 
   scene->addPolygon(kBoxLeft, scene->appearance(matte, kRedWall, 1.0f));
   scene->addPolygon(kBoxRight, scene->appearance(matte, kGreenWall, 1.0f));
-  for (std::array<GMANPoint, 4> const& wall : kBoxGrey) {
+  for (auto const& wall : kBoxGrey) {
     scene->addPolygon(wall, scene->appearance(matte, kGreyWall, 1.0f));
   }
   return scene;
@@ -392,7 +392,7 @@ struct EmitterScene : TracedScene {
   }
 
   gman::Appearance surface(std::shared_ptr<GMANSurfaceShader const> shader, GMANColor const& color) const {
-    gman::Appearance look = appearance(std::move(shader), color, 1.0f);
+    auto look = appearance(std::move(shader), color, 1.0f);
     if (!pointLit) {
       look.lights.clear();
     }
@@ -403,9 +403,9 @@ struct EmitterScene : TracedScene {
     GMANMatrix4 place;
     place = place * gman::rot<RtFloat>(GMANRadians(yawDegrees), 0.0f, 1.0f, 0.0f);
     place = place * gman::trans<RtFloat>(centre.getX(), centre.getY(), centre.getZ());
-    GMANTransform const transform = makeTransform(place);
+    auto const transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kEmitterRadius, 360.0f, GMANParameterList(), transform);
-    gman::Appearance look = surface(loadShader("matte", matteParams(1.0f, 1.0f)), kEmitterBlack);
+    auto look = surface(loadShader("matte", matteParams(1.0f, 1.0f)), kEmitterBlack);
     if (emitting) {
       look.areaLight = &emitted;
     }
@@ -450,10 +450,10 @@ struct Snapshot {
 
 Snapshot snapshotOf(TracedScene const& scene, FrameSize const& size) {
   Snapshot snapshot;
-  for (RtInt y = 0; y < size.height; ++y) {
-    for (RtInt x = 0; x < size.width; ++x) {
-      GMANColor const color = scene.frameBuffer.getPixel(x, y);
-      GMANAlpha const alpha = scene.frameBuffer.getAlpha(x, y);
+  for (auto y = 0; y < size.height; ++y) {
+    for (auto x = 0; x < size.width; ++x) {
+      auto const color = scene.frameBuffer.getPixel(x, y);
+      auto const alpha = scene.frameBuffer.getAlpha(x, y);
       snapshot.pixels.push_back({color.getRed(), color.getGreen(), color.getBlue(), alpha.getRed(), alpha.getGreen(),
                                  alpha.getBlue(), scene.renderer.getDepth(x, y)});
     }
@@ -492,7 +492,7 @@ std::size_t relitPixels(Snapshot const& a, Snapshot const& b) {
 }
 
 bool everyWorkerIdIs(std::vector<RtInt> const& workers, RtInt expected) {
-  for (RtInt worker : workers) {
+  for (auto worker : workers) {
     if (worker != expected) {
       return false;
     }
@@ -501,7 +501,7 @@ bool everyWorkerIdIs(std::vector<RtInt> const& workers, RtInt expected) {
 }
 
 bool workerIdsInRange(std::vector<RtInt> const& workers, RtInt count) {
-  for (RtInt worker : workers) {
+  for (auto worker : workers) {
     if (worker < 0 || worker >= count) {
       return false;
     }
@@ -515,14 +515,14 @@ std::set<RtInt> distinctWorkerIds(std::vector<RtInt> const& workers) {
 
 std::string idList(std::set<RtInt> const& ids) {
   std::string list;
-  for (RtInt id : ids) {
+  for (auto id : ids) {
     list += (list.empty() ? "" : ",") + std::to_string(id);
   }
   return "{" + list + "}";
 }
 
 void checkWorkerIds(Snapshot const& snapshot, FrameSize const& size, RtInt workers, std::string const& scene) {
-  std::string const label = "B: the " + scene + " scene at " + std::to_string(workers) + " workers";
+  auto const label = "B: the " + scene + " scene at " + std::to_string(workers) + " workers";
   check(snapshot.workers.size() == static_cast<std::size_t>(size.height), label + " reports one worker id per row");
   if (workers == kSerialWorkers) {
     check(everyWorkerIdIs(snapshot.workers, 0), label + " runs every row as worker 0");
@@ -533,19 +533,19 @@ void checkWorkerIds(Snapshot const& snapshot, FrameSize const& size, RtInt worke
 }
 
 void checkMatchesSerial(Snapshot const& serial, Snapshot const& other, RtInt workers, std::string const& scene) {
-  std::size_t const differing = differingPixels(serial, other);
+  auto const differing = differingPixels(serial, other);
   check(differing == 0, "A: colour, alpha and depth of the " + scene + " scene match between 1 and " +
                             std::to_string(workers) + " workers (" + std::to_string(differing) + " of " +
                             std::to_string(serial.pixels.size()) + " pixels differ)");
 }
 
 void checkDirectScene() {
-  Snapshot const serial = renderAt(*directScene(kDirectSize, kDirectPixelSamples, {}), kDirectSize, kSerialWorkers);
-  Snapshot const noBlocker =
+  auto const serial = renderAt(*directScene(kDirectSize, kDirectPixelSamples, {}), kDirectSize, kSerialWorkers);
+  auto const noBlocker =
       renderAt(*directScene(kDirectSize, kDirectPixelSamples, {false, true, true}), kDirectSize, kSerialWorkers);
-  Snapshot const noGlass =
+  auto const noGlass =
       renderAt(*directScene(kDirectSize, kDirectPixelSamples, {true, false, true}), kDirectSize, kSerialWorkers);
-  Snapshot const matteMirror =
+  auto const matteMirror =
       renderAt(*directScene(kDirectSize, kDirectPixelSamples, {true, true, false}), kDirectSize, kSerialWorkers);
   check(relitPixels(serial, noBlocker) > 0, "A setup: the direct scene holds shadowed pixels");
   check(differingPixels(serial, noGlass) > 0, "A setup: the direct scene holds composited pixels");
@@ -553,20 +553,20 @@ void checkDirectScene() {
 
   checkWorkerIds(serial, kDirectSize, kSerialWorkers, "direct");
   for (RtInt workers : {kThreeWorkers, kParallelWorkers}) {
-    Snapshot const other = renderAt(*directScene(kDirectSize, kDirectPixelSamples, {}), kDirectSize, workers);
+    auto const other = renderAt(*directScene(kDirectSize, kDirectPixelSamples, {}), kDirectSize, workers);
     checkMatchesSerial(serial, other, workers, "direct");
     checkWorkerIds(other, kDirectSize, workers, "direct");
   }
 }
 
 void checkIndirectScene() {
-  Snapshot const serial = renderAt(*boxScene(true), kBoxSize, kSerialWorkers);
-  Snapshot const direct = renderAt(*boxScene(false), kBoxSize, kSerialWorkers);
+  auto const serial = renderAt(*boxScene(true), kBoxSize, kSerialWorkers);
+  auto const direct = renderAt(*boxScene(false), kBoxSize, kSerialWorkers);
   check(differingPixels(serial, direct) > 0, "A setup: the radiosity pass loaded and changed the box's image");
 
   checkWorkerIds(serial, kBoxSize, kSerialWorkers, "indirect");
   for (RtInt workers : {kThreeWorkers, kParallelWorkers}) {
-    Snapshot const other = renderAt(*boxScene(true), kBoxSize, workers);
+    auto const other = renderAt(*boxScene(true), kBoxSize, workers);
     checkMatchesSerial(serial, other, workers, "indirect");
     checkWorkerIds(other, kBoxSize, workers, "indirect");
   }
@@ -575,7 +575,7 @@ void checkIndirectScene() {
 gman::Appearance paintedPlasticAppearance(TracedScene const& scene, std::string const& textureName) {
   GMANAttributes attributes;
   attributes.setSurface(RI_PAINTEDPLASTIC, textureNameParam(textureName));
-  gman::Appearance look = gman::appearanceOf(attributes);
+  auto look = gman::appearanceOf(attributes);
   look.lights = {&scene.light};
   return look;
 }
@@ -612,10 +612,10 @@ void checkMissingTextureWarnsOnce() {
   check(gman::parallelWorkers(kTextureSize.height, kParallelWorkers) == kParallelWorkers,
         "C setup: the frame is tall enough for 8 workers");
 
-  MissingTextureRun const serial = missingTextureRun(kSerialWorkers, kSerialLog);
+  auto const serial = missingTextureRun(kSerialWorkers, kSerialLog);
   check(serial.warnings == 1,
         "C: the 1-worker render warns once about the missing texture (" + std::to_string(serial.warnings) + ")");
-  MissingTextureRun const parallel = missingTextureRun(kParallelWorkers, kParallelLog);
+  auto const parallel = missingTextureRun(kParallelWorkers, kParallelLog);
   check(parallel.workersThatRan >= 1, "C: the 8-worker render ran its rows on at least one worker");
   check(parallel.warnings == 1, "C: the 8-worker render warns once however many workers ran (" +
                                     std::to_string(parallel.warnings) + " from " +
@@ -647,13 +647,13 @@ void checkSecondReflectionCache() {
   std::ifstream const existing(kReflectedTexture);
   check(!existing.good(), "D setup: no file carries the reflected texture's name");
 
-  int const bMatte = reflectedTextureWarnings(Mirrored::bMatte, kReflectedLogs[2]);
-  int const aMatte = reflectedTextureWarnings(Mirrored::aMatte, kReflectedLogs[3]);
+  auto const bMatte = reflectedTextureWarnings(Mirrored::bMatte, kReflectedLogs[2]);
+  auto const aMatte = reflectedTextureWarnings(Mirrored::aMatte, kReflectedLogs[3]);
   check(bMatte == 0, "D setup: with mirror B matte the quad's texture is unsampled (" + std::to_string(bMatte) + ")");
   check(aMatte == 0, "D setup: with mirror A matte the quad's texture is unsampled (" + std::to_string(aMatte) + ")");
 
-  int const first = reflectedTextureWarnings(Mirrored::both, kReflectedLogs[0]);
-  int const second = reflectedTextureWarnings(Mirrored::both, kReflectedLogs[1]);
+  auto const first = reflectedTextureWarnings(Mirrored::both, kReflectedLogs[0]);
+  auto const second = reflectedTextureWarnings(Mirrored::both, kReflectedLogs[1]);
   check(first == 1, "D: the first render warns once about a texture only a second reflection reaches (" +
                         std::to_string(first) + ")");
   check(second == 1, "D: the second render warns once again, each render sampling through its own caches (" +
@@ -673,14 +673,14 @@ std::unique_ptr<TracedScene> cardShadowScene(bool cardOnShadowPath) {
                                          GMANPoint(kQuadHalfExtent, -kQuadHalfExtent, kQuadDepth)};
   scene->addPolygon(quad, scene->appearance(loadShader("matte", matteParams(1.0f, 1.0f)), kFloorColor, 1.0f));
 
-  RtFloat const rise = cardOnShadowPath ? 0.0f : kCardOffPathRise;
+  auto const rise = cardOnShadowPath ? 0.0f : kCardOffPathRise;
   std::array<GMANPoint, 4> const card = {GMANPoint(kCardOuterX, rise - kCardHalfHeight, kCardDepth),
                                          GMANPoint(kCardOuterX, rise + kCardHalfHeight, kCardDepth),
                                          GMANPoint(kCardInnerX, rise + kCardHalfHeight, kCardDepth),
                                          GMANPoint(kCardInnerX, rise - kCardHalfHeight, kCardDepth)};
   GMANAttributes attributes;
   attributes.setSurface(RI_PAINTEDPLASTIC, opacityNameParam(kMissingOpacityMap));
-  gman::Appearance look = gman::appearanceOf(attributes);
+  auto look = gman::appearanceOf(attributes);
   look.lights = {&scene->light};
   scene->addPolygon(card, look);
   return scene;
@@ -696,12 +696,12 @@ void checkShadowOnlyOpacityMapCache() {
   std::ifstream const existing(kMissingOpacityMap);
   check(!existing.good(), "E setup: no file carries the card's opacity map's name");
 
-  int const offPath = cardShadowWarnings(false, kCardShadowLogs[0]);
+  auto const offPath = cardShadowWarnings(false, kCardShadowLogs[0]);
   check(offPath == 0,
         "E setup: with the card off the shadow path its opacity map is unsampled (" + std::to_string(offPath) + ")");
 
-  int const first = cardShadowWarnings(true, kCardShadowLogs[1]);
-  int const second = cardShadowWarnings(true, kCardShadowLogs[2]);
+  auto const first = cardShadowWarnings(true, kCardShadowLogs[1]);
+  auto const second = cardShadowWarnings(true, kCardShadowLogs[2]);
   check(first == 1, "E: the first render warns once about an opacity map only a shadow ray reaches (" +
                         std::to_string(first) + ")");
   check(second == 1, "E: the second render warns once again, each render's shading occluders sampling through its "
@@ -710,15 +710,15 @@ void checkShadowOnlyOpacityMapCache() {
 }
 
 void checkAreaLightWorkers() {
-  Snapshot const serial = renderAt(*shadowedWallScene(true, true), kEmitterSize, kSerialWorkers);
-  Snapshot const dark = renderAt(*shadowedWallScene(false, true), kEmitterSize, kSerialWorkers);
-  Snapshot const unshadowed = renderAt(*shadowedWallScene(true, false), kEmitterSize, kSerialWorkers);
+  auto const serial = renderAt(*shadowedWallScene(true, true), kEmitterSize, kSerialWorkers);
+  auto const dark = renderAt(*shadowedWallScene(false, true), kEmitterSize, kSerialWorkers);
+  auto const unshadowed = renderAt(*shadowedWallScene(true, false), kEmitterSize, kSerialWorkers);
   check(differingPixels(serial, dark) > 0, "F setup: the disk's area light lights the wall");
   check(relitPixels(serial, unshadowed) > 0, "F setup: the sphere shadows the wall from the disk");
 
   for (RtInt workers : {kThreeWorkers, kParallelWorkers}) {
-    Snapshot const other = renderAt(*shadowedWallScene(true, true), kEmitterSize, workers);
-    std::size_t const differing = differingPixels(serial, other);
+    auto const other = renderAt(*shadowedWallScene(true, true), kEmitterSize, workers);
+    auto const differing = differingPixels(serial, other);
     check(differing == 0, "F: colour, alpha and depth of the area-lit wall match between 1 and " +
                               std::to_string(workers) + " workers (" + std::to_string(differing) + " of " +
                               std::to_string(serial.pixels.size()) + " pixels differ)");
@@ -726,7 +726,7 @@ void checkAreaLightWorkers() {
 }
 
 bool everyChannelFinite(Snapshot const& snapshot) {
-  for (std::array<RtFloat, Snapshot::kChannels> const& pixel : snapshot.pixels) {
+  for (auto const& pixel : snapshot.pixels) {
     for (std::size_t channel = 0; channel < kDepthChannel; ++channel) {
       if (!std::isfinite(pixel[channel])) {
         return false;
@@ -737,12 +737,12 @@ bool everyChannelFinite(Snapshot const& snapshot) {
 }
 
 void checkNonFiniteEmitter() {
-  Snapshot const withNaN = renderAt(*viewedEmitterScene(kNaNRadiance, true, true), kEmitterSize, kSerialWorkers);
-  Snapshot const removed = renderAt(*viewedEmitterScene(kNaNRadiance, false, true), kEmitterSize, kSerialWorkers);
-  Snapshot const noDisk = renderAt(*viewedEmitterScene(kNaNRadiance, false, false), kEmitterSize, kSerialWorkers);
+  auto const withNaN = renderAt(*viewedEmitterScene(kNaNRadiance, true, true), kEmitterSize, kSerialWorkers);
+  auto const removed = renderAt(*viewedEmitterScene(kNaNRadiance, false, true), kEmitterSize, kSerialWorkers);
+  auto const noDisk = renderAt(*viewedEmitterScene(kNaNRadiance, false, false), kEmitterSize, kSerialWorkers);
   check(differingPixels(removed, noDisk) > 0, "G setup: the disk is in view");
 
-  std::size_t const differing = differingPixels(withNaN, removed);
+  auto const differing = differingPixels(withNaN, removed);
   check(differing == 0, "G: colour, alpha and depth match the scene without the disk's area light (" +
                             std::to_string(differing) + " of " + std::to_string(withNaN.pixels.size()) +
                             " pixels differ)");
@@ -773,8 +773,8 @@ double timedRenderSeconds(RtInt workers) {
 }
 
 int runScaling() {
-  double const serialSeconds = timedRenderSeconds(kSerialWorkers);
-  double const parallelSeconds = timedRenderSeconds(kParallelWorkers);
+  auto const serialSeconds = timedRenderSeconds(kSerialWorkers);
+  auto const parallelSeconds = timedRenderSeconds(kParallelWorkers);
   std::printf("scaling: %d x %d at %d x %d samples, 1 worker %.3f s, %d workers %.3f s, ratio %.2f, "
               "hardware default %d workers\n",
               kScalingSize.width, kScalingSize.height, static_cast<int>(kScalingPixelSamples),

@@ -46,11 +46,11 @@ GMANRayParaboloid unitParaboloid() { return GMANRayParaboloid(1.0, 0.0, 1.0, 360
 // quadratic term is left to solve, only a linear one, and it hits the
 // apex. ----
 void testAxialHit() {
-  GMANRayParaboloid paraboloid = unitParaboloid();
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto paraboloid = unitParaboloid();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  bool const hitFound = paraboloid.intersect(ray, hit);
+  auto const hitFound = paraboloid.intersect(ray, hit);
   check(hitFound, "axial: a ray down +z hits the unit paraboloid's apex");
   check(near(hit.t, 5.0), "axial: t == 5");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -61,24 +61,24 @@ void testAxialHit() {
 
 // ---- check 2: an off-axis hit on a partial wedge round trips ----
 void testOffAxisRoundTrip() {
-  GMANRayParaboloid paraboloid(2.0, 0.0, 2.0, 90.0, GMANParameterList());
-  GMANPoint const target = paraboloid.getLocation(0.5, 0.5);
+  auto paraboloid = GMANRayParaboloid(2.0, 0.0, 2.0, 90.0, GMANParameterList());
+  auto const target = paraboloid.getLocation(0.5, 0.5);
   GMANPoint const origin(5.0, 5.0, target.getZ());
   GMANVector const direction(origin, target);
-  GMANRay ray(origin, direction);
+  auto ray = GMANRay(origin, direction);
   GMANHit hit;
 
-  bool const hitFound = paraboloid.intersect(ray, hit);
+  auto const hitFound = paraboloid.intersect(ray, hit);
   check(hitFound, "off-axis: the ray hits the partial paraboloid");
 
-  GMANPoint const roundTrip = paraboloid.getLocation(hit.u, hit.v);
+  auto const roundTrip = paraboloid.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "off-axis: getLocation(hit.u, hit.v) reproduces hit.point");
   check(hit.u >= 0.0 && hit.u <= 1.0, "off-axis: 0 <= u <= 1");
   check(hit.v >= 0.0 && hit.v <= 1.0, "off-axis: 0 <= v <= 1");
 
-  GMANVector expectedNormal = gman::transformNormal(gman::InvertibleMatrix(), paraboloid.getNormal(hit.u, hit.v));
+  auto expectedNormal = gman::transformNormal(gman::InvertibleMatrix(), paraboloid.getNormal(hit.u, hit.v));
   expectedNormal.normalize();
   check(near(hit.normal.getX(), expectedNormal.getX()) && near(hit.normal.getY(), expectedNormal.getY()) &&
             near(hit.normal.getZ(), expectedNormal.getZ()),
@@ -87,27 +87,27 @@ void testOffAxisRoundTrip() {
 
 // ---- check 3: the z-band and the wedge each clip ----
 void testBoundsBite() {
-  GMANRayParaboloid paraboloid(2.0, 0.0, 2.0, 90.0, GMANParameterList());
+  auto paraboloid = GMANRayParaboloid(2.0, 0.0, 2.0, 90.0, GMANParameterList());
 
-  GMANRay aboveBand(GMANPoint(5.0, 0.0, 3.0), GMANVector(-1.0, 0.0, 0.0));
+  auto aboveBand = GMANRay(GMANPoint(5.0, 0.0, 3.0), GMANVector(-1.0, 0.0, 0.0));
   GMANHit aboveHit;
   check(!paraboloid.intersect(aboveBand, aboveHit), "z-band: z == 3 is above zmax and misses");
 
-  GMANRay insideBand(GMANPoint(5.0, 0.0, 1.9), GMANVector(-1.0, 0.0, 0.0));
+  auto insideBand = GMANRay(GMANPoint(5.0, 0.0, 1.9), GMANVector(-1.0, 0.0, 0.0));
   GMANHit insideHit;
   check(paraboloid.intersect(insideBand, insideHit) && near(insideHit.point.getZ(), 1.9),
         "z-band: z == 1.9 is just inside zmax and hits");
 
-  GMANPoint const insideWedgeTarget = paraboloid.getLocation(0.5, 0.5); // theta == 45 degrees
+  auto const insideWedgeTarget = paraboloid.getLocation(0.5, 0.5); // theta == 45 degrees
   GMANPoint const outsideWedgeTarget(-insideWedgeTarget.getX(), insideWedgeTarget.getY(), insideWedgeTarget.getZ());
 
   GMANPoint const wedgeOrigin(-5.0, 5.0, insideWedgeTarget.getZ());
-  GMANRay outsideWedge(wedgeOrigin, GMANVector(wedgeOrigin, outsideWedgeTarget));
+  auto outsideWedge = GMANRay(wedgeOrigin, GMANVector(wedgeOrigin, outsideWedgeTarget));
   GMANHit wedgeMiss;
   check(!paraboloid.intersect(outsideWedge, wedgeMiss), "wedge: theta == 135 degrees is outside a 90-degree wedge");
 
   GMANPoint const insideOrigin(5.0, 5.0, insideWedgeTarget.getZ());
-  GMANRay insideWedgeRay(insideOrigin, GMANVector(insideOrigin, insideWedgeTarget));
+  auto insideWedgeRay = GMANRay(insideOrigin, GMANVector(insideOrigin, insideWedgeTarget));
   GMANHit wedgeHit;
   check(paraboloid.intersect(insideWedgeRay, wedgeHit), "wedge: theta == 45 degrees is inside a 90-degree wedge");
 }
@@ -115,12 +115,12 @@ void testBoundsBite() {
 // ---- check 4: a ray from inside the paraboloid, angled across the axis,
 // hits the far wall. ----
 void testFarRootFromInside() {
-  GMANRayParaboloid paraboloid = unitParaboloid();
-  GMANRay ray(GMANPoint(0.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
+  auto paraboloid = unitParaboloid();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = paraboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = paraboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, invSqrt2), "far root: a ray from inside the paraboloid hits the far wall");
   check(near(hit.point.getX(), invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.5),
         "far root: point == (1/sqrt(2), 0, 0.5)");
@@ -132,14 +132,14 @@ void testFarRootFromInside() {
 void testRotatingTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayParaboloid paraboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.5, 0.0, 0.0), GMANVector(0.0, 0.0, -1.0));
+  auto paraboloid = GMANRayParaboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.5, 0.0, 0.0), GMANVector(0.0, 0.0, -1.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = paraboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = paraboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, invSqrt2), "rotation: t == 1/sqrt(2)");
   check(near(hit.point.getX(), 0.5) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), -invSqrt2),
         "rotation: point == (0.5, 0, -1/sqrt(2))");
@@ -152,15 +152,15 @@ void testRotatingTransform() {
 // from transformDirection(objectToCamera, n) ----
 void testShearTransform() {
   const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
-  const GMANMatrix4 matrix(sheared); // identity, then sheared
-  GMANTransform transform = makeTransform(matrix);
+  const auto matrix = GMANMatrix4(sheared); // identity, then sheared
+  auto transform = makeTransform(matrix);
 
-  GMANRayParaboloid paraboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(1.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
+  auto paraboloid = GMANRayParaboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(1.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  RtFloat const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  bool const hitFound = paraboloid.intersect(ray, hit);
+  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  auto const hitFound = paraboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, invSqrt2), "shear: t == 1/sqrt(2)");
   check(near(hit.point.getX(), 1.0 + invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.5),
         "shear: point == (1 + 1/sqrt(2), 0, 0.5)");
@@ -176,13 +176,13 @@ void testShearTransform() {
 void testUniformScale() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(2.0, 2.0, 2.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayParaboloid paraboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.0, 0.0, -10.0), GMANVector(0.0, 0.0, 1.0));
+  auto paraboloid = GMANRayParaboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -10.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  bool const hitFound = paraboloid.intersect(ray, hit);
+  auto const hitFound = paraboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 10.0), "uniform scale: t == 10, the camera-space distance to the doubled apex");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "uniform scale: point == (0, 0, 0)");
@@ -194,10 +194,10 @@ void testUniformScale() {
 void testSingularTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayParaboloid paraboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
+  auto paraboloid = GMANRayParaboloid(1.0, 0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
   check(!paraboloid.intersect(ray, hit), "singular transform: a paraboloid with no invertible object space misses");
@@ -206,15 +206,15 @@ void testSingularTransform() {
 // ---- check 7: the ray's interval rejects a hit before tmin and one past
 // tmax ----
 void testIntervalRejects() {
-  GMANRayParaboloid paraboloid = unitParaboloid();
+  auto paraboloid = unitParaboloid();
   GMANPoint const origin(0.0, 0.0, -5.0);
   GMANVector const direction(0.0, 0.0, 1.0);
   GMANHit hit;
 
-  GMANRay shortRay(origin, direction, RI_EPSILON, 4.0);
+  auto shortRay = GMANRay(origin, direction, RI_EPSILON, 4.0);
   check(!paraboloid.intersect(shortRay, hit), "interval: tmax below the apex hit (5) rejects it");
 
-  GMANRay farRay(origin, direction, 6.0, RI_INFINITY);
+  auto farRay = GMANRay(origin, direction, 6.0, RI_INFINITY);
   check(!paraboloid.intersect(farRay, hit), "interval: tmin above the apex hit (5) rejects it");
 }
 
@@ -224,16 +224,16 @@ void testDegenerateParaboloidsMiss() {
   GMANVector const direction(0.0, 0.0, 1.0);
   GMANHit hit;
 
-  GMANRayParaboloid nullWedge(1.0, 0.0, 1.0, 0.0, GMANParameterList());
+  auto nullWedge = GMANRayParaboloid(1.0, 0.0, 1.0, 0.0, GMANParameterList());
   check(!nullWedge.intersect(GMANRay(origin, direction), hit), "degenerate: thetamax == 0 misses");
 
-  GMANRayParaboloid nullRmax(0.0, 0.0, 1.0, 360.0, GMANParameterList());
+  auto nullRmax = GMANRayParaboloid(0.0, 0.0, 1.0, 360.0, GMANParameterList());
   check(!nullRmax.intersect(GMANRay(origin, direction), hit), "degenerate: rmax == 0 misses");
 
-  GMANRayParaboloid nullZmax(1.0, 0.0, 0.0, 360.0, GMANParameterList());
+  auto nullZmax = GMANRayParaboloid(1.0, 0.0, 0.0, 360.0, GMANParameterList());
   check(!nullZmax.intersect(GMANRay(origin, direction), hit), "degenerate: zmax == 0 misses");
 
-  GMANRayParaboloid nullBand(1.0, 1.0, 1.0, 360.0, GMANParameterList());
+  auto nullBand = GMANRayParaboloid(1.0, 1.0, 1.0, 360.0, GMANParameterList());
   check(!nullBand.intersect(GMANRay(origin, direction), hit), "degenerate: zmin == zmax misses");
 }
 

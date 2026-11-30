@@ -55,7 +55,7 @@ template <typename T> Matrix4<T> rot(T angle, T dx, T dy, T dz) {
   T s, c, omc, xx, xy, xz, yy, yz, zz;
 
   // Normalize the axis
-  T mag = sqrt(dx * dx + dy * dy + dz * dz);
+  auto mag = sqrt(dx * dx + dy * dy + dz * dz);
   dx /= mag;
   dy /= mag;
   dz /= mag;
@@ -101,7 +101,7 @@ template <typename T> Matrix4<T> skew(T angle, Vector<T>& a, Vector<T>& b) {
   ry = an1 * sin(angle * DEGTORAD) + an2 * cos(angle * DEGTORAD);
 
   if (rx <= 0.0) {
-    GMANError error(RIE_CONSISTENCY, RIE_ERROR, "Skew: angle too large");
+    auto error = GMANError(RIE_CONSISTENCY, RIE_ERROR, "Skew: angle too large");
     throw error;
   }
 
@@ -153,7 +153,7 @@ template <typename T> Matrix4<T> prjOrtho(T nearDist, T farDist) {
 // which store translation in row 3. Divides by the resulting w so a
 // (rare) projective matrix passed here still produces a valid point.
 template <typename T> void Matrix4<T>::p3m(int nbpts, T* src, T* dest) const {
-  for (int i = 0; i < nbpts * 3; i += 3) {
+  for (auto i = 0; i < nbpts * 3; i += 3) {
     const auto x = src[0 + i];
     const auto y = src[1 + i];
     const auto z = src[2 + i];
@@ -177,7 +177,7 @@ template <typename T> void Matrix4<T>::p3m(int nbpts, T* src, T* dest) const {
 // callers (e.g. normal transforms) that need the raw row-vector product
 // rather than a perspective-divided point.
 template <typename T> void Matrix4<T>::p4m(int nbpts, T* src, T* dest) const {
-  for (int i = 0; i < nbpts * 4; i += 4) {
+  for (auto i = 0; i < nbpts * 4; i += 4) {
     const auto x = src[0 + i];
     const auto y = src[1 + i];
     const auto z = src[2 + i];

@@ -54,11 +54,11 @@ namespace {
 // No exemption at vertex 0: neither function takes a vertex index at all,
 // so there is nowhere for a hidden "return 1 at vertex 0" to hide.
 void testNoExemptionAtFirstVertex() {
-  RtFloat const nextEvent = gman::nextEventWeight(false, true, 3.0f, 2.0f);
+  auto const nextEvent = gman::nextEventWeight(false, true, 3.0f, 2.0f);
   check(std::fabs(nextEvent - 9.0f / 13.0f) <= 1e-6f,
         "nextEventWeight: an area light's weight at pLight=3, pBsdf=2 is 9/13, not fixed at 1");
 
-  RtFloat const emitterHit = gman::emitterHitWeight(false, true, 2.0f, 3.0f);
+  auto const emitterHit = gman::emitterHitWeight(false, true, 2.0f, 3.0f);
   check(std::fabs(emitterHit - 4.0f / 13.0f) <= 1e-6f,
         "emitterHitWeight: a non-delta departure's weight at pBsdf=2, pLight=3 is 4/13, not fixed at 1");
 }
@@ -94,7 +94,7 @@ std::vector<gman::Emitter> buildTwoLightEmitters(GMANWorld& world, GMANLight con
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0f, 0.0f, -std::numbers::pi_v<RtFloat>);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto areaSphereOwner = gman::make<GMANRaySphere>(1.0f, -1.0f, 1.0f, 360.0f, GMANParameterList(), transform);
   areaSphere = areaSphereOwner.get();
   gman::Appearance areaAppearance;
@@ -127,7 +127,7 @@ void testLightChoiceProbabilityTwoLights() {
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(2.0f, 2.0f, 2.0f), GMANPoint(), GMANVector());
   GMANRaySphere* host = nullptr;
   GMANRaySphere* areaSphere = nullptr;
-  std::vector<gman::Emitter> const emitters = buildTwoLightEmitters(world, pointLight, areaLight, host, areaSphere);
+  auto const emitters = buildTwoLightEmitters(world, pointLight, areaLight, host, areaSphere);
   check(emitters.size() == 2, "lightChoiceProbability: the hand-built world enumerates exactly two emitters");
 
   std::size_t deltaIndex = 0;
@@ -135,8 +135,8 @@ void testLightChoiceProbabilityTwoLights() {
   findDeltaAndAreaIndex(emitters, deltaIndex, areaIndex);
 
   std::vector<RtFloat> lightWeight(emitters.size());
-  RtFloat const areaProbability = gman::lightChoiceProbability(emitters, p, host, areaIndex, lightWeight);
-  RtFloat const deltaProbability = gman::lightChoiceProbability(emitters, p, host, deltaIndex, lightWeight);
+  auto const areaProbability = gman::lightChoiceProbability(emitters, p, host, areaIndex, lightWeight);
+  auto const deltaProbability = gman::lightChoiceProbability(emitters, p, host, deltaIndex, lightWeight);
   std::printf("lightChoiceProbability: area %.10f, delta %.10f\n", (double)areaProbability, (double)deltaProbability);
   check(std::fabs(areaProbability - 0.3889845296) <= 1e-6f,
         "lightChoiceProbability: the area emitter's own probability matches the hand computation within 1e-6");
@@ -148,7 +148,7 @@ void testLightChoiceProbabilityTwoLights() {
   // Calling it again for the area emitter, once as if from next-event
   // estimation's own draw and once as if from an emitter-hit's arrival,
   // returns the identical value: one function, one probability.
-  RtFloat const areaProbabilityAgain = gman::lightChoiceProbability(emitters, p, host, areaIndex, lightWeight);
+  auto const areaProbabilityAgain = gman::lightChoiceProbability(emitters, p, host, areaIndex, lightWeight);
   check(areaProbability == areaProbabilityAgain,
         "lightChoiceProbability: calling it twice for the area emitter at the same p returns the identical value");
 }
@@ -163,7 +163,7 @@ void testSelfExclusionZeroesOwnSurface() {
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(2.0f, 2.0f, 2.0f), GMANPoint(), GMANVector());
   GMANRaySphere* host = nullptr;
   GMANRaySphere* areaSphere = nullptr;
-  std::vector<gman::Emitter> const emitters = buildTwoLightEmitters(world, pointLight, areaLight, host, areaSphere);
+  auto const emitters = buildTwoLightEmitters(world, pointLight, areaLight, host, areaSphere);
 
   std::size_t deltaIndex = 0;
   std::size_t areaIndex = 0;
@@ -174,10 +174,10 @@ void testSelfExclusionZeroesOwnSurface() {
   // The area sphere is centred at (0, 0, -pi), radius 1; its pole nearest
   // the origin sits at (0, 0, -pi + 1).
   GMANPoint const pSelf(0.0f, 0.0f, -std::numbers::pi_v<RtFloat> + 1.0f);
-  RtFloat const selfProbability = gman::lightChoiceProbability(emitters, pSelf, areaSphere, areaIndex, lightWeight);
+  auto const selfProbability = gman::lightChoiceProbability(emitters, pSelf, areaSphere, areaIndex, lightWeight);
   check(selfProbability == 0.0f,
         "lightChoiceProbability: a point on the area emitter's own surface gives it probability exactly 0");
-  RtFloat const otherProbability = gman::lightChoiceProbability(emitters, pSelf, areaSphere, deltaIndex, lightWeight);
+  auto const otherProbability = gman::lightChoiceProbability(emitters, pSelf, areaSphere, deltaIndex, lightWeight);
   check(std::fabs(otherProbability - 1.0f) <= 1e-6f,
         "lightChoiceProbability: excluding the area emitter renormalizes the rest to sum to 1");
 }
@@ -196,7 +196,7 @@ bool eligibilityIsWeighted(gman::EmitterHitEligibility e) { return e == gman::Em
 void testEmitterHitChainRule() {
   using gman::EmitterHitEligibility;
 
-  EmitterHitEligibility state = gman::nextEmitterHitEligibility(EmitterHitEligibility::weighted, true, true);
+  auto state = gman::nextEmitterHitEligibility(EmitterHitEligibility::weighted, true, true);
   check(!eligibilityCounts(state), "chain rule: T alone -- the hit adds nothing");
 
   state = gman::nextEmitterHitEligibility(EmitterHitEligibility::weighted, true, false);
@@ -210,7 +210,7 @@ void testEmitterHitChainRule() {
   state = gman::nextEmitterHitEligibility(state, true, true);
   check(eligibilityCounts(state) && !eligibilityIsWeighted(state), "chain rule: R, T -- the hit counts, fixed at 1");
 
-  bool weightedFromEveryState = true;
+  auto weightedFromEveryState = true;
   for (EmitterHitEligibility start :
        {EmitterHitEligibility::eligible, EmitterHitEligibility::weighted, EmitterHitEligibility::suppressed}) {
     state = gman::nextEmitterHitEligibility(start, false, false);
@@ -230,11 +230,10 @@ void testEmitterHitChainRule() {
 // weight at 1 and the emitter-hit's weighted branch at 0, adding nothing
 // at all for a non-delta departure.
 void testOffSwitch() {
-  RtFloat const nextEvent = gman::nextEventWeight(/*lightIsDelta=*/false, /*misEnabled=*/false, 3.0f, 2.0f);
+  auto const nextEvent = gman::nextEventWeight(/*lightIsDelta=*/false, /*misEnabled=*/false, 3.0f, 2.0f);
   check(nextEvent == 1.0f, "nextEventWeight: MIS off fixes an area light's weight at 1 regardless of pLight/pBsdf");
 
-  RtFloat const emitterHit =
-      gman::emitterHitWeight(/*rayEligibleForEmitterHit=*/false, /*misEnabled=*/false, 2.0f, 3.0f);
+  auto const emitterHit = gman::emitterHitWeight(/*rayEligibleForEmitterHit=*/false, /*misEnabled=*/false, 2.0f, 3.0f);
   check(emitterHit == 0.0f,
         "emitterHitWeight: MIS off adds nothing for a non-delta departure -- not weight 1, not the power-heuristic "
         "value");

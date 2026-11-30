@@ -315,7 +315,7 @@ RtVoid GMANGraphicState::enterMotion(RtInt n, RtFloat* s) {
 }
 
 RtVoid GMANGraphicState::leaveMode(CurrentState mode) {
-  CurrentState i = nest.top();
+  auto i = nest.top();
   switch (mode) {
   case B: // the outermost block has no enter or leave request
     break;
@@ -406,7 +406,7 @@ bool GMANGraphicState::allowed(CommandIdentity& cid) {
   const auto inAllowedBlock = (block & cid.allowedBlocks) != 0;
   const auto inWorld = world != 0;
   if (!inAllowedBlock || (cid.isPrimitive && !inWorld)) {
-    GMANError r(RIE_ILLSTATE, RIE_WARNING, "Invalid mode for procedure; the request is ignored.");
+    auto r = GMANError(RIE_ILLSTATE, RIE_WARNING, "Invalid mode for procedure; the request is ignored.");
     GMANHandleError(r);
     return false;
   }
@@ -424,7 +424,7 @@ bool GMANGraphicState::allowed(CommandIdentity& cid) {
       currentMC = &cid;
     } else if (&cid != currentMC) {
       motionError = true;
-      GMANError error(RIE_BADMOTION, RIE_WARNING, "Commands must be the same in a Motion Block");
+      auto error = GMANError(RIE_BADMOTION, RIE_WARNING, "Commands must be the same in a Motion Block");
       throw error;
     }
   }
@@ -432,7 +432,7 @@ bool GMANGraphicState::allowed(CommandIdentity& cid) {
 }
 RtVoid GMANGraphicState::allowed(RtInt mode) {
   if ((block & mode) == 0) {
-    GMANError r(RIE_ILLSTATE, RIE_WARNING, "Invalid mode for procedure");
+    auto r = GMANError(RIE_ILLSTATE, RIE_WARNING, "Invalid mode for procedure");
     throw r;
   }
 }
@@ -452,7 +452,7 @@ RtVoid GMANGraphicState::overlap(CurrentState mode, CurrentState current) {
   }
 }
 RtVoid GMANGraphicState::error(const char* message) {
-  GMANError error(RIE_NESTING, RIE_SEVERE, message);
+  auto error = GMANError(RIE_NESTING, RIE_SEVERE, message);
   throw error;
 }
 
@@ -465,10 +465,10 @@ const GMANTransform& GMANGraphicState::getTransform() const { return transformSt
 RtVoid GMANGraphicState::setTransform(GMANMatrix4& m) {
   if (motion == 1) { // in motion
     if (motionIndex == 0) {
-      GMANMovingMatrix mm2(samples);
+      auto mm2 = GMANMovingMatrix(samples);
       mm = mm2;
     } else if (motionIndex == nbSamples) {
-      GMANError error(RIE_BADMOTION, RIE_WARNING, "Too many Transforms in Motion Block");
+      auto error = GMANError(RIE_BADMOTION, RIE_WARNING, "Too many Transforms in Motion Block");
       throw error;
     }
     mm.get(motionIndex) = m;
@@ -476,12 +476,12 @@ RtVoid GMANGraphicState::setTransform(GMANMatrix4& m) {
     if (motionIndex == nbSamples) {
       if (motionError == true)
         return;
-      GMANTransform a(mm);
+      auto a = GMANTransform(mm);
       transformStack.top() = a;
     }
   } else { // not in motion
-    GMANOneMatrix a(m);
-    GMANTransform b(a);
+    auto a = GMANOneMatrix(m);
+    auto b = GMANTransform(a);
     transformStack.top() = b;
   }
 }
@@ -503,10 +503,10 @@ void foldLocalAhead(GMANTransform& local, GMANGraphicState::TransformStack& tran
 RtVoid GMANGraphicState::buildTransform(GMANMatrix4 const& m) {
   if (motion == 1) { // in motion
     if (motionIndex == 0) {
-      GMANMovingMatrix mm2(samples);
+      auto mm2 = GMANMovingMatrix(samples);
       mm = mm2;
     } else if (motionIndex == nbSamples) {
-      GMANError error(RIE_BADMOTION, RIE_WARNING, "Too many Transforms in Motion Block");
+      auto error = GMANError(RIE_BADMOTION, RIE_WARNING, "Too many Transforms in Motion Block");
       throw error;
     }
     mm.get(motionIndex) = m;
@@ -514,12 +514,12 @@ RtVoid GMANGraphicState::buildTransform(GMANMatrix4 const& m) {
     if (motionIndex == nbSamples) {
       if (motionError == true)
         return;
-      GMANTransform a(mm);
+      auto a = GMANTransform(mm);
       foldLocalAhead(a, transformStack);
     }
   } else { // not in motion
-    GMANOneMatrix a(m);
-    GMANTransform b(a);
+    auto a = GMANOneMatrix(m);
+    auto b = GMANTransform(a);
     foldLocalAhead(b, transformStack);
   }
 }

@@ -64,14 +64,14 @@ void testTranslate() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
   matrix = matrix * gman::trans<RtFloat>(3.0, 0.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
   check(sphere != nullptr, "translate: getRSSphere returns a GMANRaySphere");
   if (sphere == nullptr)
     return;
 
-  GMANRay hitRay(GMANPoint(3.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto hitRay = GMANRay(GMANPoint(3.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
   bool const hitFound = sphere->intersect(hitRay, hit);
   check(hitFound && near(hit.t, 4.0), "translate: a ray aimed at the translated sphere hits at t == 4");
@@ -80,7 +80,7 @@ void testTranslate() {
   check(near(hit.normal.getX(), 0.0) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), -1.0),
         "translate: normal == (0, 0, -1)");
 
-  GMANRay missRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto missRay = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit missHit;
   check(!sphere->intersect(missRay, missHit), "translate: a ray aimed at the origin misses the translated sphere");
 }
@@ -90,15 +90,15 @@ void testNonUniformScaleNormal() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(2.0, 1.0, 1.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
   check(sphere != nullptr, "non-uniform scale: getRSSphere returns a GMANRaySphere");
   if (sphere == nullptr)
     return;
 
-  RtFloat const sqrt5 = (RtFloat)std::sqrt(5.0);
-  GMANRay ray(GMANPoint(std::numbers::sqrt2_v<RtFloat>, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto const sqrt5 = (RtFloat)std::sqrt(5.0);
+  auto ray = GMANRay(GMANPoint(std::numbers::sqrt2_v<RtFloat>, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
   bool const hitFound = sphere->intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - std::numbers::sqrt2_v<RtFloat> / 2.0), "non-uniform scale: t == 5 - sqrt(2)/2");
@@ -115,7 +115,7 @@ void testNonUniformScaleDistance() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(2.0, 1.0, 1.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
   check(sphere != nullptr, "non-uniform scale distance: getRSSphere returns a GMANRaySphere");
@@ -125,7 +125,7 @@ void testNonUniformScaleDistance() {
   GMANPoint const origin(-5.0, 0.0, 0.0);
   GMANVector const direction(1.0, 0.0, 0.0);
 
-  GMANRay ray(origin, direction);
+  auto ray = GMANRay(origin, direction);
   GMANHit hit;
   bool const hitFound = sphere->intersect(ray, hit);
   check(hitFound && near(hit.t, 3.0), "non-uniform scale distance: t == 3 in camera space, not the object-space 1.5");
@@ -134,7 +134,7 @@ void testNonUniformScaleDistance() {
   check(near(hit.normal.getX(), -1.0) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), 0.0),
         "non-uniform scale distance: normal == (-1, 0, 0)");
 
-  GMANRay shortRay(origin, direction, RI_EPSILON, 2.5);
+  auto shortRay = GMANRay(origin, direction, RI_EPSILON, 2.5);
   GMANHit shortHit;
   check(!sphere->intersect(shortRay, shortHit),
         "non-uniform scale distance: tmax == 2.5 misses; an unscaled interval would let it hit");
@@ -144,12 +144,12 @@ void testNonUniformScaleDistance() {
 void testParametersSurvive() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 identity;
-  GMANTransform transform = makeTransform(identity);
+  auto transform = makeTransform(identity);
 
   auto clippedSphere = buildSphere(manager, 1.0, -1.0, 0.0, 360.0, transform);
   check(clippedSphere != nullptr, "parameters survive: zmax == 0 sphere builds");
   if (clippedSphere != nullptr) {
-    GMANRay clipRay(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, -1.0));
+    auto clipRay = GMANRay(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, -1.0));
     GMANHit clipHit;
     bool const clipHitFound = clippedSphere->intersect(clipRay, clipHit);
     check(clipHitFound && near(clipHit.t, 6.0),
@@ -159,7 +159,7 @@ void testParametersSurvive() {
   auto wedgeSphere = buildSphere(manager, 1.0, -1.0, 1.0, 90.0, transform);
   check(wedgeSphere != nullptr, "parameters survive: thetamax == 90 sphere builds");
   if (wedgeSphere != nullptr) {
-    GMANRay wedgeRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+    auto wedgeRay = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
     GMANHit wedgeHit;
     bool const wedgeHitFound = wedgeSphere->intersect(wedgeRay, wedgeHit);
     check(wedgeHitFound && near(wedgeHit.t, 6.0),
@@ -172,10 +172,10 @@ void testSingularTransform() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(1.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   gman::Owned<GMANRaySphere> sphere;
-  bool threw = false;
+  auto threw = false;
   try {
     sphere = buildSphere(manager, 1.0, -1.0, 1.0, 360.0, transform);
   } catch (...) {
@@ -186,7 +186,7 @@ void testSingularTransform() {
   if (sphere == nullptr)
     return;
 
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
   check(!sphere->intersect(ray, hit), "singular transform: a sphere with no invertible object space misses");
 }
@@ -199,15 +199,15 @@ void testRotation() {
   GMANRayPrimitiveFactory manager;
   GMANMatrix4 matrix;
   matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 0.0, 1.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   auto sphere = buildSphere(manager, 1.0, -1.0, 1.0, 90.0, transform);
   check(sphere != nullptr, "rotation: getRSSphere returns a GMANRaySphere");
   if (sphere == nullptr)
     return;
 
-  RtFloat const sqrt075 = (RtFloat)std::sqrt(0.75);
-  GMANRay ray(GMANPoint(-5.0, 0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto const sqrt075 = (RtFloat)std::sqrt(0.75);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
   bool const hitFound = sphere->intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - sqrt075), "rotation: t == 5 - sqrt(0.75)");

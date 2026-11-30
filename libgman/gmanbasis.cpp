@@ -70,49 +70,49 @@ GMANBasis::~GMANBasis() {
  */
 GMANPoint GMANBasis::bicubic(RtFloat u, RtFloat v, RtFloat const* pts) const {
   GMANVector4 q[4];
-  GMANVector4 pa(u * u * u, u * u, u, 1.0);
-  GMANVector4 pb(v * v * v, v * v, v, 1.0);
+  auto pa = GMANVector4(u * u * u, u * u, u, 1.0);
+  auto pb = GMANVector4(v * v * v, v * v, v, 1.0);
   pa *= uBasis;
   pb *= vBasis;
 
-  for (RtInt i = 0; i < 4; i++) {
+  for (auto i = 0; i < 4; i++) {
     GMANVector4 p1(&pts[0 + i * 12]), p2(&pts[3 + i * 12]), p3(&pts[6 + i * 12]), p4(&pts[9 + i * 12]);
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
-  GMANVector4 res(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
+  auto res = GMANVector4(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
   return (GMANVector)res;
 }
 
 GMANPoint GMANBasis::bicubicZ(RtFloat u, RtFloat v, RtFloat const* pts) const {
   GMANVector4 q[4];
-  GMANVector4 pa(u * u * u, u * u, u, 1.0);
-  GMANVector4 pb(v * v * v, v * v, v, 1.0);
+  auto pa = GMANVector4(u * u * u, u * u, u, 1.0);
+  auto pb = GMANVector4(v * v * v, v * v, v, 1.0);
   pa *= uBasis;
   pb *= vBasis;
 
-  for (RtInt i = 0; i < 4; i++) {
-    GMANVector p1(0.000, (1.0 / 3) * i, pts[0 + i * 4]);
-    GMANVector p2(1.0 / 3, (1.0 / 3) * i, pts[1 + i * 4]);
-    GMANVector p3(2.0 / 3, (1.0 / 3) * i, pts[2 + i * 4]);
-    GMANVector p4(1.000, (1.0 / 3) * i, pts[3 + i * 4]);
+  for (auto i = 0; i < 4; i++) {
+    auto p1 = GMANVector(0.000, (1.0 / 3) * i, pts[0 + i * 4]);
+    auto p2 = GMANVector(1.0 / 3, (1.0 / 3) * i, pts[1 + i * 4]);
+    auto p3 = GMANVector(2.0 / 3, (1.0 / 3) * i, pts[2 + i * 4]);
+    auto p4 = GMANVector(1.000, (1.0 / 3) * i, pts[3 + i * 4]);
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
-  GMANVector4 res(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
+  auto res = GMANVector4(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
   return res;
 }
 
 GMANPoint GMANBasis::bicubicW(RtFloat u, RtFloat v, RtFloat const* pts) const {
   GMANVector4 q[4];
-  GMANVector4 pa(u * u * u, u * u, u, 1.0);
-  GMANVector4 pb(v * v * v, v * v, v, 1.0);
+  auto pa = GMANVector4(u * u * u, u * u, u, 1.0);
+  auto pb = GMANVector4(v * v * v, v * v, v, 1.0);
   pa *= uBasis;
   pb *= vBasis;
 
-  for (RtInt i = 0; i < 4; i++) {
+  for (auto i = 0; i < 4; i++) {
     GMANVector4 p1(&pts[0 + i * 16]), p2(&pts[4 + i * 16]), p3(&pts[8 + i * 16]), p4(&pts[12 + i * 16]);
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
-  GMANVector res(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
+  auto res = GMANVector(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
   return res;
 }
 
@@ -161,67 +161,67 @@ GMANPoint GMANBasis::bicubicMesh(RtFloat u, RtFloat v, RtInt nu, bool uwrap, RtI
   // sub-patch rather than the leading edge of one that does not exist,
   // and on a periodic axis it lands exactly on the sub-patch offset()
   // wraps back onto index 0, closing the loop onto u==0.0.
-  RtInt patchUStart = (RtInt)floor(u * nbupatch);
+  auto patchUStart = (RtInt)floor(u * nbupatch);
   if (patchUStart < 0) {
     patchUStart = 0;
   } else if (patchUStart >= nbupatch) {
     patchUStart = nbupatch - 1;
   }
-  RtInt patchVStart = (RtInt)floor(v * nbvpatch);
+  auto patchVStart = (RtInt)floor(v * nbvpatch);
   if (patchVStart < 0) {
     patchVStart = 0;
   } else if (patchVStart >= nbvpatch) {
     patchVStart = nbvpatch - 1;
   }
-  RtFloat newU = u * nbupatch - patchUStart;
-  RtFloat newV = v * nbvpatch - patchVStart;
+  auto newU = u * nbupatch - patchUStart;
+  auto newV = v * nbvpatch - patchVStart;
   patchUStart *= uStep;
   patchVStart *= vStep;
 
   // Calculate Point coords at u,v
   GMANVector q[4];
-  GMANVector4 pa(newU * newU * newU, newU * newU, newU, 1.0);
-  GMANVector4 pb(newV * newV * newV, newV * newV, newV, 1.0);
+  auto pa = GMANVector4(newU * newU * newU, newU * newU, newU, 1.0);
+  auto pb = GMANVector4(newV * newV * newV, newV * newV, newV, 1.0);
   pa *= uBasis;
   pb *= vBasis;
 
   RtInt ofst;
-  for (RtInt i = 0; i < 4; i++) {
+  for (auto i = 0; i < 4; i++) {
     ofst = offset(patchUStart, patchVStart, 0, i, nu, nv, 3);
-    GMANVector p1(&pts[ofst]);
+    auto p1 = GMANVector(&pts[ofst]);
 
     ofst = offset(patchUStart, patchVStart, 1, i, nu, nv, 3);
-    GMANVector p2(&pts[ofst]);
+    auto p2 = GMANVector(&pts[ofst]);
 
     ofst = offset(patchUStart, patchVStart, 2, i, nu, nv, 3);
-    GMANVector p3(&pts[ofst]);
+    auto p3 = GMANVector(&pts[ofst]);
 
     ofst = offset(patchUStart, patchVStart, 3, i, nu, nv, 3);
-    GMANVector p4(&pts[ofst]);
+    auto p4 = GMANVector(&pts[ofst]);
 
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
-  GMANVector res(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
+  auto res = GMANVector(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
   return res;
 }
 
 GMANPoint GMANBasis::bicubicMeshZ(RtFloat u, RtFloat v, RtInt nu, RtInt nv, RtFloat const* pts) const {
   // number of patchs in u and v direction
-  RtInt nbupatch = 1 + (nu - 4) / uStep;
-  RtInt nbvpatch = 1 + (nv - 4) / vStep;
+  auto nbupatch = 1 + (nu - 4) / uStep;
+  auto nbvpatch = 1 + (nv - 4) / vStep;
 
   // find which patch to draw
-  RtInt scustart = (RtInt)floor(u * nbupatch);
-  RtInt scvstart = (RtInt)floor(v * nbvpatch);
-  RtFloat newU = u * nbupatch - scustart;
-  RtFloat newV = v * nbvpatch - scvstart;
-  RtInt patchUStart = scustart * uStep;
-  RtInt patchVStart = scvstart * vStep;
+  auto scustart = (RtInt)floor(u * nbupatch);
+  auto scvstart = (RtInt)floor(v * nbvpatch);
+  auto newU = u * nbupatch - scustart;
+  auto newV = v * nbvpatch - scvstart;
+  auto patchUStart = scustart * uStep;
+  auto patchVStart = scvstart * vStep;
 
   // Calculate Point coords at u,v
   GMANVector q[4];
-  GMANVector4 pa(newU * newU * newU, newU * newU, newU, 1.0);
-  GMANVector4 pb(newV * newV * newV, newV * newV, newV, 1.0);
+  auto pa = GMANVector4(newU * newU * newU, newU * newU, newU, 1.0);
+  auto pb = GMANVector4(newV * newV * newV, newV * newV, newV, 1.0);
   pa *= uBasis;
   pb *= vBasis;
 
@@ -229,22 +229,22 @@ GMANPoint GMANBasis::bicubicMeshZ(RtFloat u, RtFloat v, RtInt nu, RtInt nv, RtFl
   RtFloat scv = 1.0 / (nv - 1);
 
   RtInt ofst;
-  for (RtInt i = 0; i < 4; i++) {
+  for (auto i = 0; i < 4; i++) {
     ofst = patchUStart + 0 + (patchVStart + i) * nu;
-    GMANVector p1(scustart * scu, (scvstart + i) * scv, pts[ofst]);
+    auto p1 = GMANVector(scustart * scu, (scvstart + i) * scv, pts[ofst]);
 
     ofst = patchUStart + 1 + (patchVStart + i) * nu;
-    GMANVector p2((scustart + 1) * scu, (scvstart + i) * scv, pts[ofst]);
+    auto p2 = GMANVector((scustart + 1) * scu, (scvstart + i) * scv, pts[ofst]);
 
     ofst = patchUStart + 2 + (patchVStart + i) * nu;
-    GMANVector p3((scustart + 2) * scu, (scvstart + i) * scv, pts[ofst]);
+    auto p3 = GMANVector((scustart + 2) * scu, (scvstart + i) * scv, pts[ofst]);
 
     ofst = patchUStart + 3 + (patchVStart + i) * nu;
-    GMANVector p4((scustart + 3) * scu, (scvstart + i) * scv, pts[ofst]);
+    auto p4 = GMANVector((scustart + 3) * scu, (scvstart + i) * scv, pts[ofst]);
 
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
-  GMANVector res(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
+  auto res = GMANVector(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
   return res;
 }
 
@@ -264,36 +264,36 @@ GMANPoint GMANBasis::bicubicMeshW(RtFloat u, RtFloat v, RtInt nu, bool uwrap, Rt
   }
 
   // find which patch to draw
-  RtInt patchUStart = (RtInt)floor(u * nbupatch);
-  RtInt patchVStart = (RtInt)floor(v * nbvpatch);
-  RtFloat newU = u * nbupatch - patchUStart;
-  RtFloat newV = v * nbvpatch - patchVStart;
+  auto patchUStart = (RtInt)floor(u * nbupatch);
+  auto patchVStart = (RtInt)floor(v * nbvpatch);
+  auto newU = u * nbupatch - patchUStart;
+  auto newV = v * nbvpatch - patchVStart;
   patchUStart *= uStep;
   patchVStart *= vStep;
 
   // Calculate Point coords at u,v
   GMANVector4 q[4];
-  GMANVector4 pa(newU * newU * newU, newU * newU, newU, 1.0);
-  GMANVector4 pb(newV * newV * newV, newV * newV, newV, 1.0);
+  auto pa = GMANVector4(newU * newU * newU, newU * newU, newU, 1.0);
+  auto pb = GMANVector4(newV * newV * newV, newV * newV, newV, 1.0);
   pa *= uBasis;
   pb *= vBasis;
 
   RtInt ofst;
-  for (RtInt i = 0; i < 4; i++) {
+  for (auto i = 0; i < 4; i++) {
     ofst = offset(patchUStart, patchVStart, 0, i, nu, nv, 4);
-    GMANVector4 p1(&pts[ofst]);
+    auto p1 = GMANVector4(&pts[ofst]);
 
     ofst = offset(patchUStart, patchVStart, 1, i, nu, nv, 4);
-    GMANVector4 p2(&pts[ofst]);
+    auto p2 = GMANVector4(&pts[ofst]);
 
     ofst = offset(patchUStart, patchVStart, 2, i, nu, nv, 4);
-    GMANVector4 p3(&pts[ofst]);
+    auto p3 = GMANVector4(&pts[ofst]);
 
     ofst = offset(patchUStart, patchVStart, 3, i, nu, nv, 4);
-    GMANVector4 p4(&pts[ofst]);
+    auto p4 = GMANVector4(&pts[ofst]);
 
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
-  GMANVector res(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
+  auto res = GMANVector(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
   return res;
 }

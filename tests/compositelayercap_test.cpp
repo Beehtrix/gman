@@ -104,7 +104,7 @@ StackRender renderStack(int layerCount) {
   options.setPixelFilter(RiBoxFilter, 1.0, 1.0);
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kRes, kRes, squareScreenWindow(), identity, 90.0, 0.5, 50.0);
+  auto viewingSys = gman::VSPerspective(kRes, kRes, squareScreenWindow(), identity, 90.0, 0.5, 50.0);
 
   GMANRaytraceRenderer renderer;
   GMANWorld world;
@@ -112,17 +112,17 @@ StackRender renderStack(int layerCount) {
   RtColor opacity = {kLayerOpacity, kLayerOpacity, kLayerOpacity};
   attr.setOpacity(opacity);
 
-  for (int layer = 0; layer < layerCount; ++layer) {
-    RtFloat const z = kFirstLayerZ + (RtFloat)layer * kLayerSpacing;
+  for (auto layer = 0; layer < layerCount; ++layer) {
+    auto const z = kFirstLayerZ + (RtFloat)layer * kLayerSpacing;
     GMANMatrix4 place;
     place = place * gman::trans<RtFloat>(0.0, 0.0, z);
-    GMANTransform transform = makeTransform(place);
+    auto transform = makeTransform(place);
     world.add(renderer.getPrimitiveFactory()->getRSDisk(0.0, kDiskRadius, 360.0, GMANParameterList(), options, attr,
                                                         transform));
   }
 
   GMANColor const background(1.0f, 1.0f, 1.0f);
-  GMANFrameBuffer frameBuffer(kRes, kRes, background);
+  auto frameBuffer = GMANFrameBuffer(kRes, kRes, background);
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   StackRender result;
   result.colour = frameBuffer.getPixel(kRes / 2, kRes / 2);

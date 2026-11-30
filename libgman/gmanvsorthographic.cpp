@@ -43,8 +43,8 @@ GMANPoint VSOrthographic::project(GMANPoint const& p) {
   clip.projTransform(p, mtrx.get());
   GMANPoint a;
   clip.perspective(a); // w==1 under ortho; a no-op divide
-  RtFloat x = a.getX();
-  RtFloat y = a.getY();
+  auto x = a.getX();
+  auto y = a.getY();
   screenToRaster(x, y);
   a.setX(x);
   a.setY(y);

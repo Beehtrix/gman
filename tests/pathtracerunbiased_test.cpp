@@ -137,15 +137,15 @@ struct HairlineScene {
     options.setPixelVariance(variance);
     options.setNamedOption("pathtracer", "minsamples", std::vector<RtInt>{minsamples});
 
-    GMANFrameBuffer frameBuffer(kFrameSize, kFrameSize, kBlack);
+    auto frameBuffer = GMANFrameBuffer(kFrameSize, kFrameSize, kBlack);
     GMANAttributes const attributes;
     renderer.render(world, &frameBuffer, &viewingSys, options, attributes);
 
     Frame frame;
     frame.counts = renderer.slotPathCounts();
-    for (RtInt y = 0; y < kFrameSize; ++y) {
-      for (RtInt x = 0; x < kFrameSize; ++x) {
-        GMANColor const& colour = frameBuffer.getPixel(x, y);
+    for (auto y = 0; y < kFrameSize; ++y) {
+      for (auto x = 0; x < kFrameSize; ++x) {
+        auto const& colour = frameBuffer.getPixel(x, y);
         frame.quantities[0].push_back(frameBuffer.getAlpha(x, y).getRed());
         frame.quantities[1].push_back(colour.getRed());
         frame.quantities[2].push_back(colour.getGreen());
@@ -158,25 +158,25 @@ struct HairlineScene {
 };
 
 double meanOf(std::vector<double> const& values) {
-  double sum = 0.0;
-  for (double const value : values) {
+  auto sum = 0.0;
+  for (auto const value : values) {
     sum += value;
   }
   return sum / static_cast<double>(values.size());
 }
 
 double pairedZ(std::vector<double> const& stopped, std::vector<double> const& fixed) {
-  double const count = static_cast<double>(stopped.size());
-  double mean = 0.0;
+  auto const count = static_cast<double>(stopped.size());
+  auto mean = 0.0;
   for (std::size_t i = 0; i < stopped.size(); ++i) {
     mean += (stopped[i] - fixed[i]) / count;
   }
-  double sumSquares = 0.0;
+  auto sumSquares = 0.0;
   for (std::size_t i = 0; i < stopped.size(); ++i) {
-    double const deviation = stopped[i] - fixed[i] - mean;
+    auto const deviation = stopped[i] - fixed[i] - mean;
     sumSquares += deviation * deviation;
   }
-  double const standardDeviation = std::sqrt(sumSquares / (count - 1.0));
+  auto const standardDeviation = std::sqrt(sumSquares / (count - 1.0));
   if (standardDeviation > 0.0) {
     return mean / (standardDeviation / std::sqrt(count));
   }
@@ -185,14 +185,14 @@ double pairedZ(std::vector<double> const& stopped, std::vector<double> const& fi
 
 std::size_t slotsWithCoverage(Frame const& frame) {
   std::size_t covered = 0;
-  for (double const alpha : frame.quantities[0]) {
+  for (auto const alpha : frame.quantities[0]) {
     covered += alpha > 0.0 ? 1 : 0;
   }
   return covered;
 }
 
 bool someSlotStoppedEarly(Frame const& frame) {
-  for (std::uint32_t const count : frame.counts) {
+  for (auto const count : frame.counts) {
     if (count < static_cast<std::uint32_t>(kSamples)) {
       return true;
     }
@@ -202,9 +202,9 @@ bool someSlotStoppedEarly(Frame const& frame) {
 
 void checkUnbiased(Frame const& stopped, Frame const& fixed, RtFloat variance) {
   for (std::size_t q = 0; q < kQuantities; ++q) {
-    double const z = pairedZ(stopped.quantities[q], fixed.quantities[q]);
-    double const stoppedMean = meanOf(stopped.quantities[q]);
-    double const fixedMean = meanOf(fixed.quantities[q]);
+    auto const z = pairedZ(stopped.quantities[q], fixed.quantities[q]);
+    auto const stoppedMean = meanOf(stopped.quantities[q]);
+    auto const fixedMean = meanOf(fixed.quantities[q]);
     std::printf("PixelVariance %g, %s: stopped mean %.6g, fixed mean %.6g, difference %+.6g, z %+.2f\n",
                 static_cast<double>(variance), kQuantityNames[q], stoppedMean, fixedMean, stoppedMean - fixedMean, z);
     check(std::fabs(z) <= kZBound, std::format("a stopped slot's {} matches the fixed-count mean within |z| <= 4 at "
@@ -214,11 +214,11 @@ void checkUnbiased(Frame const& stopped, Frame const& fixed, RtFloat variance) {
 }
 
 void checkDepthFollowsCoverage(HairlineScene& scene) {
-  Frame const sized = scene.render(kModerateVariance, kDepthMinSamples);
-  bool consistent = true;
+  auto const sized = scene.render(kModerateVariance, kDepthMinSamples);
+  auto consistent = true;
   for (std::size_t slot = 0; slot < sized.depths.size(); ++slot) {
-    bool const hasDepth = sized.depths[slot] != RI_INFINITY;
-    bool const hasCoverage = sized.quantities[0][slot] > 0.0;
+    auto const hasDepth = sized.depths[slot] != RI_INFINITY;
+    auto const hasCoverage = sized.quantities[0][slot] > 0.0;
     consistent = consistent && hasDepth == hasCoverage;
   }
   check(consistent, "a slot has a depth exactly where its fresh batch gives it coverage");
@@ -226,14 +226,14 @@ void checkDepthFollowsCoverage(HairlineScene& scene) {
 
 int runChecks() {
   HairlineScene scene;
-  Frame const fixed = scene.render(0.0f);
-  std::size_t const covered = slotsWithCoverage(fixed);
+  auto const fixed = scene.render(0.0f);
+  auto const covered = slotsWithCoverage(fixed);
   check(covered >= kMinimumRingSlots,
         "setup: the fixed-count render has at least 300 slots with coverage (" + std::to_string(covered) + ")");
 
-  Frame const moderate = scene.render(kModerateVariance);
+  auto const moderate = scene.render(kModerateVariance);
   check(someSlotStoppedEarly(moderate), "setup: some slot stops below the maximum at PixelVariance 0.01");
-  Frame const tight = scene.render(kTightVariance);
+  auto const tight = scene.render(kTightVariance);
 
   checkUnbiased(moderate, fixed, kModerateVariance);
   checkUnbiased(tight, fixed, kTightVariance);

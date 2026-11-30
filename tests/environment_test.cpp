@@ -127,14 +127,14 @@ void testMatrixReachesShader() {
       mgr.getRSSphere((RtFloat)1.0, (RtFloat)-1.0, (RtFloat)1.0, (RtFloat)360.0, spherePl, options, attr, transform);
   // The static world keeps prim alive to exit.
   static GMANWorld world;
-  GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
+  auto* object = dynamic_cast<GMANObject*>(prim.get());
   world.add(std::move(prim));
 
   check(object != nullptr, "plumbing: getRSSphere returns an object");
   if (!object) {
     return;
   }
-  GMANVertex* vtx = object->getVert();
+  auto* vtx = object->getVert();
   check(vtx != nullptr, "plumbing: object has a vertex");
   if (!vtx) {
     return;
@@ -172,7 +172,7 @@ GMANColor latLongTexel(int i, int j) {
 // The plain RGB TIFF gman::makeLatLongEnvironment's own "picture" argument
 // reads -- not yet tagged as an environment; the writer adds that.
 bool writeLatLongPicture(std::string const& path) {
-  TIFF* tif = TIFFOpen(path.c_str(), "w");
+  auto* tif = TIFFOpen(path.c_str(), "w");
   if (tif == nullptr) {
     return false;
   }
@@ -185,10 +185,10 @@ bool writeLatLongPicture(std::string const& path) {
   TIFFSetField(tif, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
   TIFFSetField(tif, TIFFTAG_ROWSPERSTRIP, 1);
 
-  bool ok = true;
-  for (int j = 0; j < kLatLongHeight && ok; ++j) {
-    std::vector<unsigned char> row((std::size_t)kLatLongWidth * 3);
-    for (int i = 0; i < kLatLongWidth; ++i) {
+  auto ok = true;
+  for (auto j = 0; j < kLatLongHeight && ok; ++j) {
+    auto row = std::vector<unsigned char>((std::size_t)kLatLongWidth * 3);
+    for (auto i = 0; i < kLatLongWidth; ++i) {
       row[(std::size_t)i * 3 + 0] = latLongByte(0, i, j);
       row[(std::size_t)i * 3 + 1] = latLongByte(1, i, j);
       row[(std::size_t)i * 3 + 2] = latLongByte(2, i, j);
@@ -211,13 +211,13 @@ GMANVector directionAt(RtFloat lon, RtFloat lat) {
 // 0 at the left, 360 at the right; latitude -90 at the bottom, 90 at the
 // top.
 GMANVector texelCentreDirection(int i, int j) {
-  RtFloat lon = (RtFloat)(2.0 * std::numbers::pi * (i + 0.5) / kLatLongWidth);
-  RtFloat lat = (RtFloat)(std::numbers::pi / 2.0 - std::numbers::pi * (j + 0.5) / kLatLongHeight);
+  auto lon = (RtFloat)(2.0 * std::numbers::pi * (i + 0.5) / kLatLongWidth);
+  auto lat = (RtFloat)(std::numbers::pi / 2.0 - std::numbers::pi * (j + 0.5) / kLatLongHeight);
   return directionAt(lon, lat);
 }
 
 std::string readAsciiTag(std::string const& path, ttag_t tag) {
-  TIFF* tif = TIFFOpen(path.c_str(), "r");
+  auto* tif = TIFFOpen(path.c_str(), "r");
   if (tif == nullptr) {
     return std::string();
   }
@@ -237,10 +237,10 @@ bool fileExists(std::string const& path) { return std::filesystem::exists(path);
 // this vector is unimportant").
 void testDirectLookups(std::string const& map) {
   GMANSurfaceEnv env;
-  for (int i = 0; i < kLatLongWidth; ++i) {
-    for (int j = 0; j < kLatLongHeight; ++j) {
-      GMANVector r = texelCentreDirection(i, j);
-      const std::string what = "environment: texel (" + std::to_string(i) + ", " + std::to_string(j) + ")";
+  for (auto i = 0; i < kLatLongWidth; ++i) {
+    for (auto j = 0; j < kLatLongHeight; ++j) {
+      auto r = texelCentreDirection(i, j);
+      const auto what = "environment: texel (" + std::to_string(i) + ", " + std::to_string(j) + ")";
       checkColorNear(env.environment(map, r), latLongTexel(i, j), (RtFloat)1.0e-4, what);
       checkColorNear(env.environment(map, r * (RtFloat)1.0e3), latLongTexel(i, j), (RtFloat)1.0e-4, what + " (*1e3)");
       checkColorNear(env.environment(map, r * (RtFloat)1.0e-3), latLongTexel(i, j), (RtFloat)1.0e-4, what + " (*1e-3)");
@@ -260,16 +260,16 @@ void testDirectLookups(std::string const& map) {
 // 0.25 on texel 0 (wrapped from column 8).
 void testLongitudeWraps(std::string const& map) {
   GMANSurfaceEnv env;
-  const int j = 1;
-  RtFloat lat = (RtFloat)(std::numbers::pi / 2.0 - std::numbers::pi * (j + 0.5) / kLatLongHeight);
-  RtFloat lon = (RtFloat)(2.0 * std::numbers::pi * (31.0 / 32.0));
-  GMANVector r = directionAt(lon, lat);
+  const auto j = 1;
+  auto lat = (RtFloat)(std::numbers::pi / 2.0 - std::numbers::pi * (j + 0.5) / kLatLongHeight);
+  auto lon = (RtFloat)(2.0 * std::numbers::pi * (31.0 / 32.0));
+  auto r = directionAt(lon, lat);
 
-  GMANColor c7 = latLongTexel(kLatLongWidth - 1, j);
-  GMANColor c0 = latLongTexel(0, j);
-  GMANColor want((RtFloat)0.75 * c7.getRed() + (RtFloat)0.25 * c0.getRed(),
-                 (RtFloat)0.75 * c7.getGreen() + (RtFloat)0.25 * c0.getGreen(),
-                 (RtFloat)0.75 * c7.getBlue() + (RtFloat)0.25 * c0.getBlue());
+  auto c7 = latLongTexel(kLatLongWidth - 1, j);
+  auto c0 = latLongTexel(0, j);
+  auto want = GMANColor((RtFloat)0.75 * c7.getRed() + (RtFloat)0.25 * c0.getRed(),
+                        (RtFloat)0.75 * c7.getGreen() + (RtFloat)0.25 * c0.getGreen(),
+                        (RtFloat)0.75 * c7.getBlue() + (RtFloat)0.25 * c0.getBlue());
   checkColorNear(env.environment(map, r), want, (RtFloat)1.0e-3,
                  "environment: longitude just below 2*pi blends texel "
                  "(7, j) with (0, j)");
@@ -336,9 +336,9 @@ GMANColor regionColor(Region r) {
 // to, so each of the six spans a full hemisphere-quadrant, "well over"
 // the few degrees a patch this small subtends from its own centre.
 Region regionAt(GMANVector const& d) {
-  RtFloat ax = (RtFloat)std::fabs(d.getX());
-  RtFloat ay = (RtFloat)std::fabs(d.getY());
-  RtFloat az = (RtFloat)std::fabs(d.getZ());
+  auto ax = (RtFloat)std::fabs(d.getX());
+  auto ay = (RtFloat)std::fabs(d.getY());
+  auto az = (RtFloat)std::fabs(d.getZ());
   if (ax >= ay && ax >= az) {
     return d.getX() > 0 ? REGION_PLUS_X : REGION_MINUS_X;
   }
@@ -349,7 +349,7 @@ Region regionAt(GMANVector const& d) {
 }
 
 bool writeSixRegionPicture(std::string const& path) {
-  TIFF* tif = TIFFOpen(path.c_str(), "w");
+  auto* tif = TIFFOpen(path.c_str(), "w");
   if (tif == nullptr) {
     return false;
   }
@@ -362,13 +362,13 @@ bool writeSixRegionPicture(std::string const& path) {
   TIFFSetField(tif, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
   TIFFSetField(tif, TIFFTAG_ROWSPERSTRIP, 1);
 
-  bool ok = true;
-  for (int j = 0; j < kSixRegionHeight && ok; ++j) {
-    std::vector<unsigned char> row((std::size_t)kSixRegionWidth * 3);
-    for (int i = 0; i < kSixRegionWidth; ++i) {
-      RtFloat lon = (RtFloat)(2.0 * std::numbers::pi * (i + 0.5) / kSixRegionWidth);
-      RtFloat lat = (RtFloat)(std::numbers::pi / 2.0 - std::numbers::pi * (j + 0.5) / kSixRegionHeight);
-      GMANColor c = regionColor(regionAt(directionAt(lon, lat)));
+  auto ok = true;
+  for (auto j = 0; j < kSixRegionHeight && ok; ++j) {
+    auto row = std::vector<unsigned char>((std::size_t)kSixRegionWidth * 3);
+    for (auto i = 0; i < kSixRegionWidth; ++i) {
+      auto lon = (RtFloat)(2.0 * std::numbers::pi * (i + 0.5) / kSixRegionWidth);
+      auto lat = (RtFloat)(std::numbers::pi / 2.0 - std::numbers::pi * (j + 0.5) / kSixRegionHeight);
+      auto c = regionColor(regionAt(directionAt(lon, lat)));
       row[(std::size_t)i * 3 + 0] = (unsigned char)(c.getRed() * 255.0);
       row[(std::size_t)i * 3 + 1] = (unsigned char)(c.getGreen() * 255.0);
       row[(std::size_t)i * 3 + 2] = (unsigned char)(c.getBlue() * 255.0);
@@ -385,16 +385,16 @@ bool writeSixRegionPicture(std::string const& path) {
 // camera's own axis and the reflection pointing straight back at it.
 void testMirrorView(std::string const& gman, std::string const& ribDir, std::string const& fixture, Region want) {
   check(runGman(gman, ribDir + "/" + fixture) == 0, fixture + " renders");
-  const std::string outputTif = fixture.substr(0, fixture.size() - 4) + ".tif"; // strip ".rib"
-  GmanImage img = readGmanTIFF(outputTif);
+  const auto outputTif = fixture.substr(0, fixture.size() - 4) + ".tif"; // strip ".rib"
+  auto img = readGmanTIFF(outputTif);
   check(img.ok, outputTif + " reads back");
   if (!img.ok) {
     return;
   }
   uint32_t cx = img.width / 2, cy = img.height / 2;
-  uint32_t px = img.at(cx, cy);
-  GMANColor got((RtFloat)TIFFGetR(px) / (RtFloat)255.0, (RtFloat)TIFFGetG(px) / (RtFloat)255.0,
-                (RtFloat)TIFFGetB(px) / (RtFloat)255.0);
+  auto px = img.at(cx, cy);
+  auto got = GMANColor((RtFloat)TIFFGetR(px) / (RtFloat)255.0, (RtFloat)TIFFGetG(px) / (RtFloat)255.0,
+                       (RtFloat)TIFFGetB(px) / (RtFloat)255.0);
   checkColorNear(got, regionColor(want), (RtFloat)0.05, fixture + ": centre pixel shows its derived region");
 }
 

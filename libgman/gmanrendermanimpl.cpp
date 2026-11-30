@@ -97,7 +97,7 @@ constexpr char const* kSamplesToken = "integer samples";
 // false, leaving matched untouched, when the token is absent.
 bool matchOptionToken(GMANDictionary& dictionary, RtInt n, RtToken tokens[], RtPointer parms[], char const* token,
                       GMANParameterList& matched) {
-  for (RtInt i = 0; i < n; ++i) {
+  for (auto i = 0; i < n; ++i) {
     if (std::string(tokens[i]) == token) {
       matched = GMANParameterList(dictionary, 1, &tokens[i], &parms[i]);
       return true;
@@ -114,7 +114,7 @@ void handleRenderOption(GMANDictionary& dictionary, RtInt n, RtToken tokens[], R
   if (!matchOptionToken(dictionary, n, tokens, parms, kIndirectPassToken, p)) {
     return;
   }
-  std::string const* const value = (std::string const*)p.getPointer(dictionary.getTokenId(kIndirectPassToken));
+  auto const* const value = (std::string const*)p.getPointer(dictionary.getTokenId(kIndirectPassToken));
   if (value != nullptr) {
     options.setIndirectPass(value[0]);
   }
@@ -129,7 +129,7 @@ void handleRadiosityOption(GMANDictionary& dictionary, RtInt n, RtToken tokens[]
   if (!matchOptionToken(dictionary, n, tokens, parms, kElementSizeToken, p)) {
     return;
   }
-  RtFloat const* const value = (RtFloat const*)p.getPointer(dictionary.getTokenId(kElementSizeToken));
+  auto const* const value = (RtFloat const*)p.getPointer(dictionary.getTokenId(kElementSizeToken));
   if (value == nullptr) {
     return;
   }
@@ -149,7 +149,7 @@ void handlePathtracerOption(GMANDictionary& dictionary, RtInt n, RtToken tokens[
   if (!matchOptionToken(dictionary, n, tokens, parms, kSamplesToken, p)) {
     return;
   }
-  RtInt const* const value = (RtInt const*)p.getPointer(dictionary.getTokenId(kSamplesToken));
+  auto const* const value = (RtInt const*)p.getPointer(dictionary.getTokenId(kSamplesToken));
   if (value == nullptr) {
     return;
   }
@@ -205,12 +205,12 @@ GMANOptions::NamedOptionValue copyOptionValue(GMANDictionary& dictionary, GMANTo
 // whose value is null, is dropped without a report.
 void storeNamedOptions(GMANDictionary& dictionary, std::string const& option, RtInt n, RtToken tokens[],
                        RtPointer parms[], GMANOptions& options) {
-  for (RtInt i = 0; i < n; ++i) {
+  for (auto i = 0; i < n; ++i) {
     if (parms[i] == nullptr) {
       continue;
     }
     try {
-      std::string const identifier = optionParameterIdentifier(tokens[i]);
+      auto const identifier = optionParameterIdentifier(tokens[i]);
       if (isTypedOption(option, identifier)) {
         continue;
       }
@@ -223,7 +223,7 @@ void storeNamedOptions(GMANDictionary& dictionary, std::string const& option, Rt
 }
 
 void requireRgbColorSamples(GMANOptions const& options, char const* request) {
-  const RtInt samples = options.getColorSamples().getNumber();
+  const auto samples = options.getColorSamples().getNumber();
   if (samples == DefaultColorSamples) {
     return;
   }
@@ -262,8 +262,8 @@ GMANRenderManImpl::~GMANRenderManImpl() {};
 // declare shading language variable
 RtToken GMANRenderManImpl::RiDeclare(const char* name, const char* declaration) {
   gman::InlineParse ip;
-  std::string a(name);
-  std::string b(declaration);
+  auto a = std::string(name);
+  auto b = std::string(declaration);
 
   b += " ";
   b += a;
@@ -330,11 +330,11 @@ RtVoid GMANRenderManImpl::RiWorldBegin(RtVoid) {
   // *is* the world-to-camera transform -- nothing after this point can
   // still be camera setup. RenderMan's camera looks down +z (left-handed);
   // gman::prjPersp relies on that to give w=z its sign.
-  GMANMatrix4 worldToCamera = getTransform().interpolate(0.0);
+  auto worldToCamera = getTransform().interpolate(0.0);
 
   // FIXME FIXME FIXME
   // this order is messed up!!!
-  GMANOptions::RasterInfo ri = getOptions().getRasterInfo();
+  auto ri = getOptions().getRasterInfo();
 
   // Built locally and only handed to the `output` member once every
   // fallible step below (including viewing-system construction, which can
@@ -343,7 +343,7 @@ RtVoid GMANRenderManImpl::RiWorldBegin(RtVoid) {
   std::unique_ptr<GMANOutput> newOutput;
 
   if (getOptions().getDisplay().type == "file") {
-    size_t startExt = getOptions().getDisplay().name.rfind(".");
+    auto startExt = getOptions().getDisplay().name.rfind(".");
     std::string ext;
     if (startExt != std::string::npos) {
       ext = getOptions().getDisplay().name.substr(startExt + 1);
@@ -372,7 +372,7 @@ RtVoid GMANRenderManImpl::RiWorldBegin(RtVoid) {
   // is the same one RiProjectionV resolved the projection's parameter list
   // through, so a redeclared "fov" still resolves here. The warning fires
   // once, before either projection branch, per RiWorldBegin.
-  gman::ViewingSystemInputs const vsi = gman::resolveViewingSystemInputs(getOptions(), dictionary);
+  auto const vsi = gman::resolveViewingSystemInputs(getOptions(), dictionary);
   if (vsi.fovDefaulted) {
     warning("FOV not set, defaulting to 90.0.");
   }
@@ -432,7 +432,7 @@ RtVoid GMANRenderManImpl::RiWorldEnd(RtVoid) {
     throw GMANError(RIE_ILLSTATE, RIE_ERROR, "Invalid token passed for display mode.");
   }
 
-  const GMANOptions::ExposureStruct& exposure = getOptions().getExposure();
+  auto const& exposure = getOptions().getExposure();
   renderer->render(currentWorld, output.get(), viewingSystem.get(), getOptions(), getAttributes());
 
   // renderer must be copied to support depth
@@ -520,7 +520,7 @@ RtVoid GMANRenderManImpl::RiProjectionV(RtToken name, RtInt n, RtToken tokens[],
   if (!allowed(cmdProjection)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getOptions().setProjection(name, p);
 }
 RtVoid GMANRenderManImpl::RiClipping(RtFloat hither, RtFloat yon) {
@@ -620,7 +620,7 @@ RtVoid GMANRenderManImpl::RiImagerV(RtToken name, RtInt n, RtToken tokens[], RtP
   if (!allowed(cmdImager)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getOptions().setImager(name, p);
 }
 RtVoid GMANRenderManImpl::RiQuantize(RtToken type, RtInt one, RtInt min, RtInt max, RtFloat ampl) {
@@ -638,7 +638,7 @@ RtVoid GMANRenderManImpl::RiQuantize(RtToken type, RtInt one, RtInt min, RtInt m
     getOptions().setDepthQuantize(one, min, max, ampl);
     return;
   }
-  GMANError error(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown quantizer type");
+  auto error = GMANError(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown quantizer type");
   throw error;
 }
 RtVoid GMANRenderManImpl::RiDisplayV(char* name, RtToken type, RtToken mode, RtInt n, RtToken tokens[],
@@ -652,21 +652,21 @@ RtVoid GMANRenderManImpl::RiDisplayV(char* name, RtToken type, RtToken mode, RtI
   // display (see AGENTS.md's RIB support table) rather than a real set,
   // so "add" means "keep whichever of the two can actually write
   // output" instead of accumulating displays.
-  std::string nm(name);
-  bool add = !nm.empty() && nm[0] == '+';
+  auto nm = std::string(name);
+  auto add = !nm.empty() && nm[0] == '+';
   if (add) {
     nm.erase(0, 1);
   }
 
-  bool haveDisplay = !getOptions().getDisplay().type.empty();
-  bool replaces = !add || !haveDisplay;
-  bool upgrades = add && haveDisplay && getOptions().getDisplay().type != "file" && std::string(type) == "file";
+  auto haveDisplay = !getOptions().getDisplay().type.empty();
+  auto replaces = !add || !haveDisplay;
+  auto upgrades = add && haveDisplay && getOptions().getDisplay().type != "file" && std::string(type) == "file";
 
   if (!replaces && !upgrades) {
     return; // keep the currently active display
   }
 
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getOptions().setDisplay(nm, type, mode, p);
 }
 
@@ -677,7 +677,7 @@ RtVoid GMANRenderManImpl::RiHiderV(RtToken type, RtInt n, RtToken tokens[], RtPo
   if (!allowed(cmdHider)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getOptions().setHider(type, p);
 }
 RtVoid GMANRenderManImpl::RiColorSamples(RtInt n, RtFloat nRGB[], RtFloat RGBn[]) {
@@ -757,11 +757,11 @@ RtFloat* tryGetPointer(GMANDictionary& dictionary, GMANParameterList& pl, RtToke
 // "intensity" (RtFloat) and "lightcolor" (RtColor), the two parameters the
 // three built-in light types share.
 RtVoid readCommonLightParams(GMANDictionary& dictionary, GMANParameterList& pl, RtFloat& intensity, GMANColor& color) {
-  RtFloat* ip = tryGetPointer(dictionary, pl, RI_INTENSITY);
+  auto* ip = tryGetPointer(dictionary, pl, RI_INTENSITY);
   if (ip) {
     intensity = ip[0];
   }
-  RtFloat* cp = tryGetPointer(dictionary, pl, RI_LIGHTCOLOR);
+  auto* cp = tryGetPointer(dictionary, pl, RI_LIGHTCOLOR);
   if (cp) {
     color = GMANColor(cp[0], cp[1], cp[2]);
   }
@@ -771,7 +771,7 @@ RtVoid readCommonLightParams(GMANDictionary& dictionary, GMANParameterList& pl, 
 // intensity, each defaulting to white and 1 where absent.
 GMANColor readLightCl(GMANDictionary& dictionary, GMANParameterList& pl) {
   RtFloat intensity = 1.0;
-  GMANColor color((RtFloat)1.0, (RtFloat)1.0, (RtFloat)1.0);
+  auto color = GMANColor((RtFloat)1.0, (RtFloat)1.0, (RtFloat)1.0);
   readCommonLightParams(dictionary, pl, intensity, color);
   return GMANColor(color.getRed() * intensity, color.getGreen() * intensity, color.getBlue() * intensity);
 }
@@ -780,11 +780,11 @@ GMANColor readLightCl(GMANDictionary& dictionary, GMANParameterList& pl) {
 // (0,0,0), to (0,0,1) -- a distantlight or pointlight with no explicit
 // position or direction still declares something sane.
 RtVoid readFromTo(GMANDictionary& dictionary, GMANParameterList& pl, GMANPoint& from, GMANPoint& to) {
-  RtFloat* fp = tryGetPointer(dictionary, pl, RI_FROM);
+  auto* fp = tryGetPointer(dictionary, pl, RI_FROM);
   if (fp) {
     from = GMANPoint(fp[0], fp[1], fp[2]);
   }
-  RtFloat* tp = tryGetPointer(dictionary, pl, RI_TO);
+  auto* tp = tryGetPointer(dictionary, pl, RI_TO);
   if (tp) {
     to = GMANPoint(tp[0], tp[1], tp[2]);
   }
@@ -794,15 +794,15 @@ RtVoid readFromTo(GMANDictionary& dictionary, GMANParameterList& pl, GMANPoint& 
 // the caller passes in the RISpec defaults to fall back on.
 RtVoid readSpotConeParams(GMANDictionary& dictionary, GMANParameterList& pl, RtFloat& coneAngle,
                           RtFloat& coneDeltaAngle, RtFloat& beamDistribution) {
-  RtFloat* cap = tryGetPointer(dictionary, pl, RI_CONEANGLE);
+  auto* cap = tryGetPointer(dictionary, pl, RI_CONEANGLE);
   if (cap) {
     coneAngle = cap[0];
   }
-  RtFloat* cdap = tryGetPointer(dictionary, pl, RI_CONEDELTAANGLE);
+  auto* cdap = tryGetPointer(dictionary, pl, RI_CONEDELTAANGLE);
   if (cdap) {
     coneDeltaAngle = cdap[0];
   }
-  RtFloat* bdp = tryGetPointer(dictionary, pl, RI_BEAMDISTRIBUTION);
+  auto* bdp = tryGetPointer(dictionary, pl, RI_BEAMDISTRIBUTION);
   if (bdp) {
     beamDistribution = bdp[0];
   }
@@ -814,7 +814,7 @@ RtLightHandle GMANRenderManImpl::RiLightSourceV(RtToken name, RtInt n, RtToken t
   if (!allowed(cmdLightSource)) {
     return (RtLightHandle)0;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms);
 
   // Captured at declaration time, exactly the mechanism every primitive
   // uses (RiSphereV et al, near :803): the light's position/direction
@@ -822,40 +822,40 @@ RtLightHandle GMANRenderManImpl::RiLightSourceV(RtToken name, RtInt n, RtToken t
   // match every other quantity shading math touches. A light is a point
   // or a direction, not a solid, so no inverse transpose is needed here --
   // that correction is for surface normals only.
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
-  std::string lightName(name);
-  GMANColor cl = readLightCl(dictionary, paramList);
+  auto lightName = std::string(name);
+  auto cl = readLightCl(dictionary, paramList);
 
   GMANLightType type;
-  GMANPoint position(0.0, 0.0, 0.0);
-  GMANVector direction(0.0, 0.0, 1.0);
+  auto position = GMANPoint(0.0, 0.0, 0.0);
+  auto direction = GMANVector(0.0, 0.0, 1.0);
   RtFloat coneAngle = 0.0, coneDeltaAngle = 0.0, beamDistribution = 0.0;
 
   if (lightName == "ambientlight") {
     type = GMAN_LIGHT_AMBIENT;
   } else if (lightName == "distantlight") {
     type = GMAN_LIGHT_DISTANT;
-    GMANPoint from(0.0, 0.0, 0.0);
-    GMANPoint to(0.0, 0.0, 1.0);
+    auto from = GMANPoint(0.0, 0.0, 0.0);
+    auto to = GMANPoint(0.0, 0.0, 1.0);
     readFromTo(dictionary, paramList, from, to);
-    GMANPoint camFrom = transform.apply(from);
-    GMANPoint camTo = transform.apply(to);
+    auto camFrom = transform.apply(from);
+    auto camTo = transform.apply(to);
     direction = GMANVector(camFrom, camTo);
     direction.normalize();
   } else if (lightName == "pointlight") {
     type = GMAN_LIGHT_POINT;
-    GMANPoint from(0.0, 0.0, 0.0);
-    GMANPoint to(0.0, 0.0, 1.0);
+    auto from = GMANPoint(0.0, 0.0, 0.0);
+    auto to = GMANPoint(0.0, 0.0, 1.0);
     readFromTo(dictionary, paramList, from, to);
     position = transform.apply(from);
   } else if (lightName == "spotlight") {
     type = GMAN_LIGHT_SPOT;
-    GMANPoint from(0.0, 0.0, 0.0);
-    GMANPoint to(0.0, 0.0, 1.0);
+    auto from = GMANPoint(0.0, 0.0, 0.0);
+    auto to = GMANPoint(0.0, 0.0, 1.0);
     readFromTo(dictionary, paramList, from, to);
     position = transform.apply(from);
-    GMANPoint camTo = transform.apply(to);
+    auto camTo = transform.apply(to);
     direction = GMANVector(position, camTo);
     direction.normalize();
 
@@ -872,7 +872,7 @@ RtLightHandle GMANRenderManImpl::RiLightSourceV(RtToken name, RtInt n, RtToken t
   }
 
   auto light = gman::make<GMANLight>(type, cl, position, direction, coneAngle, coneDeltaAngle, beamDistribution);
-  RtLightHandle handle = gmanLightSourceMgr().add(std::move(light));
+  auto handle = gmanLightSourceMgr().add(std::move(light));
 
   // Per the RISpec: a light is active in the current graphics state the
   // instant it is declared, as if RiIlluminate(handle, RI_TRUE) had just
@@ -889,23 +889,23 @@ RtLightHandle GMANRenderManImpl::RiAreaLightSourceV(RtToken name, RtInt n, RtTok
   if (!allowed(cmdAreaLightSource)) {
     return (RtLightHandle)0;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms);
 
   // Case-sensitive, like RiLightSourceV's four built-in names and unlike
   // the AreaLightSource request keyword itself.
-  std::string lightName(name);
+  auto lightName = std::string(name);
   if (lightName != "arealight") {
     warning("Unknown area light shader '{}'; ignoring RiAreaLightSource.", lightName.c_str());
     return (RtLightHandle)0;
   }
 
-  GMANColor cl = readLightCl(dictionary, paramList);
+  auto cl = readLightCl(dictionary, paramList);
 
   // No position, direction or cone parameters: a sphere or disk emitter's
   // placement comes from its own geometry, so this light's position and
   // direction stay at GMANLight's own defaults, unused.
   auto light = gman::make<GMANLight>(GMAN_LIGHT_AREA, cl, GMANPoint(0.0, 0.0, 0.0), GMANVector(0.0, 0.0, 1.0));
-  RtLightHandle handle = gmanLightSourceMgr().add(std::move(light));
+  auto handle = gmanLightSourceMgr().add(std::move(light));
 
   // Active the instant it is declared, exactly as RiLightSourceV's own
   // handle is: getAttributes().getLightList() already gives RiIlluminate
@@ -925,28 +925,28 @@ RtVoid GMANRenderManImpl::RiSurfaceV(RtToken name, RtInt n, RtToken tokens[], Rt
   if (!allowed(cmdSurface)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getAttributes().setSurface(name, p);
 }
 RtVoid GMANRenderManImpl::RiAtmosphereV(RtToken name, RtInt n, RtToken tokens[], RtPointer parms[]) {
   if (!allowed(cmdAtmosphere)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getAttributes().setAtmosphere(name, p);
 }
 RtVoid GMANRenderManImpl::RiInteriorV(RtToken name, RtInt n, RtToken tokens[], RtPointer parms[]) {
   if (!allowed(cmdInterior)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getAttributes().setInterior(name, p);
 }
 RtVoid GMANRenderManImpl::RiExteriorV(RtToken name, RtInt n, RtToken tokens[], RtPointer parms[]) {
   if (!allowed(cmdExterior)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getAttributes().setExterior(name, p);
 }
 RtVoid GMANRenderManImpl::RiShadingRate(RtFloat size) {
@@ -960,7 +960,7 @@ RtVoid GMANRenderManImpl::RiShadingInterpolation(RtToken type) {
     return;
   }
   if (strcmp(type, RI_CONSTANT) && strcmp(type, RI_SMOOTH)) {
-    GMANError error(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown shading interpolation type");
+    auto error = GMANError(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown shading interpolation type");
     throw error;
   }
   getAttributes().setShadingInterpolation(type);
@@ -1002,7 +1002,7 @@ RtVoid GMANRenderManImpl::RiGeometricApproximation(RtToken type, RtFloat value) 
   // passes. RiShadingInterpolation and RiOrientation compare the same kind
   // of token with strcmp.
   if (strcmp(type, RI_FLATNESS)) {
-    GMANError error(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown geometric approximation type");
+    auto error = GMANError(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown geometric approximation type");
     throw error;
   }
   getAttributes().setGeometricApproximation(type, value);
@@ -1018,7 +1018,7 @@ RtVoid GMANRenderManImpl::RiTrimCurve(RtInt nloops, RtInt ncurves[], RtInt order
   if (!allowed(cmdTrimCurve)) {
     return;
   }
-  GMANTrimCurve tc(nloops, ncurves, order, knot, min, max, n, u, v, w);
+  auto tc = GMANTrimCurve(nloops, ncurves, order, knot, min, max, n, u, v, w);
   getAttributes().setTrimCurves(tc);
 }
 RtVoid GMANRenderManImpl::RiOrientation(RtToken o) {
@@ -1026,7 +1026,7 @@ RtVoid GMANRenderManImpl::RiOrientation(RtToken o) {
     return;
   }
   if (strcmp(o, RI_INSIDE) && strcmp(o, RI_OUTSIDE) && strcmp(o, RI_LH) && strcmp(o, RI_RH)) {
-    GMANError error(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown orientation type");
+    auto error = GMANError(RIE_UNIMPLEMENT, RIE_WARNING, "Unknown orientation type");
     throw error;
   }
   getAttributes().setOrientation(o);
@@ -1049,7 +1049,7 @@ RtVoid GMANRenderManImpl::RiDisplacementV(RtToken name, RtInt n, RtToken tokens[
   if (!allowed(cmdDisplacement)) {
     return;
   }
-  GMANParameterList p(dictionary, n, tokens, parms);
+  auto p = GMANParameterList(dictionary, n, tokens, parms);
   getAttributes().setDisplacement(name, p);
 }
 
@@ -1067,14 +1067,14 @@ RtVoid GMANRenderManImpl::RiTransform(RtMatrix transform) {
   if (!allowed(cmdTransform)) {
     return;
   }
-  GMANMatrix4 m(transform);
+  auto m = GMANMatrix4(transform);
   setTransform(m);
 }
 RtVoid GMANRenderManImpl::RiConcatTransform(RtMatrix transform) {
   if (!allowed(cmdConcatTransform)) {
     return;
   }
-  GMANMatrix4 m(transform);
+  auto m = GMANMatrix4(transform);
   buildTransform(m);
 }
 RtVoid GMANRenderManImpl::RiPerspective(RtFloat fov) {
@@ -1106,8 +1106,8 @@ RtVoid GMANRenderManImpl::RiSkew(RtFloat angle, RtFloat dx1, RtFloat dy1, RtFloa
   if (!allowed(cmdSkew)) {
     return;
   }
-  GMANVector a(dx1, dy1, dz1);
-  GMANVector b(dx2, dy2, dz2);
+  auto a = GMANVector(dx1, dy1, dz1);
+  auto b = GMANVector(dx2, dy2, dz2);
   buildTransform(gman::skew(angle, a, b));
 }
 RtVoid GMANRenderManImpl::RiDeformationV(RtToken /*name*/, RtInt /*n*/, RtToken /*tokens*/[], RtPointer /*parms*/[]) {}
@@ -1148,12 +1148,12 @@ RtVoid GMANRenderManImpl::RiPolygonV(RtInt nverts, RtInt n, RtToken tokens[], Rt
     return;
   }
 
-  std::optional<GMANPolygonMesh> const mesh = gman::polygonMesh(nverts, dictionary, n, tokens, parms, counts);
+  auto const mesh = gman::polygonMesh(nverts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSPolygonMesh(*mesh, getOptions(), getAttributes(), transform));
 }
@@ -1171,13 +1171,12 @@ RtVoid GMANRenderManImpl::RiGeneralPolygonV(RtInt nloops, RtInt nverts[], RtInt 
     return;
   }
 
-  std::optional<GMANPolygonMesh> const mesh =
-      gman::generalPolygonMesh(nloops, nverts, dictionary, n, tokens, parms, counts);
+  auto const mesh = gman::generalPolygonMesh(nloops, nverts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSPolygonMesh(*mesh, getOptions(), getAttributes(), transform));
 }
@@ -1195,13 +1194,12 @@ RtVoid GMANRenderManImpl::RiPointsPolygonsV(RtInt npolys, RtInt nverts[], RtInt 
     return;
   }
 
-  std::optional<GMANPolygonMesh> const mesh =
-      gman::pointsPolygonsMesh(npolys, nverts, verts, dictionary, n, tokens, parms, counts);
+  auto const mesh = gman::pointsPolygonsMesh(npolys, nverts, verts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSPolygonMesh(*mesh, getOptions(), getAttributes(), transform));
 }
@@ -1219,13 +1217,13 @@ RtVoid GMANRenderManImpl::RiPointsGeneralPolygonsV(RtInt npolys, RtInt nloops[],
     return;
   }
 
-  std::optional<GMANPolygonMesh> const mesh =
+  auto const mesh =
       gman::pointsGeneralPolygonsMesh(npolys, nloops, nverts, verts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSPolygonMesh(*mesh, getOptions(), getAttributes(), transform));
 }
@@ -1245,10 +1243,10 @@ RtVoid GMANRenderManImpl::RiPatchV(RtToken type, RtInt n, RtToken tokens[], RtPo
   // sizing this for every type as bilinear's four truncates "P" and reads
   // past it. An unrecognized type gets the conservative floor and is
   // rejected by getRSPatch's own fallback.
-  RtInt vertex = (strcmp(type, RI_BICUBIC) == 0) ? 16 : 4;
-  GMANParameterList paramList(dictionary, n, tokens, parms, vertex, 4, 1, 1, counts);
+  auto vertex = (strcmp(type, RI_BICUBIC) == 0) ? 16 : 4;
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, vertex, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSPatch(type, paramList, getOptions(), getAttributes(), transform));
 }
@@ -1266,9 +1264,9 @@ RtVoid GMANRenderManImpl::RiPatchMeshV(RtToken type, RtInt nu, RtToken uwrap, Rt
     return;
   }
 
-  bool uPeriodic = strcmp(uwrap, RI_PERIODIC) == 0;
-  bool vPeriodic = strcmp(vwrap, RI_PERIODIC) == 0;
-  bool bicubicType = strcmp(type, RI_BICUBIC) == 0;
+  auto uPeriodic = strcmp(uwrap, RI_PERIODIC) == 0;
+  auto vPeriodic = strcmp(vwrap, RI_PERIODIC) == 0;
+  auto bicubicType = strcmp(type, RI_BICUBIC) == 0;
 
   // Bilinear's step is fixed at 1 by the RISpec; bicubic reads its step
   // off the current basis, which RiBasis sets and getRSPatchMesh resolves
@@ -1281,7 +1279,7 @@ RtVoid GMANRenderManImpl::RiPatchMeshV(RtToken type, RtInt nu, RtToken uwrap, Rt
   // zero here only keeps this sizing arithmetic itself from going negative.
   RtInt uStep = 1, vStep = 1;
   if (bicubicType) {
-    GMANBasis basis = getAttributes().getUVBasis();
+    auto basis = getAttributes().getUVBasis();
     uStep = basis.getUStep();
     vStep = basis.getVStep();
     // nupatches/nvpatches divide by uStep/vStep below; neither RiBasis nor
@@ -1316,13 +1314,13 @@ RtVoid GMANRenderManImpl::RiPatchMeshV(RtToken type, RtInt nu, RtToken uwrap, Rt
   const std::int64_t uVarying = uPeriodic ? nupatches : nupatches + 1;
   const std::int64_t vVarying = vPeriodic ? nvpatches : nvpatches + 1;
 
-  const RtInt vertex = saturatedCount(u * v);
-  const RtInt varying = saturatedCount(uVarying * vVarying);
-  const RtInt uniform = saturatedCount(nupatches * nvpatches);
+  const auto vertex = saturatedCount(u * v);
+  const auto varying = saturatedCount(uVarying * vVarying);
+  const auto uniform = saturatedCount(nupatches * nvpatches);
 
-  GMANParameterList paramList(dictionary, n, tokens, parms, vertex, varying, uniform, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, vertex, varying, uniform, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSPatchMesh(type, nu, uwrap, nv, vwrap, paramList, getOptions(),
                                                     getAttributes(), transform));
@@ -1338,7 +1336,7 @@ bool nuPatchOrderValid(RtInt n, RtInt order) { return order >= 1 && n >= order; 
 // Index of the first knot less than its predecessor, or -1 when the
 // length-(n+order) array is non-decreasing throughout.
 RtInt firstDecreasingKnot(RtInt n, RtInt order, RtFloat const* knot) {
-  for (RtInt i = 1; i < n + order; i++) {
+  for (auto i = 1; i < n + order; i++) {
     if (knot[i] < knot[i - 1]) {
       return i;
     }
@@ -1377,14 +1375,14 @@ bool validateNuPatch(RtInt nu, RtInt uorder, RtFloat const* uknot, RtFloat umin,
     warning("NuPatch: nu={} nv={}, times 4 overflows RtInt; ignoring.", nu, nv);
     return false;
   }
-  RtInt uBadKnot = firstDecreasingKnot(nu, uorder, uknot);
+  auto uBadKnot = firstDecreasingKnot(nu, uorder, uknot);
   if (uBadKnot >= 0) {
     warning("NuPatch: uknot[{}]={} is less than uknot[{}]={}, not "
             "non-decreasing; ignoring.",
             uBadKnot, uknot[uBadKnot], uBadKnot - 1, uknot[uBadKnot - 1]);
     return false;
   }
-  RtInt vBadKnot = firstDecreasingKnot(nv, vorder, vknot);
+  auto vBadKnot = firstDecreasingKnot(nv, vorder, vknot);
   if (vBadKnot >= 0) {
     warning("NuPatch: vknot[{}]={} is less than vknot[{}]={}, not "
             "non-decreasing; ignoring.",
@@ -1446,20 +1444,20 @@ RtVoid GMANRenderManImpl::RiNuPatchV(RtInt nu, RtInt uorder, RtFloat uknot[], Rt
   const std::int64_t nusegments = std::int64_t{nu} - uorder + 1;
   const std::int64_t nvsegments = std::int64_t{nv} - vorder + 1;
   const RtInt vertex = saturatedCount(std::int64_t{nu} * nv);
-  const RtInt varying = saturatedCount((nusegments + 1) * (nvsegments + 1));
-  const RtInt uniform = saturatedCount(nusegments * nvsegments);
+  const auto varying = saturatedCount((nusegments + 1) * (nvsegments + 1));
+  const auto uniform = saturatedCount(nusegments * nvsegments);
 
-  GMANParameterList paramList(dictionary, n, tokens, parms, vertex, varying, uniform, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, vertex, varying, uniform, 1, counts);
 
   // A non-positive "Pw" weight is not itself an RISpec rule; it closes the
   // 0/0 a zero weight would otherwise hand the evaluator's rational
   // division. "Pw" exists only when the parameter list accepted its
   // vertex*4 size, a shorter supplied "Pw" having stopped the file, so this
   // loop is memory-safe.
-  RtFloat* pw = (RtFloat*)paramList.getPointer(dictionary.getTokenId(RI_PW));
+  auto* pw = (RtFloat*)paramList.getPointer(dictionary.getTokenId(RI_PW));
   if (pw) {
-    for (RtInt i = 0; i < vertex; i++) {
-      RtFloat w = pw[4 * i + 3];
+    for (auto i = 0; i < vertex; i++) {
+      auto w = pw[4 * i + 3];
       if (w <= 0) {
         warning("NuPatch: control point {} has non-positive \"Pw\" weight "
                 "{}; ignoring.",
@@ -1469,7 +1467,7 @@ RtVoid GMANRenderManImpl::RiNuPatchV(RtInt nu, RtInt uorder, RtFloat uknot[], Rt
     }
   }
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSNuPatch(nu, uorder, uknot, umin, umax, nv, vorder, vknot, vmin, vmax,
                                                   paramList, getOptions(), getAttributes(), transform));
@@ -1488,9 +1486,9 @@ RtVoid GMANRenderManImpl::RiSphereV(RtFloat radius, RtFloat zmin, RtFloat zmax, 
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(
       primitiveFactory->getRSSphere(radius, zmin, zmax, tmax, paramList, getOptions(), getAttributes(), transform));
@@ -1508,9 +1506,9 @@ RtVoid GMANRenderManImpl::RiConeV(RtFloat height, RtFloat radius, RtFloat tmax, 
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(
       primitiveFactory->getRSCone(height, radius, tmax, paramList, getOptions(), getAttributes(), transform));
@@ -1528,9 +1526,9 @@ RtVoid GMANRenderManImpl::RiCylinderV(RtFloat radius, RtFloat zmin, RtFloat zmax
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(
       primitiveFactory->getRSCylinder(radius, zmin, zmax, tmax, paramList, getOptions(), getAttributes(), transform));
@@ -1548,9 +1546,9 @@ RtVoid GMANRenderManImpl::RiHyperboloidV(RtPoint point1, RtPoint point2, RtFloat
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(
       primitiveFactory->getRSHyperboloid(point1, point2, tmax, paramList, getOptions(), getAttributes(), transform));
@@ -1568,9 +1566,9 @@ RtVoid GMANRenderManImpl::RiParaboloidV(RtFloat rmax, RtFloat zmin, RtFloat zmax
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(
       primitiveFactory->getRSParaboloid(rmax, zmin, zmax, tmax, paramList, getOptions(), getAttributes(), transform));
@@ -1588,9 +1586,9 @@ RtVoid GMANRenderManImpl::RiDiskV(RtFloat height, RtFloat radius, RtFloat tmax, 
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(
       primitiveFactory->getRSDisk(height, radius, tmax, paramList, getOptions(), getAttributes(), transform));
@@ -1608,9 +1606,9 @@ RtVoid GMANRenderManImpl::RiTorusV(RtFloat majrad, RtFloat minrad, RtFloat phimi
     reportNoRendererOnce();
     return;
   }
-  GMANParameterList paramList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
+  auto paramList = GMANParameterList(dictionary, n, tokens, parms, 4, 4, 1, 1, counts);
 
-  GMANTransform transform(getTransform());
+  auto transform = GMANTransform(getTransform());
 
   currentWorld.add(primitiveFactory->getRSTorus(majrad, minrad, phimin, phimax, tmax, paramList, getOptions(),
                                                 getAttributes(), transform));

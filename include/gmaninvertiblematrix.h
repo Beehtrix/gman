@@ -100,7 +100,7 @@ inline GMANVector transformDirection(InvertibleMatrix const& m, GMANVector const
 // n by m.forward()'s inverse transpose, which is m.backward()'s transpose.
 // A normal moving the other way passes m.inverse().
 inline GMANVector transformNormal(InvertibleMatrix const& m, GMANVector const& n) {
-  GMANMatrix4 const& b = m.backward();
+  auto const& b = m.backward();
   RtFloat const x = n.getX(), y = n.getY(), z = n.getZ();
   return GMANVector(b[0][0] * x + b[0][1] * y + b[0][2] * z, b[1][0] * x + b[1][1] * y + b[1][2] * z,
                     b[2][0] * x + b[2][1] * y + b[2][2] * z);

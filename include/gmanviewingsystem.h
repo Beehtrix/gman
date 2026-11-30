@@ -50,7 +50,7 @@ protected:
   static GMANMatrix4 inverseOrThrow(GMANMatrix4 const& m) {
     const auto inverse = m.inverted();
     if (!inverse) {
-      GMANError error(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
+      auto error = GMANError(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
       throw error;
     }
     return *inverse;

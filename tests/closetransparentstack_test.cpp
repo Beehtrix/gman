@@ -78,7 +78,7 @@ int main() {
   options.setPixelFilter(RiBoxFilter, 1.0, 1.0);
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kRes, kRes, squareScreenWindow(), identity, 90.0, 0.5, 50.0);
+  auto viewingSys = gman::VSPerspective(kRes, kRes, squareScreenWindow(), identity, 90.0, 0.5, 50.0);
 
   GMANRaytraceRenderer renderer;
   GMANWorld world;
@@ -89,18 +89,18 @@ int main() {
   for (RtFloat z : {kFirstLayerZ, kFirstLayerZ + kGap}) {
     GMANMatrix4 place;
     place = place * gman::trans<RtFloat>(0.0, 0.0, z);
-    GMANTransform transform = makeTransform(place);
+    auto transform = makeTransform(place);
     world.add(renderer.getPrimitiveFactory()->getRSDisk(0.0, kDiskRadius, 360.0, GMANParameterList(), options, attr,
                                                         transform));
   }
 
   GMANColor const background(1.0f, 1.0f, 1.0f);
-  GMANFrameBuffer frameBuffer(kRes, kRes, background);
+  auto frameBuffer = GMANFrameBuffer(kRes, kRes, background);
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
-  GMANColor const centre = frameBuffer.getPixel(kRes / 2, kRes / 2);
+  auto const centre = frameBuffer.getPixel(kRes / 2, kRes / 2);
 
-  RtFloat const oneLayer = (1.0f - kOpacity) * background.getRed();
-  RtFloat const twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
+  auto const oneLayer = (1.0f - kOpacity) * background.getRed();
+  auto const twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
   std::printf("check 6: centre=%.6f one-layer prediction=%.6f two-layer prediction=%.6f\n", centre.getRed(), oneLayer,
               twoLayers);
 

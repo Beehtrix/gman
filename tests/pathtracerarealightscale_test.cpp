@@ -79,8 +79,8 @@ void testScaledSphereLightOverFloor() {
   options.setBackground(GMANColor(0.0f, 0.0f, 0.0f));
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kFloorRes, kFloorRes, squareScreenWindow(), identity, 90.0f, kNear * kScale,
-                                 kFar * kScale);
+  auto viewingSys =
+      gman::VSPerspective(kFloorRes, kFloorRes, squareScreenWindow(), identity, 90.0f, kNear * kScale, kFar * kScale);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
@@ -94,8 +94,8 @@ void testScaledSphereLightOverFloor() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kSphereCentreX * kScale, kSphereCentreY * kScale, kSphereCentreZ * kScale);
-  GMANTransform const transform = makeTransform(place);
-  RtFloat const scaledRadius = kSphereRadius * kScale;
+  auto const transform = makeTransform(place);
+  auto const scaledRadius = kSphereRadius * kScale;
   auto sphere =
       gman::make<GMANRaySphere>(scaledRadius, -scaledRadius, scaledRadius, 360.0f, GMANParameterList(), transform);
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(kAreaLe, kAreaLe, kAreaLe), GMANPoint(), GMANVector());
@@ -105,7 +105,7 @@ void testScaledSphereLightOverFloor() {
   sphere->setAppearance(sphereAppearance);
   world.add(std::move(sphere));
 
-  GMANFrameBuffer frameBuffer(kFloorRes, kFloorRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kFloorRes, kFloorRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   check(renderer.droppedPathCount() == 0, "scaled sphere light over floor: droppedPathCount() is 0");
@@ -117,16 +117,16 @@ void testScaledSphereLightOverFloor() {
   std::vector<double> residuals[3];
   std::vector<double> expectedByChannel[3];
   std::size_t measuredCount = 0;
-  for (int py = 0; py < kFloorRes; ++py) {
-    for (int px = 0; px < kFloorRes; ++px) {
+  for (auto py = 0; py < kFloorRes; ++py) {
+    for (auto px = 0; px < kFloorRes; ++px) {
       if (!pixelMeasured(viewingSys, px, py)) {
         continue;
       }
       ++measuredCount;
-      GMANColor const expected = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
-                                                             kSphereCentreY, kSphereCentreZ);
-      GMANColor const actual = frameBuffer.getPixel(px, py);
-      for (int c = 0; c < 3; ++c) {
+      auto const expected = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
+                                                        kSphereCentreY, kSphereCentreZ);
+      auto const actual = frameBuffer.getPixel(px, py);
+      for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expected, c));
         expectedByChannel[c].push_back(channel(expected, c));
       }

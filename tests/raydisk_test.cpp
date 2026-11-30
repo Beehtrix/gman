@@ -41,11 +41,11 @@ GMANRayDisk fullDisk() { return GMANRayDisk(0.0, 1.0, 360.0, GMANParameterList()
 
 // ---- check 1: a ray through the centre hits at an exact t ----
 void testCentreHit() {
-  GMANRayDisk disk = fullDisk();
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto disk = fullDisk();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  bool const hitFound = disk.intersect(ray, hit);
+  auto const hitFound = disk.intersect(ray, hit);
   check(hitFound, "centre: a ray down +z hits the unit disk at height 0");
   check(near(hit.t, 5.0), "centre: t == 5");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -57,9 +57,9 @@ void testCentreHit() {
 
 // ---- check 2: inside the rim hits, just outside misses ----
 void testRimBoundary() {
-  GMANRayDisk disk = fullDisk();
+  auto disk = fullDisk();
 
-  GMANRay insideRay(GMANPoint(0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto insideRay = GMANRay(GMANPoint(0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit insideHit;
   check(disk.intersect(insideRay, insideHit) && near(insideHit.point.getX(), 0.5),
         "rim: a ray inside the rim (r == 0.5) hits");
@@ -67,15 +67,15 @@ void testRimBoundary() {
   // r == radius + 1e-3, not radius + 0.5: a rim comparison loosened to
   // e.g. radius * 1.4 would still (wrongly) call this a hit if the ray sat
   // well outside the true edge, so the miss has to be pinned close to it.
-  GMANRay outsideRay(GMANPoint(1.001, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto outsideRay = GMANRay(GMANPoint(1.001, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit outsideHit;
   check(!disk.intersect(outsideRay, outsideHit), "rim: a ray just outside the rim (r == radius + 1e-3) misses");
 }
 
 // ---- check 3: a ray parallel to the plane misses ----
 void testParallelRayMisses() {
-  GMANRayDisk disk = fullDisk();
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(1.0, 0.0, 0.0));
+  auto disk = fullDisk();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
   check(!disk.intersect(ray, hit), "parallel: a ray with no z component misses the z == height plane");
@@ -83,29 +83,29 @@ void testParallelRayMisses() {
 
 // ---- check 4: a partial thetamax wedge hits inside, misses outside ----
 void testPartialThetamaxWedge() {
-  GMANRayDisk disk(0.0, 1.0, 90.0, GMANParameterList());
+  auto disk = GMANRayDisk(0.0, 1.0, 90.0, GMANParameterList());
 
   // theta == 45 degrees: inside the 90-degree wedge.
-  GMANRay insideRay(GMANPoint(0.5, 0.5, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto insideRay = GMANRay(GMANPoint(0.5, 0.5, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit insideHit;
   check(disk.intersect(insideRay, insideHit), "wedge: theta == 45 degrees is inside a 90-degree wedge");
 
   // theta == 180 degrees: outside the 90-degree wedge.
-  GMANRay outsideRay(GMANPoint(-0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto outsideRay = GMANRay(GMANPoint(-0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit outsideHit;
   check(!disk.intersect(outsideRay, outsideHit), "wedge: theta == 180 degrees is outside a 90-degree wedge");
 }
 
 // ---- check 5: a hit's u, v round trip through getLocation ----
 void testUVRoundTrip() {
-  GMANRayDisk disk(1.0, 2.0, 270.0, GMANParameterList());
-  GMANRay ray(GMANPoint(0.6, 0.9, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto disk = GMANRayDisk(1.0, 2.0, 270.0, GMANParameterList());
+  auto ray = GMANRay(GMANPoint(0.6, 0.9, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  bool const hitFound = disk.intersect(ray, hit);
+  auto const hitFound = disk.intersect(ray, hit);
   check(hitFound, "uv round trip: the off-axis ray hits the partial disk");
 
-  GMANPoint const roundTrip = disk.getLocation(hit.u, hit.v);
+  auto const roundTrip = disk.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "uv round trip: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -122,16 +122,16 @@ void testUVRoundTrip() {
 void testRotatingTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::rot<RtFloat>(GMANRadians(90.0), 0.0, 1.0, 0.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
   // Rotating the disk (object-space normal (0, 0, -1), plane z == 0) 90
   // degrees about the y axis swings its plane to camera-space x == 0,
   // facing -x.
-  GMANRayDisk disk(0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
+  auto disk = GMANRayDisk(0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  bool const hitFound = disk.intersect(ray, hit);
+  auto const hitFound = disk.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0), "rotation: t == 5, the disk placed at camera-space x == 0");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "rotation: point == (0, 0, 0)");
@@ -149,14 +149,14 @@ void testShearTransform() {
   // camera z == 0 -- the shear changes only which normal computation is
   // right, not where the plane itself sits.
   const RtFloat sheared[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {2, 0, 1, 0}, {0, 0, 0, 1}};
-  const GMANMatrix4 matrix(sheared); // identity, then sheared
-  GMANTransform transform = makeTransform(matrix);
+  const auto matrix = GMANMatrix4(sheared); // identity, then sheared
+  auto transform = makeTransform(matrix);
 
-  GMANRayDisk disk(0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto disk = GMANRayDisk(0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  bool const hitFound = disk.intersect(ray, hit);
+  auto const hitFound = disk.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0), "shear: t == 5, the axial ray's own z geometry is unaffected by the shear");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "shear: point == (0, 0, 0)");
@@ -172,15 +172,15 @@ void testShearTransform() {
 // ---- check 7: the ray's interval rejects a hit before tmin and one past
 // tmax ----
 void testIntervalRejects() {
-  GMANRayDisk disk = fullDisk();
+  auto disk = fullDisk();
   GMANPoint const origin(0.0, 0.0, -5.0);
   GMANVector const direction(0.0, 0.0, 1.0);
   GMANHit hit;
 
-  GMANRay shortRay(origin, direction, RI_EPSILON, 3.0);
+  auto shortRay = GMANRay(origin, direction, RI_EPSILON, 3.0);
   check(!disk.intersect(shortRay, hit), "interval: tmax below the plane hit (5) rejects it");
 
-  GMANRay farRay(origin, direction, 7.0, RI_INFINITY);
+  auto farRay = GMANRay(origin, direction, 7.0, RI_INFINITY);
   check(!disk.intersect(farRay, hit), "interval: tmin above the plane hit (5) rejects it");
 }
 
@@ -194,10 +194,10 @@ void testIntervalRejects() {
 void testSingularTransform() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::scale<RtFloat>(0.0, 1.0, 1.0);
-  GMANTransform transform = makeTransform(matrix);
+  auto transform = makeTransform(matrix);
 
-  GMANRayDisk disk(0.0, 1.0, 360.0, GMANParameterList(), transform);
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto disk = GMANRayDisk(0.0, 1.0, 360.0, GMANParameterList(), transform);
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
   check(!disk.intersect(ray, hit), "singular transform: a disk with no invertible object space misses");
@@ -209,10 +209,10 @@ void testDegenerateDisksMiss() {
   GMANVector const direction(0.0, 0.0, 1.0);
   GMANHit hit;
 
-  GMANRayDisk nullWedge(0.0, 1.0, 0.0, GMANParameterList());
+  auto nullWedge = GMANRayDisk(0.0, 1.0, 0.0, GMANParameterList());
   check(!nullWedge.intersect(GMANRay(origin, direction), hit), "degenerate: thetamax == 0 misses");
 
-  GMANRayDisk nullRadius(0.0, 0.0, 360.0, GMANParameterList());
+  auto nullRadius = GMANRayDisk(0.0, 0.0, 360.0, GMANParameterList());
   check(!nullRadius.intersect(GMANRay(origin, direction), hit), "degenerate: radius == 0 misses");
 }
 

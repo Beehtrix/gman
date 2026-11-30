@@ -130,7 +130,7 @@ std::array<double, kFeatureCount> envFeatures(GMANSurfaceEnv const& se) {
 // mismatch in any single field -- s and t included -- moves at least one
 // channel.
 GMANColor probe(GMANSurfaceEnv const& se) {
-  std::array<double, kFeatureCount> const f = envFeatures(se);
+  auto const f = envFeatures(se);
   double red = 0, green = 0, blue = 0;
   for (std::size_t i = 0; i < f.size(); ++i) {
     red += f[i] * (double)(i + 1);
@@ -164,7 +164,7 @@ void testHitSurfacePointFieldMapping() {
     return;
   }
 
-  gman::SurfacePoint const point = gman::hitSurfacePoint(ray, hit);
+  auto const point = gman::hitSurfacePoint(ray, hit);
   check(pointExactly(point.P, hit.point), "field mapping: P is the hit's point");
   check(vectorExactly(GMANVector(point.N.getX(), point.N.getY(), point.N.getZ()), hit.normal),
         "field mapping: N is the hit's normal");
@@ -217,9 +217,9 @@ void testParityOnSphere() {
     return;
   }
 
-  gman::SurfacePoint const point = gman::hitSurfacePoint(ray, hit);
-  GMANMatrix4 const cameraToWorld = sampleCameraToWorld();
-  ParityResult const result = parityAt(appearance, point, cameraToWorld);
+  auto const point = gman::hitSurfacePoint(ray, hit);
+  auto const cameraToWorld = sampleCameraToWorld();
+  auto const result = parityAt(appearance, point, cameraToWorld);
   check(colorNear(result.albedoAnswer, result.shadeCi, kParityTol),
         "sphere parity: gman::albedo equals gman::shade's Ci within 1e-6 per channel");
 }
@@ -239,7 +239,7 @@ gman::Owned<GMANRayPolygon> squareWithSt() {
   RtFloat st[] = {-1, -1, -1, 1, 1, 1, 1, -1};
   RtToken tokens[] = {RI_P, RI_ST};
   RtPointer parms[] = {(RtPointer)p, (RtPointer)st};
-  GMANParameterList pl(gman::standardDictionary(), 2, tokens, parms, 4, 4, 1, 1);
+  auto pl = GMANParameterList(gman::standardDictionary(), 2, tokens, parms, 4, 4, 1, 1);
   return gman::make<GMANRayPolygon>(verts, pl);
 }
 
@@ -268,9 +268,9 @@ void testParityOnTexturedPolygon() {
   check(hit.u != hit.v, "polygon parity fixture: the hit's (u, v) is not symmetric, so a transposed (s, t) "
                         "cannot coincidentally match it");
 
-  gman::SurfacePoint const point = gman::hitSurfacePoint(ray, hit);
-  GMANMatrix4 const cameraToWorld = sampleCameraToWorld();
-  ParityResult const result = parityAt(appearance, point, cameraToWorld);
+  auto const point = gman::hitSurfacePoint(ray, hit);
+  auto const cameraToWorld = sampleCameraToWorld();
+  auto const result = parityAt(appearance, point, cameraToWorld);
   check(colorNear(result.albedoAnswer, result.shadeCi, kParityTol),
         "polygon parity: gman::albedo equals gman::shade's Ci within 1e-6 per channel");
 }
@@ -282,7 +282,7 @@ void testNullShaderClampsCs() {
 
   gman::SurfacePoint point;
   GMANMatrix4 const cameraToWorld;
-  GMANColor const answer = gman::albedo(appearance, point, cameraToWorld);
+  auto const answer = gman::albedo(appearance, point, cameraToWorld);
   check(answer.getRed() == 1.0f && answer.getGreen() == 0.2f && answer.getBlue() == 0.0f,
         "null shader: albedo answers Cs clamped to [0, 1] exactly");
 }

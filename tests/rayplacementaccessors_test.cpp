@@ -92,8 +92,8 @@ void checkSingularMisses(std::string const& shape, GMANRayPrimitive const& ident
 void testSingularPlacement() {
   GMANMatrix4 flat;
   flat = flat * gman::scale<RtFloat>(1.0, 1.0, 0.0);
-  GMANTransform const transform = makeTransform(flat);
-  GMANTransform const identity = makeTransform(GMANMatrix4());
+  auto const transform = makeTransform(flat);
+  auto const identity = makeTransform(GMANMatrix4());
   GMANRay const sideways(GMANPoint(-10.0, 0.0, 0.25), GMANVector(1.0, 0.0, 0.0));
   GMANRay const downAxis(GMANPoint(0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
 
@@ -130,8 +130,8 @@ void testSingularPlacement() {
 }
 
 void testQuadrics() {
-  GMANMatrix4 const placement = representativePlacement();
-  GMANTransform const transform = makeTransform(placement);
+  auto const placement = representativePlacement();
+  auto const transform = makeTransform(placement);
 
   GMANRaySphere const sphere(2.0, -2.0, 2.0, 360.0, GMANParameterList(), transform);
   check(placementEquals(sphere.getObjectToCamera(), placement), "sphere: getObjectToCamera() is the built transform");
@@ -169,8 +169,8 @@ void testPolygon() {
   };
   GMANRayPolygon const polygon(verts, GMANParameterList());
 
-  std::vector<GMANPoint> const& loop = polygon.getOuterLoop();
-  bool sameVertices = loop.size() == verts.size();
+  auto const& loop = polygon.getOuterLoop();
+  auto sameVertices = loop.size() == verts.size();
   for (std::size_t i = 0; sameVertices && i < verts.size(); ++i) {
     sameVertices =
         loop[i].getX() == verts[i].getX() && loop[i].getY() == verts[i].getY() && loop[i].getZ() == verts[i].getZ();
@@ -179,8 +179,8 @@ void testPolygon() {
 
   check(!polygon.isDegenerate(), "polygon: a real quad is not degenerate");
 
-  GMANVector const expectedNormal = gman::newellNormal(verts) / gman::newellNormal(verts).magnitude();
-  GMANVector const normal = polygon.getPlaneNormal();
+  auto const expectedNormal = gman::newellNormal(verts) / gman::newellNormal(verts).magnitude();
+  auto const normal = polygon.getPlaneNormal();
   constexpr RtFloat kEpsilon = 1e-6f;
   check(std::fabs(normal.getX() - expectedNormal.getX()) < kEpsilon &&
             std::fabs(normal.getY() - expectedNormal.getY()) < kEpsilon &&

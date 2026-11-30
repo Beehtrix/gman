@@ -125,8 +125,8 @@ void setPartlyTransparent(GMANRayPrimitive* primitive) {
 // probes' own target).
 void buildFixture(GMANWorld& world) {
   for (std::size_t i = 0; i < kStackSphereCount; ++i) {
-    RtFloat const x = kStackSpacing * (RtFloat)i;
-    RtFloat const y = (i % 2 == 0) ? kStackOffset : -kStackOffset;
+    auto const x = kStackSpacing * (RtFloat)i;
+    auto const y = (i % 2 == 0) ? kStackOffset : -kStackOffset;
     auto sphere = gman::make<GMANRaySphere>(kStackRadius, -kStackRadius, kStackRadius, 360.0, GMANParameterList(),
                                             translated(x, y, 0.0));
     setPartlyTransparent(sphere.get());
@@ -134,7 +134,7 @@ void buildFixture(GMANWorld& world) {
   }
 
   for (std::size_t i = 0; i < kOverlapSphereCount; ++i) {
-    RtFloat const z = kOverlapZStart + kOverlapSpacing * (RtFloat)i;
+    auto const z = kOverlapZStart + kOverlapSpacing * (RtFloat)i;
     auto sphere = gman::make<GMANRaySphere>(kOverlapRadius, -kOverlapRadius, kOverlapRadius, 360.0, GMANParameterList(),
                                             translated(kOverlapX, 0.0, z));
     setPartlyTransparent(sphere.get());
@@ -147,7 +147,7 @@ void buildFixture(GMANWorld& world) {
 // span at y = 0, z = 0, always missing (each sphere's own y offset clears
 // its radius) while driving the traversal stack to its stated peak.
 GMANRay peakStackRay() {
-  RtFloat const originX = kStackSpacing * (RtFloat)(kStackSphereCount - 1) + kStackSpacing + 5.0f;
+  auto const originX = kStackSpacing * (RtFloat)(kStackSphereCount - 1) + kStackSpacing + 5.0f;
   return GMANRay(GMANPoint(originX, 0.0, 0.0), GMANVector(-1.0, 0.0, 0.0), 0.0, originX + 10.0f);
 }
 
@@ -170,12 +170,12 @@ void checkAllocationDelta(bool holds, char const* message) {
 }
 
 void testPeakStack(GMANRayBVH const& bvh) {
-  GMANRay const ray = peakStackRay();
+  auto const ray = peakStackRay();
   GMANHit hit;
   GMANRayPrimitive const* prim = nullptr;
   std::size_t primitiveTests = 0;
   std::size_t boxTests = 0;
-  bool const found = bvh.nearestHit(ray, hit, prim, &primitiveTests, &boxTests);
+  auto const found = bvh.nearestHit(ray, hit, prim, &primitiveTests, &boxTests);
   check(!found, "peak stack: the probe ray clears every x-spread sphere, as its own construction requires");
   check(bvh.treeDepth() == kStatedTreeDepth,
         "peak stack: the fixture's tree is as deep as its stated peak follows from");
@@ -185,9 +185,9 @@ void testPeakStack(GMANRayBVH const& bvh) {
 }
 
 void testHitAndMissBatch(GMANRayBVH const& bvh) {
-  GMANRay const hitRay = overlapHitRay();
-  GMANRay const missRay = clearMissRay();
-  GMANRay const peakRay = peakStackRay();
+  auto const hitRay = overlapHitRay();
+  auto const missRay = clearMissRay();
+  auto const peakRay = peakStackRay();
 
   // The counted region holds only the library calls: check()'s own
   // std::string argument can allocate, so building and checking the
@@ -196,8 +196,8 @@ void testHitAndMissBatch(GMANRayBVH const& bvh) {
   bool missFound[kBatchCount];
   bool peakFound[kBatchCount];
 
-  long const before = raybvhAllocationCount();
-  for (int i = 0; i < kBatchCount; ++i) {
+  auto const before = raybvhAllocationCount();
+  for (auto i = 0; i < kBatchCount; ++i) {
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
     hitFound[i] = bvh.nearestHit(hitRay, hit, prim);
@@ -210,9 +210,9 @@ void testHitAndMissBatch(GMANRayBVH const& bvh) {
     GMANRayPrimitive const* peakPrim = nullptr;
     peakFound[i] = bvh.nearestHit(peakRay, peakHit, peakPrim);
   }
-  long const after = raybvhAllocationCount();
+  auto const after = raybvhAllocationCount();
 
-  for (int i = 0; i < kBatchCount; ++i) {
+  for (auto i = 0; i < kBatchCount; ++i) {
     check(hitFound[i], "hit/miss batch: the overlap-cluster ray hits");
     check(!missFound[i], "hit/miss batch: the clear-miss ray misses");
     check(!peakFound[i], "hit/miss batch: the peak-stack ray misses");
@@ -236,13 +236,13 @@ void testTransmissionBatch(GMANRayOccluder const& occluder) {
   // as testHitAndMissBatch above.
   GMANColor results[kBatchCount];
 
-  long const before = raybvhAllocationCount();
-  for (int i = 0; i < kBatchCount; ++i) {
+  auto const before = raybvhAllocationCount();
+  for (auto i = 0; i < kBatchCount; ++i) {
     results[i] = occluder.transmission(light, P, towardLight, GMANVector(), kDistance, 0.0f);
   }
-  long const after = raybvhAllocationCount();
+  auto const after = raybvhAllocationCount();
 
-  for (int i = 0; i < kBatchCount; ++i) {
+  for (auto i = 0; i < kBatchCount; ++i) {
     check(results[i].getRed() == expected.getRed() && results[i].getGreen() == expected.getGreen() &&
               results[i].getBlue() == expected.getBlue(),
           "transmission batch: the walk crosses all 3 overlapping spheres");
@@ -259,12 +259,12 @@ int main() {
   buildFixture(world);
 
   GMANRayBVH bvh;
-  long const beforeBuild = raybvhAllocationCount();
+  auto const beforeBuild = raybvhAllocationCount();
   bvh.build(world);
-  long const afterBuild = raybvhAllocationCount();
+  auto const afterBuild = raybvhAllocationCount();
   checkAllocationDelta(afterBuild > beforeBuild, "the counter sees build()'s own allocations");
 
-  GMANRayOccluder occluder(bvh);
+  auto occluder = GMANRayOccluder(bvh);
 
   testPeakStack(bvh);
   testHitAndMissBatch(bvh);

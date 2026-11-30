@@ -84,19 +84,19 @@ gman::Owned<GMANRayPolygon> buildScaledFloor(RtFloat scale) {
 // contaminating the measured set with a partial value.
 bool cornersClearOccluder(gman::VSPerspective& viewingSys, int px, int py, RtFloat cx, RtFloat cy, RtFloat cz,
                           RtFloat radius) {
-  for (int dy = 0; dy <= 1; ++dy) {
-    for (int dx = 0; dx <= 1; ++dx) {
-      GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
-      GMANVector const d = corner.getDirection();
+  for (auto dy = 0; dy <= 1; ++dy) {
+    for (auto dx = 0; dx <= 1; ++dx) {
+      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+      auto const d = corner.getDirection();
       double const ocx = -(double)cx, ocy = -(double)cy, ocz = -(double)cz;
       double const dx3 = (double)d.getX(), dy3 = (double)d.getY(), dz3 = (double)d.getZ();
-      double const b = 2.0 * (dx3 * ocx + dy3 * ocy + dz3 * ocz);
-      double const c = ocx * ocx + ocy * ocy + ocz * ocz - (double)radius * (double)radius;
-      double const disc = b * b - 4.0 * c;
+      auto const b = 2.0 * (dx3 * ocx + dy3 * ocy + dz3 * ocz);
+      auto const c = ocx * ocx + ocy * ocy + ocz * ocz - (double)radius * (double)radius;
+      auto const disc = b * b - 4.0 * c;
       if (disc >= 0.0) {
-        double const sq = std::sqrt(disc);
-        double const t0 = (-b - sq) / 2.0;
-        double const t1 = (-b + sq) / 2.0;
+        auto const sq = std::sqrt(disc);
+        auto const t0 = (-b - sq) / 2.0;
+        auto const t1 = (-b + sq) / 2.0;
         if (t0 > 1e-6 || t1 > 1e-6) {
           return false;
         }
@@ -115,8 +115,8 @@ void testScaledLargeOccludedFloor() {
   options.setBackground(GMANColor(0.0f, 0.0f, 0.0f));
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kFloorRes, kFloorRes, squareScreenWindow(), identity, 90.0f, kNear * kScale,
-                                 kFar * kScale);
+  auto viewingSys =
+      gman::VSPerspective(kFloorRes, kFloorRes, squareScreenWindow(), identity, 90.0f, kNear * kScale, kFar * kScale);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
@@ -130,8 +130,8 @@ void testScaledLargeOccludedFloor() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kSphereCentreX * kScale, kSphereCentreY * kScale, kSphereCentreZ * kScale);
-  GMANTransform const transform = makeTransform(place);
-  RtFloat const scaledRadius = kSphereRadius * kScale;
+  auto const transform = makeTransform(place);
+  auto const scaledRadius = kSphereRadius * kScale;
   auto sphere =
       gman::make<GMANRaySphere>(scaledRadius, -scaledRadius, scaledRadius, 360.0f, GMANParameterList(), transform);
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(kAreaLe, kAreaLe, kAreaLe), GMANPoint(), GMANVector());
@@ -143,7 +143,7 @@ void testScaledLargeOccludedFloor() {
 
   // Concentric with the emitter and just larger: every segment from the
   // emitter's own surface to any point outside this shell crosses it.
-  RtFloat const occluderRadius = kOccluderRadius * kScale;
+  auto const occluderRadius = kOccluderRadius * kScale;
   auto occluder = gman::make<GMANRaySphere>(occluderRadius, -occluderRadius, occluderRadius, 360.0f,
                                             GMANParameterList(), transform);
   gman::Appearance occluderAppearance;
@@ -152,21 +152,21 @@ void testScaledLargeOccludedFloor() {
   occluder->setAppearance(occluderAppearance);
   world.add(std::move(occluder));
 
-  GMANFrameBuffer frameBuffer(kFloorRes, kFloorRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kFloorRes, kFloorRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   check(renderer.droppedPathCount() == 0, "scaled large occluded floor: droppedPathCount() is 0");
 
   std::size_t measuredCount = 0;
-  bool allBlack = true;
-  for (int py = 0; py < kFloorRes; ++py) {
-    for (int px = 0; px < kFloorRes; ++px) {
+  auto allBlack = true;
+  for (auto py = 0; py < kFloorRes; ++py) {
+    for (auto px = 0; px < kFloorRes; ++px) {
       if (!pixelMeasured(viewingSys, px, py) ||
           !cornersClearOccluder(viewingSys, px, py, kSphereCentreX, kSphereCentreY, kSphereCentreZ, kOccluderRadius)) {
         continue;
       }
       ++measuredCount;
-      GMANColor const actual = frameBuffer.getPixel(px, py);
+      auto const actual = frameBuffer.getPixel(px, py);
       if (actual.getRed() != 0.0f || actual.getGreen() != 0.0f || actual.getBlue() != 0.0f) {
         allBlack = false;
       }

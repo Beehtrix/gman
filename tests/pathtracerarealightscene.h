@@ -51,7 +51,7 @@ inline GMANRaySphere* addEmittingSphere(GMANWorld& world, GMANLight const& areaL
                                         RtFloat centreY, RtFloat centreZ) {
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(centreX, centreY, centreZ);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto sphereOwner = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
   auto* const sphere = sphereOwner.get();
   gman::Appearance appearance;
@@ -75,24 +75,24 @@ inline GMANColor analyticSphereLightExpected(gman::VSPerspective& viewingSys, in
                                              RtFloat radius, RtFloat centreX, RtFloat centreY, RtFloat centreZ) {
   constexpr int kMidGrid = 16;
   constexpr RtFloat kReflectance = 0.5f;
-  double sum = 0.0;
-  for (int sy = 0; sy < kMidGrid; ++sy) {
-    for (int sx = 0; sx < kMidGrid; ++sx) {
-      RtFloat const rx = (RtFloat)px + ((RtFloat)sx + 0.5f) / (RtFloat)kMidGrid;
-      RtFloat const ry = (RtFloat)py + ((RtFloat)sy + 0.5f) / (RtFloat)kMidGrid;
-      GMANRay const ray = viewingSys.cameraRay(rx, ry);
+  auto sum = 0.0;
+  for (auto sy = 0; sy < kMidGrid; ++sy) {
+    for (auto sx = 0; sx < kMidGrid; ++sx) {
+      auto const rx = (RtFloat)px + ((RtFloat)sx + 0.5f) / (RtFloat)kMidGrid;
+      auto const ry = (RtFloat)py + ((RtFloat)sy + 0.5f) / (RtFloat)kMidGrid;
+      auto const ray = viewingSys.cameraRay(rx, ry);
       double x, z;
       if (!intersectFloorPlane(ray, x, z)) {
         continue;
       }
-      double const dx = x - (double)centreX;
-      double const dy = (double)kFloorY - (double)centreY;
-      double const dz = z - (double)centreZ;
-      double const dist2 = dx * dx + dy * dy + dz * dz;
-      double const dist = std::sqrt(dist2);
+      auto const dx = x - (double)centreX;
+      auto const dy = (double)kFloorY - (double)centreY;
+      auto const dz = z - (double)centreZ;
+      auto const dist2 = dx * dx + dy * dy + dz * dz;
+      auto const dist = std::sqrt(dist2);
       sum += (double)kReflectance * (double)le * (double)radius * (double)radius * std::fabs(dy) / (dist2 * dist);
     }
   }
-  RtFloat const value = (RtFloat)(sum / (double)(kMidGrid * kMidGrid));
+  auto const value = (RtFloat)(sum / (double)(kMidGrid * kMidGrid));
   return GMANColor(value, value, value);
 }

@@ -107,7 +107,7 @@ void testFovReachesProjection() {
   GMANVector const narrowDir = narrowCamera->cameraRay(75.0, 25.0).getDirection();
   GMANVector const wideDir = wideCamera->cameraRay(75.0, 25.0).getDirection();
 
-  double const expected = std::tan(narrow * std::numbers::pi / 360.0) / std::tan(wide * std::numbers::pi / 360.0);
+  auto const expected = std::tan(narrow * std::numbers::pi / 360.0) / std::tan(wide * std::numbers::pi / 360.0);
   double const xRatio = (narrowDir.getX() / narrowDir.getZ()) / (wideDir.getX() / wideDir.getZ());
   double const yRatio = (narrowDir.getY() / narrowDir.getZ()) / (wideDir.getY() / wideDir.getZ());
   check(std::fabs(xRatio - expected) < 1e-5, "factory: fov reaches the projection's x slope as tan(fov/2)");
@@ -115,12 +115,12 @@ void testFovReachesProjection() {
 }
 
 void testWorldToCameraCarried() {
-  GMANMatrix4 const worldToCamera = nonIdentityWorldToCamera();
+  auto const worldToCamera = nonIdentityWorldToCamera();
   for (std::string const name : {"orthographic", "perspective"}) {
     auto const camera = gman::makeViewingSystem(inputsFor(name, 90.0), worldToCamera);
-    bool same = true;
-    for (int row = 0; row < 4; ++row) {
-      for (int col = 0; col < 4; ++col) {
+    auto same = true;
+    for (auto row = 0; row < 4; ++row) {
+      for (auto col = 0; col < 4; ++col) {
         same = same && camera->getWorldToCamera().get()[row][col] == worldToCamera.get()[row][col];
       }
     }
@@ -129,7 +129,7 @@ void testWorldToCameraCarried() {
 }
 
 void testSingularWorldToCameraThrows() {
-  GMANMatrix4 const singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
+  auto const singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
   auto code = RtInt(0);
   try {
     static_cast<void>(gman::makeViewingSystem(inputsFor("perspective", 90.0), singular));

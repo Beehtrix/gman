@@ -124,7 +124,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
   options.setPathtracerSamples((RtInt)kSamples);
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kRes, kRes, squareScreenWindow(), identity, kFov, 0.5f, 50.0f);
+  auto viewingSys = gman::VSPerspective(kRes, kRes, squareScreenWindow(), identity, kFov, 0.5f, 50.0f);
 
   GMANPathtraceRenderer renderer;
 
@@ -132,7 +132,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0f, 0.0f, kDiskZ);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
 
@@ -150,7 +150,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
   disk->setAppearance(appearance);
   world.add(std::move(diskOwner));
 
-  GMANFrameBuffer frameBuffer(kRes, kRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kRes, kRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   droppedCount = renderer.droppedPathCount();
@@ -158,16 +158,16 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
   // A delta light's own Cl already carries the *pi that a Lambert lobe's
   // eval divides out, so the two cancel: no /pi here, matching
   // pathtracerscene.h's own analyticExpected.
-  RtFloat const expected = kDiskLe + kReflectance * kDistantCl * kCosTheta;
+  auto const expected = kDiskLe + kReflectance * kDistantCl * kCosTheta;
   GMANColor const expectedColor(expected, expected, expected);
 
   measuredCount = 0;
-  for (int py = 0; py < kRes; ++py) {
-    for (int px = 0; px < kRes; ++px) {
-      bool onDisk = true;
-      for (int dy = 0; dy <= 1 && onDisk; ++dy) {
-        for (int dx = 0; dx <= 1 && onDisk; ++dx) {
-          GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  for (auto py = 0; py < kRes; ++py) {
+    for (auto px = 0; px < kRes; ++px) {
+      auto onDisk = true;
+      for (auto dy = 0; dy <= 1 && onDisk; ++dy) {
+        for (auto dx = 0; dx <= 1 && onDisk; ++dx) {
+          auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
           GMANHit cornerHit;
           onDisk = disk->intersect(corner, cornerHit);
         }
@@ -176,8 +176,8 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
         continue;
       }
       ++measuredCount;
-      GMANColor const actual = frameBuffer.getPixel(px, py);
-      for (int c = 0; c < 3; ++c) {
+      auto const actual = frameBuffer.getPixel(px, py);
+      for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expectedColor, c));
         expectedByChannel[c].push_back(channel(expectedColor, c));
       }
@@ -198,8 +198,8 @@ void testSelfExclusionResiduals() {
 
   checkResiduals(residuals, expectedByChannel, 1e-4, "pathtracerselfexclusion");
 
-  for (int c = 0; c < 3; ++c) {
-    GmanMeanStderr const stat = meanStderr(residuals[c]);
+  for (auto c = 0; c < 3; ++c) {
+    auto const stat = meanStderr(residuals[c]);
     std::printf("pathtracerselfexclusion channel %d: pooled stderr %.9f (bound %.6f)\n", c, stat.stderrOfMean,
                 kStderrBound);
     check(stat.stderrOfMean < kStderrBound,
@@ -224,7 +224,7 @@ PairRender renderDiskAndSphere(bool misEnabled) {
   options.setPathtracerSamples((RtInt)kPairSamples);
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kPairRes, kPairRes, squareScreenWindow(), identity, kFov, 0.5f, 50.0f);
+  auto viewingSys = gman::VSPerspective(kPairRes, kPairRes, squareScreenWindow(), identity, kFov, 0.5f, 50.0f);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
@@ -232,7 +232,7 @@ PairRender renderDiskAndSphere(bool misEnabled) {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0f, 0.0f, kDiskZ);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
 
@@ -248,16 +248,16 @@ PairRender renderDiskAndSphere(bool misEnabled) {
 
   GMANLight const sphereLight(GMAN_LIGHT_AREA, GMANColor(kPairSphereLe, kPairSphereLe, kPairSphereLe), GMANPoint(),
                               GMANVector());
-  GMANRaySphere* const sphere =
+  auto* const sphere =
       addEmittingSphere(world, sphereLight, kPairSphereRadius, kPairSphereX, kPairSphereY, kPairSphereZ);
 
   PairRender result;
-  for (int py = 0; py < kPairRes; ++py) {
-    for (int px = 0; px < kPairRes; ++px) {
-      bool onDisk = true;
-      for (int dy = 0; dy <= 1 && onDisk; ++dy) {
-        for (int dx = 0; dx <= 1 && onDisk; ++dx) {
-          GMANRay const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+  for (auto py = 0; py < kPairRes; ++py) {
+    for (auto px = 0; px < kPairRes; ++px) {
+      auto onDisk = true;
+      for (auto dy = 0; dy <= 1 && onDisk; ++dy) {
+        for (auto dx = 0; dx <= 1 && onDisk; ++dx) {
+          auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
           GMANHit hit;
           onDisk = disk->intersect(corner, hit) && !sphere->intersect(corner, hit);
         }
@@ -283,8 +283,8 @@ PairRender renderDiskAndSphere(bool misEnabled) {
 // choice from that point does; a probability that includes the disk
 // overweights those draws and the residual reads positive.
 void testDiskAndSphereMisPairing() {
-  PairRender const on = renderDiskAndSphere(true);
-  PairRender const off = renderDiskAndSphere(false);
+  auto const on = renderDiskAndSphere(true);
+  auto const off = renderDiskAndSphere(false);
 
   check(on.measured.size() == (std::size_t)(kPairRes * kPairRes),
         "pathtracerselfexclusion pair: every pixel is measured, the disk fills the frame clear of the sphere");
@@ -292,23 +292,23 @@ void testDiskAndSphereMisPairing() {
         "pathtracerselfexclusion pair: no path dropped for a non-finite channel");
 
   std::vector<double> paired[3];
-  double onSum = 0.0;
+  auto onSum = 0.0;
   for (auto const& [px, py] : on.measured) {
     GMANColor const onPixel = on.frameBuffer->getPixel(px, py);
     GMANColor const offPixel = off.frameBuffer->getPixel(px, py);
     onSum += onPixel.getRed();
-    for (int c = 0; c < 3; ++c) {
+    for (auto c = 0; c < 3; ++c) {
       paired[c].push_back(channel(onPixel, c) - channel(offPixel, c));
     }
   }
 
   // The sphere lights the disk: the mean sits above the disk's own radiance.
-  double const onMean = onSum / (double)on.measured.size();
+  auto const onMean = onSum / (double)on.measured.size();
   std::printf("pathtracerselfexclusion pair: MIS-on mean red %.6f (disk Le %.1f)\n", onMean, (double)kPairDiskLe);
   check(onMean > (double)kPairDiskLe + 0.1, "pathtracerselfexclusion pair: the sphere's light reaches the disk");
 
-  for (int c = 0; c < 3; ++c) {
-    GmanMeanStderr const stat = meanStderr(paired[c]);
+  for (auto c = 0; c < 3; ++c) {
+    auto const stat = meanStderr(paired[c]);
     std::printf("pathtracerselfexclusion pair channel %d: paired residual mean %.6f (%.3f sigma)\n", c, stat.mean,
                 stat.stderrOfMean > 0.0 ? stat.mean / stat.stderrOfMean : 0.0);
     checkNear(stat.mean, 0.0, stat.stderrOfMean, 1e-4,

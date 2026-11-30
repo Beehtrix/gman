@@ -44,8 +44,8 @@ GMANPoint VSPerspective::project(GMANPoint const& p) {
   clip.projTransform(p, mtrx.get());
   GMANPoint a;
   clip.perspective(a);
-  RtFloat x = a.getX();
-  RtFloat y = a.getY();
+  auto x = a.getX();
+  auto y = a.getY();
   screenToRaster(x, y);
   a.setX(x);
   a.setY(y);
@@ -61,7 +61,7 @@ GMANRay VSPerspective::cameraRay(RtFloat x, RtFloat y) const {
   // The eye sits at the camera-space origin; the screen point at z=1 sets
   // the direction. GMANViewingSystem::ray carries this into world space
   // via the camera-to-world transform captured at RiWorldBegin.
-  RtFloat const tanHalfFov = (RtFloat)1.0 / mtrx[0][0];
+  auto const tanHalfFov = (RtFloat)1.0 / mtrx[0][0];
   return GMANRay(GMANPoint(0, 0, 0), GMANVector(x * tanHalfFov, y * tanHalfFov, 1));
 }
 

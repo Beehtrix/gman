@@ -108,49 +108,49 @@ struct TangentPair {
 };
 
 void checkNormalRule(NormalCase const& matrixCase, TangentPair const& pair) {
-  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(matrixCase.matrix);
-  std::string const label = matrixCase.name + ", " + pair.name + " tangents";
+  auto const placement = gman::InvertibleMatrix::of(matrixCase.matrix);
+  auto const label = matrixCase.name + ", " + pair.name + " tangents";
   if (!placement) {
     check(false, "normal rule: " + label + " inverts");
     return;
   }
 
-  float const det = matrixCase.matrix.determinant();
-  GMANVector const n = pair.t1.cross(pair.t2);
-  GMANVector const actual = gman::transformNormal(*placement, n) * det;
-  GMANVector const expected =
+  auto const det = matrixCase.matrix.determinant();
+  auto const n = pair.t1.cross(pair.t2);
+  auto const actual = gman::transformNormal(*placement, n) * det;
+  auto const expected =
       gman::transformDirection(matrixCase.matrix, pair.t1).cross(gman::transformDirection(matrixCase.matrix, pair.t2));
 
-  bool const agrees = withinRelative(actual.getX(), expected.getX()) &&
+  auto const agrees = withinRelative(actual.getX(), expected.getX()) &&
                       withinRelative(actual.getY(), expected.getY()) && withinRelative(actual.getZ(), expected.getZ());
   check(agrees, "normal rule: " + label + " det * transformNormal equals the tangents' cross product");
 }
 
 void checkOf() {
-  GMANMatrix4 const singular = gman::scale(1.0f, 1.0f, 0.0f);
+  auto const singular = gman::scale(1.0f, 1.0f, 0.0f);
   check(!gman::InvertibleMatrix::of(singular).has_value(), "of: Scale 1 1 0 is empty");
 
-  GMANMatrix4 const input = composition();
-  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(input);
+  auto const input = composition();
+  auto const placement = gman::InvertibleMatrix::of(input);
   check(placement.has_value() && matricesEqual(placement->forward(), input),
         "of: an invertible matrix keeps its forward half");
 }
 
 void checkOfRejectsAnUnusableDeterminant() {
-  GMANMatrix4 const underflowing = gman::scale(1e-16f, 1e-16f, 1e-16f);
+  auto const underflowing = gman::scale(1e-16f, 1e-16f, 1e-16f);
   const auto inverse = underflowing.inverted();
   check(inverse.has_value() && withinRelative((*inverse)[0][0], 1e16f), "of: Scale 1e-16 1e-16 1e-16 inverts");
   check(!gman::InvertibleMatrix::of(underflowing).has_value(),
         "of: a uniform scale whose determinant rounds to 0 is empty");
 
-  GMANMatrix4 const overflowing = gman::scale(1e-13f, 1e-13f, 1e-13f);
+  auto const overflowing = gman::scale(1e-13f, 1e-13f, 1e-13f);
   check(!gman::InvertibleMatrix::of(overflowing).has_value(),
         "of: a uniform scale whose backward determinant overflows is empty");
 }
 
 void checkDeterminantIsHeldWide() {
-  GMANMatrix4 const input = composition();
-  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(input);
+  auto const input = composition();
+  auto const placement = gman::InvertibleMatrix::of(input);
   if (!placement) {
     check(false, "determinant: composition inverts");
     return;
@@ -169,27 +169,27 @@ void checkDeterminantIsHeldWide() {
 }
 
 void checkProduct() {
-  for (NormalCase const& matrixCase : normalCases()) {
-    std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(matrixCase.matrix);
+  for (auto const& matrixCase : normalCases()) {
+    auto const placement = gman::InvertibleMatrix::of(matrixCase.matrix);
     check(placement.has_value() && isIdentity(placement->forward() * placement->backward(), kTolerance),
           "forward() times backward() is the identity: " + matrixCase.name);
   }
 }
 
 void checkInverse() {
-  GMANMatrix4 const input = composition();
-  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(input);
+  auto const input = composition();
+  auto const placement = gman::InvertibleMatrix::of(input);
   if (!placement) {
     check(false, "inverse: composition inverts");
     return;
   }
 
-  gman::InvertibleMatrix const swapped = placement->inverse();
+  auto const swapped = placement->inverse();
   check(matricesEqual(swapped.forward(), placement->backward()) &&
             matricesEqual(swapped.backward(), placement->forward()),
         "inverse() swaps the halves");
 
-  gman::InvertibleMatrix const restored = swapped.inverse();
+  auto const restored = swapped.inverse();
   check(matricesEqual(restored.forward(), placement->forward()) &&
             matricesEqual(restored.backward(), placement->backward()),
         "inverse().inverse() equals the original");
@@ -202,15 +202,15 @@ void checkDefault() {
 }
 
 void checkPointAndDirection() {
-  GMANMatrix4 const input = composition();
-  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(input);
+  auto const input = composition();
+  auto const placement = gman::InvertibleMatrix::of(input);
   if (!placement) {
     check(false, "point and direction: composition inverts");
     return;
   }
 
   GMANPoint const p(1.5f, -2.0f, 0.25f);
-  GMANPoint const viaPair = gman::transformPoint(*placement, p);
+  auto const viaPair = gman::transformPoint(*placement, p);
   GMANPoint const viaMatrix = gman::transformPoint(placement->forward(), p);
   check(viaPair.getX() == viaMatrix.getX() && viaPair.getY() == viaMatrix.getY() && viaPair.getZ() == viaMatrix.getZ(),
         "transformPoint on the pair equals the GMANMatrix4 form on forward()");

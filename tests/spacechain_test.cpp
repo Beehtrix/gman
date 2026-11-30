@@ -82,14 +82,14 @@ GMANOptions::ScreenWindowStruct squareWindow() {
 
 // ---- proof item 2: the full chain, a known point to a known pixel ----
 void testFullChain() {
-  GMANOptions::ScreenWindowStruct sw = squareWindow();
+  auto sw = squareWindow();
 
   // Camera setup: "Translate 0 0 5" before RiWorldBegin, matching
   // tests/rib/sphere.rib.
   GMANMatrix4 worldToCamera;
   worldToCamera = worldToCamera * gman::trans<RtFloat>(0.0, 0.0, 5.0);
 
-  gman::VSPerspective vs(100, 100, sw, worldToCamera, 90.0, 1.0, 100.0);
+  auto vs = gman::VSPerspective(100, 100, sw, worldToCamera, 90.0, 1.0, 100.0);
 
   // The primitive's own CTM: "Translate 1 0 0" declared inside the world
   // block, composed ahead of worldToCamera as it stood at RiWorldBegin --
@@ -99,14 +99,14 @@ void testFullChain() {
   // before everything already accumulated, not after.
   GMANMatrix4 localTranslate;
   localTranslate = localTranslate * gman::trans<RtFloat>(1.0, 0.0, 0.0);
-  GMANTransform objectCTM = makeTransform(worldToCamera);
-  GMANTransform localXform = makeTransform(localTranslate);
+  auto objectCTM = makeTransform(worldToCamera);
+  auto localXform = makeTransform(localTranslate);
   localXform.concat(objectCTM);
   objectCTM = localXform;
 
   // The sphere's own local origin -- object space, before any transform.
-  GMANPoint objectSpace(0.0, 0.0, 0.0);
-  GMANPoint cameraSpace = objectCTM.apply(objectSpace);
+  auto objectSpace = GMANPoint(0.0, 0.0, 0.0);
+  auto cameraSpace = objectCTM.apply(objectSpace);
   check(near(cameraSpace.getX(), 1.0, 1e-4) && near(cameraSpace.getY(), 0.0, 1e-4) &&
             near(cameraSpace.getZ(), 5.0, 1e-4),
         "full chain: object CTM carries object space to camera space "
@@ -115,16 +115,16 @@ void testFullChain() {
   // fov=90 -> invT=1, so ndc = (x/z, y/z) = (0.2, 0). Screen window is
   // [-1,1]^2 and the raster is 100x100, so raster.x = 100*(0.2+1)/2 = 60,
   // raster.y = 100 - 100*(0+1)/2 = 50.
-  GMANPoint raster = vs.project(cameraSpace);
+  auto raster = vs.project(cameraSpace);
   check(near(raster.getX(), 60.0, 0.5), "full chain: known point lands at the hand-computed raster x (60)");
   check(near(raster.getY(), 50.0, 0.5), "full chain: known point lands at the hand-computed raster y (50)");
 }
 
 // ---- proof item 1: a point behind the camera clips ----
 void testBehindCameraClips() {
-  GMANOptions::ScreenWindowStruct sw = squareWindow();
+  auto sw = squareWindow();
   GMANMatrix4 identity;
-  gman::VSPerspective vs(100, 100, sw, identity, 90.0, 1.0, 100.0);
+  auto vs = gman::VSPerspective(100, 100, sw, identity, 90.0, 1.0, 100.0);
 
   // All four corners sit behind the camera (negative camera-space z);
   // none can survive near-plane clipping.
@@ -134,20 +134,20 @@ void testBehindCameraClips() {
   c.setLocation(GMANPoint(1.0, 1.0, -5.0));
   d.setLocation(GMANPoint(-1.0, 1.0, -5.0));
   GMANVertex* verts[4] = {&a, &b, &c, &d};
-  GMANFace behind(verts, nullptr);
+  auto behind = GMANFace(verts, nullptr);
 
   GMANPolygonClipper clipper;
   GMANOutputPolygon out;
-  int n = clipper.clip(&behind, out, &vs);
+  auto n = clipper.clip(&behind, out, &vs);
   check(n == 0, "clip: a face entirely behind the camera clips away completely, "
                 "rather than wrapping to a plausible-looking pixel");
 }
 
 // ---- proof item 4: a polygon straddling the near plane ----
 void testClipperNearPlane() {
-  GMANOptions::ScreenWindowStruct sw = squareWindow();
+  auto sw = squareWindow();
   GMANMatrix4 identity;
-  gman::VSPerspective vs(100, 100, sw, identity, 90.0, 1.0, 100.0);
+  auto vs = gman::VSPerspective(100, 100, sw, identity, 90.0, 1.0, 100.0);
 
   // A quad with two vertices too close (z=0.5, inside near=1) and two
   // safely in the frustum (z=5). x,y stay small enough that only the
@@ -159,16 +159,16 @@ void testClipperNearPlane() {
   v2.setLocation(GMANPoint(0.1, 0.1, 5.0));
   v3.setLocation(GMANPoint(-0.1, 0.1, 5.0));
   GMANVertex* verts[4] = {&v0, &v1, &v2, &v3};
-  GMANFace straddling(verts, nullptr);
+  auto straddling = GMANFace(verts, nullptr);
 
   GMANPolygonClipper clipper;
   GMANOutputPolygon out;
-  int n = clipper.clip(&straddling, out, &vs);
+  auto n = clipper.clip(&straddling, out, &vs);
   check(n == 4, "clip: a quad straddling the near plane keeps 4 vertices "
                 "(2 original + 2 new intersection points)");
 
-  int onNearPlane = 0;
-  for (int i = 0; i < n; ++i) {
+  auto onNearPlane = 0;
+  for (auto i = 0; i < n; ++i) {
     if (near(out.getVertexPosn(i).getZ(), -1.0, 1e-3)) {
       ++onNearPlane;
     }
@@ -194,51 +194,51 @@ int clipQuad(const GMANPoint& p0, const GMANPoint& p1, const GMANPoint& p2, cons
   v2.setLocation(p2);
   v3.setLocation(p3);
   GMANVertex* verts[4] = {&v0, &v1, &v2, &v3};
-  GMANFace quad(verts, nullptr);
+  auto quad = GMANFace(verts, nullptr);
   GMANPolygonClipper clipper;
   GMANOutputPolygon out;
   return clipper.clip(&quad, out, &vs);
 }
 
 void testClipperOtherFivePlanes() {
-  GMANOptions::ScreenWindowStruct sw = squareWindow();
+  auto sw = squareWindow();
   GMANMatrix4 identity;
-  gman::VSPerspective vs(100, 100, sw, identity, 90.0, 1.0, 100.0);
+  auto vs = gman::VSPerspective(100, 100, sw, identity, 90.0, 1.0, 100.0);
 
   // LEFT: boundary at x=-z=-5. Two vertices at x=-6 (outside), two at
   // x=-4 (inside).
-  int nLeft = clipQuad(GMANPoint(-6.0, -0.1, 5.0), GMANPoint(-4.0, -0.1, 5.0), GMANPoint(-4.0, 0.1, 5.0),
-                       GMANPoint(-6.0, 0.1, 5.0), vs);
+  auto nLeft = clipQuad(GMANPoint(-6.0, -0.1, 5.0), GMANPoint(-4.0, -0.1, 5.0), GMANPoint(-4.0, 0.1, 5.0),
+                        GMANPoint(-6.0, 0.1, 5.0), vs);
   check(nLeft == 4, "clip: a quad straddling the LEFT plane keeps 4 vertices");
 
   // RIGHT: boundary at x=+z=5. Two at x=6 (outside), two at x=4 (inside).
-  int nRight = clipQuad(GMANPoint(6.0, -0.1, 5.0), GMANPoint(4.0, -0.1, 5.0), GMANPoint(4.0, 0.1, 5.0),
-                        GMANPoint(6.0, 0.1, 5.0), vs);
+  auto nRight = clipQuad(GMANPoint(6.0, -0.1, 5.0), GMANPoint(4.0, -0.1, 5.0), GMANPoint(4.0, 0.1, 5.0),
+                         GMANPoint(6.0, 0.1, 5.0), vs);
   check(nRight == 4, "clip: a quad straddling the RIGHT plane keeps 4 vertices");
 
   // TOP: boundary at y=+z=5. Two at y=6 (outside), two at y=4 (inside).
-  int nTop = clipQuad(GMANPoint(-0.1, 6.0, 5.0), GMANPoint(0.1, 6.0, 5.0), GMANPoint(0.1, 4.0, 5.0),
-                      GMANPoint(-0.1, 4.0, 5.0), vs);
+  auto nTop = clipQuad(GMANPoint(-0.1, 6.0, 5.0), GMANPoint(0.1, 6.0, 5.0), GMANPoint(0.1, 4.0, 5.0),
+                       GMANPoint(-0.1, 4.0, 5.0), vs);
   check(nTop == 4, "clip: a quad straddling the TOP plane keeps 4 vertices");
 
   // BOTTOM: boundary at y=-z=-5. Two at y=-6 (outside), two at y=-4
   // (inside).
-  int nBottom = clipQuad(GMANPoint(-0.1, -6.0, 5.0), GMANPoint(0.1, -6.0, 5.0), GMANPoint(0.1, -4.0, 5.0),
-                         GMANPoint(-0.1, -4.0, 5.0), vs);
+  auto nBottom = clipQuad(GMANPoint(-0.1, -6.0, 5.0), GMANPoint(0.1, -6.0, 5.0), GMANPoint(0.1, -4.0, 5.0),
+                          GMANPoint(-0.1, -4.0, 5.0), vs);
   check(nBottom == 4, "clip: a quad straddling the BOTTOM plane keeps 4 vertices");
 
   // BACK (far): boundary at z=100. Two at z=110 (outside), two at z=90
   // (inside). x,y stay near 0 so no side plane also clips.
-  int nBack = clipQuad(GMANPoint(-0.1, -0.1, 110.0), GMANPoint(0.1, -0.1, 110.0), GMANPoint(0.1, 0.1, 90.0),
-                       GMANPoint(-0.1, 0.1, 90.0), vs);
+  auto nBack = clipQuad(GMANPoint(-0.1, -0.1, 110.0), GMANPoint(0.1, -0.1, 110.0), GMANPoint(0.1, 0.1, 90.0),
+                        GMANPoint(-0.1, 0.1, 90.0), vs);
   check(nBack == 4, "clip: a quad straddling the BACK (far) plane keeps 4 vertices");
 }
 
 // ---- proof item 5: backface culling gated on RiSides/RiOrientation ----
 void testBackfaceCulling() {
-  GMANOptions::ScreenWindowStruct sw = squareWindow();
+  auto sw = squareWindow();
   GMANMatrix4 identity;
-  gman::VSPerspective vs(100, 100, sw, identity, 90.0, 1.0, 100.0);
+  auto vs = gman::VSPerspective(100, 100, sw, identity, 90.0, 1.0, 100.0);
 
   GMANVertex p0, p1, p2, p3;
   p0.setLocation(GMANPoint(-1.0, -1.0, 5.0));
@@ -248,7 +248,7 @@ void testBackfaceCulling() {
 
   // Wound so cross(e1,e2) points toward +z -- facing the camera.
   GMANVertex* windingFacing[4] = {&p0, &p1, &p2, &p3};
-  GMANFace facing(windingFacing, nullptr);
+  auto facing = GMANFace(windingFacing, nullptr);
   facing.calcNormal();
   facing.setSides(1);
   facing.setOrientation(RI_OUTSIDE);
@@ -257,7 +257,7 @@ void testBackfaceCulling() {
 
   // Reverse winding -- normal flips to -z, facing away.
   GMANVertex* windingAway[4] = {&p0, &p3, &p2, &p1};
-  GMANFace away(windingAway, nullptr);
+  auto away = GMANFace(windingAway, nullptr);
   away.calcNormal();
   away.setSides(1);
   away.setOrientation(RI_OUTSIDE);
@@ -279,9 +279,9 @@ void testBackfaceCulling() {
 
 // ---- the perspective culling term ----
 void testPerspectiveCullingNearSilhouette() {
-  GMANOptions::ScreenWindowStruct sw = squareWindow();
+  auto sw = squareWindow();
   GMANMatrix4 identity;
-  gman::VSPerspective vs(100, 100, sw, identity, 90.0, 1.0, 100.0);
+  auto vs = gman::VSPerspective(100, 100, sw, identity, 90.0, 1.0, 100.0);
 
   // A small quad centered at (5, 0, 0.01), spanned by e1=(0,0.02,0) and
   // e2=(0.00002,0.02,0.02) -- both perpendicular to (1, 0, -0.001), so
@@ -290,14 +290,14 @@ void testPerspectiveCullingNearSilhouette() {
   // off to one side. calcNormal computes cross(v1-v0, v2-v0) = cross(e1,
   // e2) = (0.0004, 0, -0.0000004): direction (1, 0, -0.001), confirmed
   // below before this relies on it.
-  GMANPoint centroid(5.0, 0.0, 0.01);
+  auto centroid = GMANPoint(5.0, 0.0, 0.01);
   GMANVertex q0, q1, q2, q3;
   q0.setLocation(GMANPoint(centroid.getX() - 0.00001, centroid.getY() - 0.01, centroid.getZ() - 0.01));
   q1.setLocation(GMANPoint(centroid.getX() - 0.00001, centroid.getY() + 0.01, centroid.getZ() - 0.01));
   q2.setLocation(GMANPoint(centroid.getX() + 0.00001, centroid.getY() + 0.01, centroid.getZ() + 0.01));
   q3.setLocation(GMANPoint(centroid.getX() + 0.00001, centroid.getY() - 0.01, centroid.getZ() + 0.01));
   GMANVertex* verts[4] = {&q0, &q1, &q2, &q3};
-  GMANFace face(verts, nullptr);
+  auto face = GMANFace(verts, nullptr);
   face.calcNormal();
 
   // Confirms the hand derivation above landed where intended before

@@ -77,9 +77,9 @@ bool pointsNear(const GMANPoint& a, const GMANPoint& b, RtFloat tol) {
 void testBilinearHandComputed() {
   RtFloat p[18] = {0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 2, 1, 0};
   GMANParameterList pl;
-  GMANPatchMesh mesh((RtToken) "bilinear", p, 3, (RtToken)RI_NONPERIODIC, 2, (RtToken)RI_NONPERIODIC, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bilinear", p, 3, (RtToken)RI_NONPERIODIC, 2, (RtToken)RI_NONPERIODIC, pl);
 
-  GMANPoint loc = mesh.getLocation(0.75, 0.5);
+  auto loc = mesh.getLocation(0.75, 0.5);
   check(near3(loc, 1.5, 0.5, 0.0, 1e-5), "bilinear PatchMesh: getLocation(0.75,0.5) on a 3x2 nonperiodic "
                                          "grid matches the hand-computed (1.5,0.5,0)");
 }
@@ -92,20 +92,20 @@ void testBilinearHandComputed() {
 // a different sub-patch, the same point.
 void testBilinearPeriodicClosure() {
   RtFloat p[18];
-  for (int j = 0; j < 2; ++j) {
-    for (int i = 0; i < 3; ++i) {
-      double angle = 2.0 * std::numbers::pi * i / 3.0;
-      RtFloat* dst = &p[3 * (i + 3 * j)];
+  for (auto j = 0; j < 2; ++j) {
+    for (auto i = 0; i < 3; ++i) {
+      auto angle = 2.0 * std::numbers::pi * i / 3.0;
+      auto* dst = &p[3 * (i + 3 * j)];
       dst[0] = (RtFloat)std::cos(angle);
       dst[1] = (RtFloat)std::sin(angle);
       dst[2] = (RtFloat)j;
     }
   }
   GMANParameterList pl;
-  GMANPatchMesh mesh((RtToken) "bilinear", p, 3, (RtToken)RI_PERIODIC, 2, (RtToken)RI_NONPERIODIC, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bilinear", p, 3, (RtToken)RI_PERIODIC, 2, (RtToken)RI_NONPERIODIC, pl);
 
-  GMANPoint atOne = mesh.getLocation(1.0, 0.25);
-  GMANPoint atZero = mesh.getLocation(0.0, 0.25);
+  auto atOne = mesh.getLocation(1.0, 0.25);
+  auto atZero = mesh.getLocation(0.0, 0.25);
   check(pointsNear(atOne, atZero, 1e-4), "bilinear PatchMesh: a periodic u axis closes u=1.0 onto u=0.0");
 }
 
@@ -121,14 +121,14 @@ void testBilinearPeriodicClosure() {
 // (see gmanbasis.cpp's offset()/bicubicMesh() commentary).
 void testBicubicCornerHandComputed() {
   RtFloat p[48];
-  for (int i = 0; i < 48; ++i) {
+  for (auto i = 0; i < 48; ++i) {
     p[i] = (RtFloat)i;
   }
   GMANParameterList pl;
   GMANBasis basis;
-  GMANPatchMesh mesh((RtToken) "bicubic", p, 4, (RtToken)RI_NONPERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bicubic", p, 4, (RtToken)RI_NONPERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
 
-  GMANPoint corner = mesh.getLocation(1.0, 1.0);
+  auto corner = mesh.getLocation(1.0, 1.0);
   check(near3(corner, 45.0, 46.0, 47.0, 1e-3), "bicubic PatchMesh: getLocation(1,1) on a 4x4 nonperiodic grid "
                                                "matches the last control point (45,46,47)");
 }
@@ -145,14 +145,14 @@ void testBicubicCornerHandComputed() {
 // sub-patch, or offset() wrapping when it should not.
 void testBicubicMultiPatchCornerHandComputed() {
   RtFloat p[84];
-  for (int i = 0; i < 84; ++i) {
+  for (auto i = 0; i < 84; ++i) {
     p[i] = (RtFloat)i;
   }
   GMANParameterList pl;
   GMANBasis basis;
-  GMANPatchMesh mesh((RtToken) "bicubic", p, 7, (RtToken)RI_NONPERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bicubic", p, 7, (RtToken)RI_NONPERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
 
-  GMANPoint corner = mesh.getLocation(1.0, 1.0);
+  auto corner = mesh.getLocation(1.0, 1.0);
   check(near3(corner, 81.0, 82.0, 83.0, 1e-3), "bicubic PatchMesh: getLocation(1,1) on a 7x4 nonperiodic grid "
                                                "(two u sub-patches) matches the last control point (81,82,83)");
 }
@@ -166,15 +166,15 @@ void testBicubicMultiPatchCornerHandComputed() {
 // not read one past the nu points that exist.
 void testBicubicPeriodicClosure() {
   RtFloat p[72];
-  for (int i = 0; i < 72; ++i) {
+  for (auto i = 0; i < 72; ++i) {
     p[i] = (RtFloat)i;
   }
   GMANParameterList pl;
   GMANBasis basis;
-  GMANPatchMesh mesh((RtToken) "bicubic", p, 6, (RtToken)RI_PERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bicubic", p, 6, (RtToken)RI_PERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
 
-  GMANPoint atOne = mesh.getLocation(1.0, 0.3);
-  GMANPoint atZero = mesh.getLocation(0.0, 0.3);
+  auto atOne = mesh.getLocation(1.0, 0.3);
+  auto atZero = mesh.getLocation(0.0, 0.3);
   check(pointsNear(atOne, atZero, 1e-2), "bicubic PatchMesh: a periodic u axis closes u=1.0 onto u=0.0");
 }
 
@@ -198,18 +198,18 @@ void testBicubicBSplinePeriodicClosureAtMinimum() {
   GMANMatrix4 uMat, vMat;
   uMat = GMANMatrix4(RiBSplineBasis);
   vMat = GMANMatrix4(RiBSplineBasis);
-  GMANBasis basis(uMat, 1, vMat, 1);
+  auto basis = GMANBasis(uMat, 1, vMat, 1);
 
   // nu=3 periodic (the step=1 floor), nv=4 nonperiodic (one v sub-patch).
   RtFloat p[36];
-  for (int i = 0; i < 36; ++i) {
+  for (auto i = 0; i < 36; ++i) {
     p[i] = (RtFloat)i;
   }
   GMANParameterList pl;
-  GMANPatchMesh mesh((RtToken) "bicubic", p, 3, (RtToken)RI_PERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bicubic", p, 3, (RtToken)RI_PERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
 
-  GMANPoint atOne = mesh.getLocation(1.0, 0.4);
-  GMANPoint atZero = mesh.getLocation(0.0, 0.4);
+  auto atOne = mesh.getLocation(1.0, 0.4);
+  auto atZero = mesh.getLocation(0.0, 0.4);
   check(pointsNear(atOne, atZero, 1e-2), "bicubic PatchMesh, step=1 basis: a periodic u axis at nu=3 (the "
                                          "step=1 safety floor) closes u=1.0 onto u=0.0");
 }
@@ -224,14 +224,14 @@ void testBicubicBSplinePeriodicClosureAtMinimum() {
 // 0..71 in order.
 void testMixedWrapCornerHandComputed() {
   RtFloat p[72];
-  for (int i = 0; i < 72; ++i) {
+  for (auto i = 0; i < 72; ++i) {
     p[i] = (RtFloat)i;
   }
   GMANParameterList pl;
   GMANBasis basis;
-  GMANPatchMesh mesh((RtToken) "bicubic", p, 6, (RtToken)RI_PERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
+  auto mesh = GMANPatchMesh((RtToken) "bicubic", p, 6, (RtToken)RI_PERIODIC, 4, (RtToken)RI_NONPERIODIC, basis, pl);
 
-  GMANPoint corner = mesh.getLocation(1.0, 1.0);
+  auto corner = mesh.getLocation(1.0, 1.0);
   check(near3(corner, 54.0, 55.0, 56.0, 1e-3), "bicubic PatchMesh, mixed wrap: getLocation(1,1) matches "
                                                "point(0,3) = (54,55,56)");
 }
@@ -246,14 +246,14 @@ void testMixedWrapCornerHandComputed() {
 // reach.
 void testNonperiodicBicubicZeroStepRejected() {
   RtFloat p[36];
-  for (int i = 0; i < 36; ++i) {
+  for (auto i = 0; i < 36; ++i) {
     p[i] = (RtFloat)i;
   }
   GMANDictionary dictionary;
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {p};
-  GMANParameterList pl(dictionary, 1, tokens, parms, /*vertex=*/12,
-                       /*varying=*/12, /*uniform=*/1);
+  auto pl = GMANParameterList(dictionary, 1, tokens, parms, /*vertex=*/12,
+                              /*varying=*/12, /*uniform=*/1);
 
   GMANOptions options;
   GMANAttributes attr;
@@ -273,10 +273,10 @@ void testNonperiodicBicubicZeroStepRejected() {
 int runGman(std::string const& gman, std::string const& rib) { return ::runGman(gman, {rib}).exitStatus; }
 
 bool regionHasContent(const GmanImage& img, uint32_t x0, uint32_t x1, uint32_t y0, uint32_t y1) {
-  const uint32_t bg = img.at(0, 0);
+  const auto bg = img.at(0, 0);
   for (uint32_t y = y0; y < y1; ++y) {
     for (uint32_t x = x0; x < x1; ++x) {
-      uint32_t p = img.at(x, y);
+      auto p = img.at(x, y);
       if (std::abs(int(TIFFGetR(p)) - int(TIFFGetR(bg))) > 8 || std::abs(int(TIFFGetG(p)) - int(TIFFGetG(bg))) > 8 ||
           std::abs(int(TIFFGetB(p)) - int(TIFFGetB(bg))) > 8) {
         return true;
@@ -291,15 +291,15 @@ bool regionHasContent(const GmanImage& img, uint32_t x0, uint32_t x1, uint32_t y
 // (Translate 1 0 0) -- the Sphere renders in every case, including the
 // invalid-dimension fixture, so a left-half failure is PatchMesh's own.
 void checkFixtureRenders(const std::string& gman, const std::string& ribDir, const std::string& name) {
-  const std::string rib = ribDir + "/" + name + ".rib";
+  const auto rib = ribDir + "/" + name + ".rib";
   check(runGman(gman, rib) == 0, name + ".rib renders (exit 0)");
 
-  GmanImage img = readGmanTIFF(name + ".tif");
+  auto img = readGmanTIFF(name + ".tif");
   check(img.ok, name + ".rib: TIFF read back");
   if (!img.ok) {
     return;
   }
-  const uint32_t mid = img.width / 2;
+  const auto mid = img.width / 2;
   check(regionHasContent(img, 0, mid, 0, img.height), name + ": PatchMesh renders (left half)");
   check(regionHasContent(img, mid, img.width, 0, img.height), name + ": control Sphere renders (right half)");
 }
@@ -312,15 +312,15 @@ void checkFixtureRenders(const std::string& gman, const std::string& ribDir, con
 // dimension or step that trips the rejection.
 void checkFixtureFallsBack(const std::string& gman, const std::string& ribDir, const std::string& name,
                            const std::string& why) {
-  const std::string rib = ribDir + "/malformed/" + name + ".rib";
+  const auto rib = ribDir + "/malformed/" + name + ".rib";
   check(runGman(gman, rib) == 0, name + ".rib renders without crashing (exit 0)");
 
-  GmanImage img = readGmanTIFF(name + ".tif");
+  auto img = readGmanTIFF(name + ".tif");
   check(img.ok, name + ".rib: TIFF read back");
   if (!img.ok) {
     return;
   }
-  const uint32_t mid = img.width / 2;
+  const auto mid = img.width / 2;
   check(!regionHasContent(img, 0, mid, 0, img.height), name + ": " + why + " -- nothing renders on the PatchMesh side");
   check(regionHasContent(img, mid, img.width, 0, img.height),
         name + ": control Sphere still renders, isolating the fallback "

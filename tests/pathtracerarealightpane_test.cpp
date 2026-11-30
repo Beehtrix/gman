@@ -85,7 +85,7 @@ void testPaneBetweenSphereAndFloor() {
   options.setBackground(GMANColor(0.0f, 0.0f, 0.0f));
 
   GMANMatrix4 const identity;
-  gman::VSPerspective viewingSys(kFloorRes, kFloorRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
+  auto viewingSys = gman::VSPerspective(kFloorRes, kFloorRes, squareScreenWindow(), identity, 90.0f, 0.5f, 50.0f);
 
   GMANPathtraceRenderer renderer;
   GMANWorld world;
@@ -99,7 +99,7 @@ void testPaneBetweenSphereAndFloor() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kSphereCentreX, kSphereCentreY, kSphereCentreZ);
-  GMANTransform const transform = makeTransform(place);
+  auto const transform = makeTransform(place);
   auto sphereOwner =
       gman::make<GMANRaySphere>(kSphereRadius, -kSphereRadius, kSphereRadius, 360.0f, GMANParameterList(), transform);
   auto* const sphere = sphereOwner.get();
@@ -121,7 +121,7 @@ void testPaneBetweenSphereAndFloor() {
   check(gman::primitiveMagnitude(pane->getBBox()) >= 4.0f * gman::primitiveMagnitude(sphere->getBBox()),
         "pane: primitiveMagnitude of its own bbox is at least 4x the emitter's");
 
-  GMANFrameBuffer frameBuffer(kFloorRes, kFloorRes, options.getBackground());
+  auto frameBuffer = GMANFrameBuffer(kFloorRes, kFloorRes, options.getBackground());
   GMANAttributes const attr;
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
   check(renderer.droppedPathCount() == 0, "pane between sphere and floor: droppedPathCount() is 0");
@@ -129,18 +129,18 @@ void testPaneBetweenSphereAndFloor() {
   std::vector<double> residuals[3];
   std::vector<double> expectedByChannel[3];
   std::size_t measuredCount = 0;
-  for (int py = 0; py < kFloorRes; ++py) {
-    for (int px = 0; px < kFloorRes; ++px) {
+  for (auto py = 0; py < kFloorRes; ++py) {
+    for (auto px = 0; px < kFloorRes; ++px) {
       if (!pixelMeasured(viewingSys, px, py)) {
         continue;
       }
       ++measuredCount;
-      GMANColor const unblocked = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius,
-                                                              kSphereCentreX, kSphereCentreY, kSphereCentreZ);
+      auto const unblocked = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
+                                                         kSphereCentreY, kSphereCentreZ);
       GMANColor const expected(unblocked.getRed() * kPaneOs, unblocked.getGreen() * kPaneOs,
                                unblocked.getBlue() * kPaneOs);
-      GMANColor const actual = frameBuffer.getPixel(px, py);
-      for (int c = 0; c < 3; ++c) {
+      auto const actual = frameBuffer.getPixel(px, py);
+      for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expected, c));
         expectedByChannel[c].push_back(channel(expected, c));
       }
