@@ -153,13 +153,13 @@ template <typename T, std::size_t N> bool invert(T const (&m)[N][N], T (&inverse
         sum -= f.lu[i][j] * x[j];
       }
       x[i] = sum / f.lu[i][i];
+      if (!std::isfinite(x[i])) {
+        return false;
+      }
     }
     for (std::size_t i = 0; i < N; ++i) {
       solved[i][c] = x[i];
     }
-  }
-  if (!allFinite(solved)) {
-    return false;
   }
   for (std::size_t i = 0; i < N; ++i) {
     for (std::size_t j = 0; j < N; ++j) {
