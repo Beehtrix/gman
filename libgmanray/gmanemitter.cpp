@@ -48,6 +48,7 @@
 #include "gmanraypolygonmesh.h"
 #include "gmanrayprimitive.h"
 #include "gmanraysphere.h"
+#include "gmanreal.h"
 #include "gmanshading.h"
 #include "gmanvector.h"
 #include "gmanworld.h"
@@ -57,8 +58,9 @@ namespace gman {
 
 namespace {
 
-constexpr double kReflexTurnTolerance = 1.0e-5;
-constexpr double kLargestBelowOne = 1.0 - std::numeric_limits<double>::epsilon() / 2.0;
+constexpr WideReal kReflexTurnTolerance = 1.0e-5;
+constexpr WideReal kLargestBelowOne = 1.0 - std::numeric_limits<WideReal>::epsilon() / 2.0;
+constexpr WideReal kNotANumber = std::numeric_limits<WideReal>::quiet_NaN();
 
 // Scales the radius of a full disk of a disk sector's area into the distance
 // below which a receiving point draws through the sector's bounding rectangle
@@ -68,7 +70,7 @@ constexpr double kLargestBelowOne = 1.0 - std::numeric_limits<double>::epsilon()
 // 0.75 the choice keeps the noise within 1.08 times the better strategy's
 // for a full disk and within 1.23 times for 30 to 270 degree sectors, over
 // views 0 to 89 degrees off the normal and 1, 4 and 16 draws.
-constexpr double kDiskNearField = 0.75;
+constexpr WideReal kDiskNearField = 0.75;
 
 // Scales a partial sphere's radius into the distance from its full sphere's
 // surface below which a receiving point draws in the cone the full sphere
@@ -77,7 +79,11 @@ constexpr double kDiskNearField = 0.75;
 // times on a small cap seen from afar, and the draw by area everywhere by up
 // to 5.5 times near any zone; at 1.5 the choice keeps the noise within 1.74
 // times the better strategy's over six zones seen from twelve views.
-constexpr double kZoneNearField = 1.5;
+constexpr WideReal kZoneNearField = 1.5;
+
+// A point or direction in WideReal, the precision the solid-angle draws keep
+// from a receiving point to the point they place.
+using WideVector = Vector<WideReal>;
 
 // The placement a shape without one answers: empty, as a singular placement is.
 const auto kNoPlacement = std::optional<InvertibleMatrix>();
@@ -185,7 +191,7 @@ std::optional<InvertibleMatrix> const& emittingShapeObjectToCamera(GMANRayPrimit
 
 // shape's own uniform-by-area draw, in object space, for a GMANRaySphere or
 // GMANRayDisk; the origin, normal untouched, for a shape of any other type.
-GMANPoint emittingShapeSamplePoint(GMANRayPrimitive const& shape, double u1, double u2, GMANVector& normal) {
+GMANPoint emittingShapeSamplePoint(GMANRayPrimitive const& shape, WideReal u1, WideReal u2, GMANVector& normal) {
   return std::visit(
       Overloaded{[u1, u2, &normal](GMANRaySphere const* sphere) { return sphere->samplePoint(u1, u2, normal); },
                  [u1, u2, &normal](GMANRayDisk const* disk) { return disk->samplePoint(u1, u2, normal); },
@@ -222,120 +228,122 @@ bool finitePoint(GMANPoint const& p) {
   return std::isfinite(p.getX()) && std::isfinite(p.getY()) && std::isfinite(p.getZ());
 }
 
-// A point or direction in double, the precision the solid-angle draws keep
-// from a receiving point to the point they place.
-struct DoubleVector {
-  double x;
-  double y;
-  double z;
-};
-
-DoubleVector operator+(DoubleVector const& a, DoubleVector const& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-
-DoubleVector operator-(DoubleVector const& a, DoubleVector const& b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-
-DoubleVector operator-(DoubleVector const& a) { return {-a.x, -a.y, -a.z}; }
-
-DoubleVector operator*(double s, DoubleVector const& a) { return {s * a.x, s * a.y, s * a.z}; }
-
-double dot(DoubleVector const& a, DoubleVector const& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-
-DoubleVector cross(DoubleVector const& a, DoubleVector const& b) {
-  return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+bool finiteVector(WideVector const& a) {
+  return std::isfinite(a.getX()) && std::isfinite(a.getY()) && std::isfinite(a.getZ());
 }
 
-double length(DoubleVector const& a) { return std::sqrt(dot(a, a)); }
+WideVector widePoint(GMANPoint const& p) { return WideVector(p.getX(), p.getY(), p.getZ()); }
 
-// a over its length: not finite for a zero or non-finite a.
-DoubleVector normalized(DoubleVector const& a) { return (1.0 / length(a)) * a; }
-
-bool finiteVector(DoubleVector const& a) { return std::isfinite(a.x) && std::isfinite(a.y) && std::isfinite(a.z); }
-
-DoubleVector toDouble(GMANPoint const& p) { return {p.getX(), p.getY(), p.getZ()}; }
-
-DoubleVector toDouble(GMANVector const& v) { return {v.getX(), v.getY(), v.getZ()}; }
-
-GMANPoint toPoint(DoubleVector const& a) {
-  return GMANPoint(static_cast<RtFloat>(a.x), static_cast<RtFloat>(a.y), static_cast<RtFloat>(a.z));
+GMANPoint toPoint(WideVector const& a) {
+  return GMANPoint(static_cast<RtFloat>(a.getX()), static_cast<RtFloat>(a.getY()), static_cast<RtFloat>(a.getZ()));
 }
 
-GMANVector toVector(DoubleVector const& a) {
-  return GMANVector(static_cast<RtFloat>(a.x), static_cast<RtFloat>(a.y), static_cast<RtFloat>(a.z));
+// v over its length; empty where that length is under RI_EPSILON or not a
+// number, where Vector::normalize leaves v as it is.
+std::optional<WideVector> unitVector(WideVector v) {
+  if (!(v.magnitude() >= RI_EPSILON)) {
+    return std::nullopt;
+  }
+  return v.normalize();
 }
 
 // x, or 0 for a negative x, as a square root's argument rounding may push
 // below 0; not a number when x is not.
-double nonNegative(double x) { return (x < 0.0) ? 0.0 : x; }
+WideReal nonNegative(WideReal x) { return (x < 0.0) ? 0.0 : x; }
 
 // The angle between unit vectors u and v, accurate near 0 and near pi; not a
 // number when either is not.
-double angleBetween(DoubleVector const& u, DoubleVector const& v) {
-  if (dot(u, v) < 0.0) {
-    return std::numbers::pi - 2.0 * std::asin(std::clamp(length(u + v) / 2.0, 0.0, 1.0));
+WideReal angleBetween(WideVector const& u, WideVector const& v) {
+  if (u.dot(v) < 0.0) {
+    return std::numbers::pi_v<WideReal> - 2.0 * std::asin(std::clamp((u + v).magnitude() / 2.0, 0.0, 1.0));
   }
-  return 2.0 * std::asin(std::clamp(length(v - u) / 2.0, 0.0, 1.0));
+  return 2.0 * std::asin(std::clamp((v - u).magnitude() / 2.0, 0.0, 1.0));
 }
 
 // The spherical triangle a triangle subtends from a point: the unit
 // directions a, b and c to its corners, the interior angle alpha at a and
-// its solid angle, the interior angles' sum less pi (Girard's theorem). Not
-// finite when two directions coincide or a corner lies at the point.
+// its solid angle, the interior angles' sum less pi (Girard's theorem).
 struct SphericalTriangle {
-  DoubleVector a;
-  DoubleVector b;
-  DoubleVector c;
-  double alpha;
-  double solidAngle;
+  WideVector a;
+  WideVector b;
+  WideVector c;
+  WideReal alpha;
+  WideReal solidAngle;
 };
 
-SphericalTriangle sphericalTriangle(DoubleVector const& p, DoubleVector const& v0, DoubleVector const& v1,
-                                    DoubleVector const& v2) {
-  SphericalTriangle triangle;
-  triangle.a = normalized(v0 - p);
-  triangle.b = normalized(v1 - p);
-  triangle.c = normalized(v2 - p);
-  const auto ab = normalized(cross(triangle.a, triangle.b));
-  const auto bc = normalized(cross(triangle.b, triangle.c));
-  const auto ca = normalized(cross(triangle.c, triangle.a));
-  triangle.alpha = angleBetween(ab, -ca);
-  const auto beta = angleBetween(bc, -ab);
-  const auto gamma = angleBetween(ca, -bc);
-  triangle.solidAngle = triangle.alpha + beta + gamma - std::numbers::pi;
-  return triangle;
+// Empty when a corner lies within RI_EPSILON of p or two corners lie in line
+// with it, where a direction or an edge's great circle has no unit vector.
+std::optional<SphericalTriangle> sphericalTriangle(WideVector const& p, WideVector const& v0, WideVector const& v1,
+                                                   WideVector const& v2) {
+  const auto a = unitVector(v0 - p);
+  const auto b = unitVector(v1 - p);
+  const auto c = unitVector(v2 - p);
+  if (!a || !b || !c) {
+    return std::nullopt;
+  }
+  const auto ab = unitVector(a->cross(*b));
+  const auto bc = unitVector(b->cross(*c));
+  const auto ca = unitVector(c->cross(*a));
+  if (!ab || !bc || !ca) {
+    return std::nullopt;
+  }
+  const auto alpha = angleBetween(*ab, -*ca);
+  const auto beta = angleBetween(*bc, -*ab);
+  const auto gamma = angleBetween(*ca, -*bc);
+  return SphericalTriangle{*a, *b, *c, alpha, alpha + beta + gamma - std::numbers::pi_v<WideReal>};
+}
+
+// The solid angle triangle (v0, v1, v2) subtends from p: 0 unless finite and
+// positive, and not a number where sphericalTriangle is empty. A sum carries
+// that signal to the draw that rejects it; a 0 would weigh the other
+// triangles alone and answer a finite solid angle too small.
+WideReal triangleSolidAngle(WideVector const& p, WideVector const& v0, WideVector const& v1, WideVector const& v2) {
+  const auto triangle = sphericalTriangle(p, v0, v1, v2);
+  if (!triangle) {
+    return kNotANumber;
+  }
+  const auto solidAngle = triangle->solidAngle;
+  return (std::isfinite(solidAngle) && solidAngle > 0.0) ? solidAngle : 0.0;
 }
 
 // A direction uniform over triangle's solid angle, by Arvo's inversion
 // ("Stratified sampling of spherical triangles", 1995): u1 sets the
 // sub-triangle area u1 * solidAngle, which fixes the point c' on arc ac, and
-// u2 sets the cosine z = 1 - u2 * (1 - c' . b) along arc bc'. Not finite
-// where the inversion fails.
-DoubleVector sphericalTriangleDirection(SphericalTriangle const& triangle, double u1, double u2) {
+// u2 sets the cosine z = 1 - u2 * (1 - c' . b) along arc bc'. Empty where the
+// inversion has no unit vector to a corner's arc; not finite where it fails.
+std::optional<WideVector> sphericalTriangleDirection(SphericalTriangle const& triangle, WideReal u1, WideReal u2) {
   const auto subArea = u1 * triangle.solidAngle;
   const auto s = std::sin(subArea - triangle.alpha);
   const auto t = std::cos(subArea - triangle.alpha);
   const auto cosAlpha = std::cos(triangle.alpha);
   const auto sinAlpha = std::sin(triangle.alpha);
   const auto u = t - cosAlpha;
-  const auto v = s + sinAlpha * dot(triangle.a, triangle.b);
+  const auto v = s + sinAlpha * triangle.a.dot(triangle.b);
   const auto q = std::clamp(((v * t - u * s) * cosAlpha - v) / ((v * s + u * t) * sinAlpha), -1.0, 1.0);
-  const auto awayFromA = normalized(triangle.c - dot(triangle.c, triangle.a) * triangle.a);
-  const auto cPrime = q * triangle.a + std::sqrt((1.0 - q) * (1.0 + q)) * awayFromA;
-  const auto oneMinusZ = u2 * (1.0 - dot(cPrime, triangle.b));
-  const auto awayFromB = normalized(cPrime - dot(cPrime, triangle.b) * triangle.b);
+  const auto awayFromA = unitVector(triangle.c - triangle.a * triangle.c.dot(triangle.a));
+  if (!awayFromA) {
+    return std::nullopt;
+  }
+  const auto cPrime = triangle.a * q + *awayFromA * std::sqrt((1.0 - q) * (1.0 + q));
+  const auto oneMinusZ = u2 * (1.0 - cPrime.dot(triangle.b));
+  const auto awayFromB = unitVector(cPrime - triangle.b * cPrime.dot(triangle.b));
+  if (!awayFromB) {
+    return std::nullopt;
+  }
   const auto sinZ = std::sqrt(nonNegative(oneMinusZ * (2.0 - oneMinusZ)));
-  return (1.0 - oneMinusZ) * triangle.b + sinZ * awayFromB;
+  return triangle.b * (1.0 - oneMinusZ) + *awayFromB * sinZ;
 }
 
 // The point where the ray from p along direction meets the plane of triangle
 // (v0, v1, v2); empty unless the ray meets it ahead of p at a finite point.
-std::optional<DoubleVector> rayPlanePoint(DoubleVector const& p, DoubleVector const& direction, DoubleVector const& v0,
-                                          DoubleVector const& v1, DoubleVector const& v2) {
-  const auto normal = cross(v1 - v0, v2 - v0);
-  const auto t = dot(v0 - p, normal) / dot(direction, normal);
+std::optional<WideVector> rayPlanePoint(WideVector const& p, WideVector const& direction, WideVector const& v0,
+                                        WideVector const& v1, WideVector const& v2) {
+  const auto normal = (v1 - v0).cross(v2 - v0);
+  const auto t = (v0 - p).dot(normal) / direction.dot(normal);
   if (!std::isfinite(t) || !(t > 0.0)) {
     return std::nullopt;
   }
-  const auto point = p + t * direction;
+  const auto point = p + direction * t;
   if (!finiteVector(point)) {
     return std::nullopt;
   }
@@ -346,39 +354,42 @@ std::optional<DoubleVector> rayPlanePoint(DoubleVector const& p, DoubleVector co
 // receiving point, the camera-space normal of its emitting side there, and
 // the density of the draw per unit solid angle.
 struct SolidAngleDraw {
-  DoubleVector point;
+  WideVector point;
   GMANVector normal;
-  double pdf;
+  WideReal pdf;
 };
 
 // The point of triangle (v0, v1, v2) seen from p along a direction drawn
 // uniformly in its solid angle, where that ray meets the triangle's plane;
 // empty when the direction or that point is not finite.
-std::optional<DoubleVector> pointInSphericalTriangle(DoubleVector const& p, DoubleVector const& v0,
-                                                     DoubleVector const& v1, DoubleVector const& v2, double u1,
-                                                     double u2) {
-  const auto direction = sphericalTriangleDirection(sphericalTriangle(p, v0, v1, v2), u1, u2);
-  if (!finiteVector(direction)) {
+std::optional<WideVector> pointInSphericalTriangle(WideVector const& p, WideVector const& v0, WideVector const& v1,
+                                                   WideVector const& v2, WideReal u1, WideReal u2) {
+  const auto triangle = sphericalTriangle(p, v0, v1, v2);
+  if (!triangle) {
     return std::nullopt;
   }
-  return rayPlanePoint(p, direction, v0, v1, v2);
+  const auto direction = sphericalTriangleDirection(*triangle, u1, u2);
+  if (!direction || !finiteVector(*direction)) {
+    return std::nullopt;
+  }
+  return rayPlanePoint(p, *direction, v0, v1, v2);
 }
 
 // density as a float, 0 unless that is finite and positive.
-RtFloat positiveDensity(double density) {
+RtFloat positiveDensity(WideReal density) {
   const auto rounded = static_cast<RtFloat>(density);
   return (std::isfinite(rounded) && rounded > 0.0f) ? rounded : 0.0f;
 }
 
 // The area of triangle (a, b, c) along normal, negative when it winds against
 // normal.
-double signedTriangleArea(GMANPoint const& a, GMANPoint const& b, GMANPoint const& c, GMANVector const& normal) {
+WideReal signedTriangleArea(GMANPoint const& a, GMANPoint const& b, GMANPoint const& c, GMANVector const& normal) {
   return 0.5 * GMANVector(a, b).cross(GMANVector(a, c)).dot(normal);
 }
 
 // The area of face's fan triangle (v0, v[i], v[i + 1]); 0 when it winds
 // against the face or is not finite.
-double fanTriangleArea(GMANRayPolygon const& face, std::size_t i) {
+WideReal fanTriangleArea(GMANRayPolygon const& face, std::size_t i) {
   auto const& loop = face.getOuterLoop();
   const auto area = signedTriangleArea(loop[0], loop[i], loop[i + 1], face.getPlaneNormal());
   return (std::isfinite(area) && area > 0.0) ? area : 0.0;
@@ -386,11 +397,11 @@ double fanTriangleArea(GMANRayPolygon const& face, std::size_t i) {
 
 // The sum of face's fan triangles' areas; 0 for a degenerate face, whose plane
 // normal is unset.
-double faceArea(GMANRayPolygon const& face) {
+WideReal faceArea(GMANRayPolygon const& face) {
   if (face.isDegenerate()) {
     return 0.0;
   }
-  auto area = 0.0;
+  auto area = WideReal{0.0};
   for (auto i = std::size_t{1}; i + 1 < face.getOuterLoop().size(); ++i) {
     area += fanTriangleArea(face, i);
   }
@@ -398,8 +409,8 @@ double faceArea(GMANRayPolygon const& face) {
 }
 
 // The sum of mesh's faces' areas.
-double meshArea(GMANRayPolygonMesh const& mesh) {
-  auto area = 0.0;
+WideReal meshArea(GMANRayPolygonMesh const& mesh) {
+  auto area = WideReal{0.0};
   for (auto f = std::size_t{0}; f < mesh.getFaceCount(); ++f) {
     area += faceArea(mesh.getFace(f));
   }
@@ -423,10 +434,10 @@ std::size_t distinctNeighbour(std::vector<GMANPoint> const& loop, std::size_t i,
 // Whether the turn at loop[i], its edges to its nearest distinct neighbours
 // crossed along normal, falls below -kReflexTurnTolerance times area; a
 // non-finite turn does not.
-bool reflexVertex(std::vector<GMANPoint> const& loop, std::size_t i, GMANVector const& normal, double area) {
+bool reflexVertex(std::vector<GMANPoint> const& loop, std::size_t i, GMANVector const& normal, WideReal area) {
   auto const& previous = loop[distinctNeighbour(loop, i, false)];
   auto const& next = loop[distinctNeighbour(loop, i, true)];
-  const auto turn = static_cast<double>(GMANVector(previous, loop[i]).cross(GMANVector(loop[i], next)).dot(normal));
+  const auto turn = static_cast<WideReal>(GMANVector(previous, loop[i]).cross(GMANVector(loop[i], next)).dot(normal));
   return turn < -kReflexTurnTolerance * area;
 }
 
@@ -470,27 +481,27 @@ void meshCentreAndRadius(GMANRayPolygonMesh const& mesh, GMANPoint& centre, RtFl
 
 // The solid angle from p of face's fan triangle (v0, v[i], v[i + 1]): 0
 // unless its area is positive, p lies strictly on the face's emitting side
-// and that solid angle is finite and positive.
-double fanTriangleSolidAngle(GMANRayPolygon const& face, std::size_t i, DoubleVector const& p) {
+// and that solid angle is finite and positive; not a number where
+// triangleSolidAngle is.
+WideReal fanTriangleSolidAngle(GMANRayPolygon const& face, std::size_t i, WideVector const& p) {
   if (!(fanTriangleArea(face, i) > 0.0)) {
     return 0.0;
   }
   auto const& loop = face.getOuterLoop();
-  const auto v0 = toDouble(loop[0]);
-  if (!(dot(p - v0, toDouble(face.getPlaneNormal())) > 0.0)) {
+  const auto v0 = widePoint(loop[0]);
+  if (!((p - v0).dot(WideVector(face.getPlaneNormal())) > 0.0)) {
     return 0.0;
   }
-  const auto solidAngle = sphericalTriangle(p, v0, toDouble(loop[i]), toDouble(loop[i + 1])).solidAngle;
-  return (std::isfinite(solidAngle) && solidAngle > 0.0) ? solidAngle : 0.0;
+  return triangleSolidAngle(p, v0, widePoint(loop[i]), widePoint(loop[i + 1]));
 }
 
 // The sum of face's fan triangles' solid angles from p; 0 for a degenerate
 // face, whose plane normal is unset.
-double faceSolidAngle(GMANRayPolygon const& face, DoubleVector const& p) {
+WideReal faceSolidAngle(GMANRayPolygon const& face, WideVector const& p) {
   if (face.isDegenerate()) {
     return 0.0;
   }
-  auto solidAngle = 0.0;
+  auto solidAngle = WideReal{0.0};
   for (auto i = std::size_t{1}; i + 1 < face.getOuterLoop().size(); ++i) {
     solidAngle += fanTriangleSolidAngle(face, i, p);
   }
@@ -498,9 +509,10 @@ double faceSolidAngle(GMANRayPolygon const& face, DoubleVector const& p) {
 }
 
 // The sum of mesh's faces' solid angles from p: the solid angle its emitting
-// sides subtend there, back-facing faces excluded.
-double meshSolidAngle(GMANRayPolygonMesh const& mesh, DoubleVector const& p) {
-  auto solidAngle = 0.0;
+// sides subtend there, back-facing faces excluded; not a number where any
+// face's is.
+WideReal meshSolidAngle(GMANRayPolygonMesh const& mesh, WideVector const& p) {
+  auto solidAngle = WideReal{0.0};
   for (auto f = std::size_t{0}; f < mesh.getFaceCount(); ++f) {
     solidAngle += faceSolidAngle(mesh.getFace(f), p);
   }
@@ -509,7 +521,7 @@ double meshSolidAngle(GMANRayPolygonMesh const& mesh, DoubleVector const& p) {
 
 struct Pick {
   std::size_t index;
-  double fraction;
+  WideReal fraction;
 };
 
 // The item whose interval in the running sum of weightOf(0 .. count - 1)
@@ -517,9 +529,9 @@ struct Pick {
 // positive weight when rounding leaves u * total past the sum; empty when no
 // weight is positive.
 template <class WeightOf>
-std::optional<Pick> pickByWeight(std::size_t count, double total, double u, WeightOf const& weightOf) {
+std::optional<Pick> pickByWeight(std::size_t count, WideReal total, WideReal u, WeightOf const& weightOf) {
   const auto target = u * total;
-  auto lower = 0.0;
+  auto lower = WideReal{0.0};
   std::optional<Pick> pick;
   for (auto i = std::size_t{0}; i < count; ++i) {
     const auto weight = weightOf(i);
@@ -540,10 +552,10 @@ std::optional<Pick> pickByWeight(std::size_t count, double total, double u, Weig
 // from p: u1 picks a face, then one of its fan triangles, each in proportion
 // to its solid angle, and the rescaled u1 and u2 draw a direction in that
 // triangle's spherical triangle. The density is 1 / that solid angle at
-// every point. Empty when the mesh subtends none from p or the draw is not
-// finite.
-std::optional<SolidAngleDraw> drawMeshBySolidAngle(GMANRayPolygonMesh const& mesh, DoubleVector const& p, double u1,
-                                                   double u2) {
+// every point. Empty when the mesh subtends none from p, a face has no unit
+// direction from p or the draw is not finite.
+std::optional<SolidAngleDraw> drawMeshBySolidAngle(GMANRayPolygonMesh const& mesh, WideVector const& p, WideReal u1,
+                                                   WideReal u2) {
   const auto total = meshSolidAngle(mesh, p);
   if (!std::isfinite(total) || !(total > 0.0)) {
     return std::nullopt;
@@ -561,7 +573,7 @@ std::optional<SolidAngleDraw> drawMeshBySolidAngle(GMANRayPolygonMesh const& mes
     return std::nullopt;
   }
   const auto i = trianglePick->index + 1;
-  const auto point = pointInSphericalTriangle(p, toDouble(loop[0]), toDouble(loop[i]), toDouble(loop[i + 1]),
+  const auto point = pointInSphericalTriangle(p, widePoint(loop[0]), widePoint(loop[i]), widePoint(loop[i + 1]),
                                               trianglePick->fraction, u2);
   if (!point) {
     return std::nullopt;
@@ -569,41 +581,43 @@ std::optional<SolidAngleDraw> drawMeshBySolidAngle(GMANRayPolygonMesh const& mes
   return SolidAngleDraw{*point, face.getPlaneNormal(), 1.0 / total};
 }
 
-// The row vector (v, w) times the affine matrix m, in double: m applied to
+// The row vector (v, w) times the affine matrix m, in WideReal: m applied to
 // the point v when w is 1 and to the direction v when w is 0.
-DoubleVector rowTimesMatrix(GMANMatrix4 const& m, DoubleVector const& v, double w) {
-  return {v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + w * m[3][0],
-          v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + w * m[3][1],
-          v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + w * m[3][2]};
+WideVector rowTimesMatrix(GMANMatrix4 const& m, WideVector const& v, WideReal w) {
+  return WideVector(v.getX() * m[0][0] + v.getY() * m[1][0] + v.getZ() * m[2][0] + w * m[3][0],
+                    v.getX() * m[0][1] + v.getY() * m[1][1] + v.getZ() * m[2][1] + w * m[3][1],
+                    v.getX() * m[0][2] + v.getY() * m[1][2] + v.getZ() * m[2][2] + w * m[3][2]);
 }
 
-// p carried into object space by the inverse of objectToCamera, in double.
-DoubleVector objectPoint(InvertibleMatrix const& objectToCamera, GMANPoint const& p) {
-  return rowTimesMatrix(objectToCamera.backward(), toDouble(p), 1.0);
+// p carried into object space by the inverse of objectToCamera, in WideReal.
+WideVector objectPoint(InvertibleMatrix const& objectToCamera, GMANPoint const& p) {
+  return rowTimesMatrix(objectToCamera.backward(), widePoint(p), 1.0);
 }
 
-// An object-space point placed in camera space by objectToCamera, in double.
-DoubleVector placedPoint(InvertibleMatrix const& objectToCamera, DoubleVector const& q) {
+// An object-space point placed in camera space by objectToCamera, in WideReal.
+WideVector placedPoint(InvertibleMatrix const& objectToCamera, WideVector const& q) {
   return rowTimesMatrix(objectToCamera.forward(), q, 1.0);
 }
 
 // thetamax in degrees clamped to [0, 360], as GMANDisk::area and
 // GMANDisk::samplePoint clamp it.
-double clampedDegrees(RtFloat thetamax) { return GMANMin(GMANMax(static_cast<double>(thetamax), 0.0), 360.0); }
+WideReal clampedDegrees(RtFloat thetamax) {
+  return GMANMin(GMANMax(static_cast<WideReal>(thetamax), WideReal{0.0}), WideReal{360.0});
+}
 
-double turnRadians(double degrees) { return degrees / 360.0 * 2.0 * std::numbers::pi; }
+WideReal turnRadians(WideReal degrees) { return degrees / 360.0 * 2.0 * std::numbers::pi_v<WideReal>; }
 
 // The smallest axis-aligned rectangle in a disk's plane holding its sector:
 // the centre, the arc's two ends and each axis point the arc passes.
 struct SectorBounds {
-  double xMin;
-  double xMax;
-  double yMin;
-  double yMax;
+  WideReal xMin;
+  WideReal xMax;
+  WideReal yMin;
+  WideReal yMax;
 };
 
 SectorBounds sectorBounds(GMANRayDisk const& disk) {
-  const auto radius = static_cast<double>(disk.getRadius());
+  const auto radius = static_cast<WideReal>(disk.getRadius());
   const auto degrees = clampedDegrees(disk.getThetaMax());
   const auto angle = turnRadians(degrees);
   auto bounds = SectorBounds{0.0, radius, 0.0, 0.0};
@@ -633,16 +647,16 @@ enum class DiskStrategy { none, rectangle, area };
 // the same density at the same p.
 DiskStrategy diskStrategy(GMANRayDisk const& disk, InvertibleMatrix const& objectToCamera, GMANPoint const& p) {
   const auto q = objectPoint(objectToCamera, p);
-  const auto height = static_cast<double>(disk.getHeight());
-  if (!(q.z < height)) {
+  const auto height = static_cast<WideReal>(disk.getHeight());
+  if (!(q.getZ() < height)) {
     return DiskStrategy::none;
   }
   const auto bounds = sectorBounds(disk);
-  const auto dx = q.x - std::clamp(q.x, bounds.xMin, bounds.xMax);
-  const auto dy = q.y - std::clamp(q.y, bounds.yMin, bounds.yMax);
-  const auto distance = length({dx, dy, q.z - height});
+  const auto dx = q.getX() - std::clamp(q.getX(), bounds.xMin, bounds.xMax);
+  const auto dy = q.getY() - std::clamp(q.getY(), bounds.yMin, bounds.yMax);
+  const auto distance = WideVector(dx, dy, q.getZ() - height).magnitude();
   const auto equivalentRadius =
-      static_cast<double>(disk.getRadius()) * std::sqrt(clampedDegrees(disk.getThetaMax()) / 360.0);
+      static_cast<WideReal>(disk.getRadius()) * std::sqrt(clampedDegrees(disk.getThetaMax()) / 360.0);
   if (distance < kDiskNearField * equivalentRadius) {
     return DiskStrategy::rectangle;
   }
@@ -651,9 +665,9 @@ DiskStrategy diskStrategy(GMANRayDisk const& disk, InvertibleMatrix const& objec
 
 // The disk's bounding rectangle placed in camera space, corners in order
 // around it from (xMin, yMin).
-std::array<DoubleVector, 4> rectangleCorners(GMANRayDisk const& disk, InvertibleMatrix const& objectToCamera) {
+std::array<WideVector, 4> rectangleCorners(GMANRayDisk const& disk, InvertibleMatrix const& objectToCamera) {
   const auto bounds = sectorBounds(disk);
-  const auto height = static_cast<double>(disk.getHeight());
+  const auto height = static_cast<WideReal>(disk.getHeight());
   return {placedPoint(objectToCamera, {bounds.xMin, bounds.yMin, height}),
           placedPoint(objectToCamera, {bounds.xMax, bounds.yMin, height}),
           placedPoint(objectToCamera, {bounds.xMax, bounds.yMax, height}),
@@ -661,36 +675,36 @@ std::array<DoubleVector, 4> rectangleCorners(GMANRayDisk const& disk, Invertible
 }
 
 // The solid angle from p of the rectangle's triangle t, (c0, c1, c2) or (c0,
-// c2, c3); 0 unless finite and positive.
-double rectangleTriangleSolidAngle(std::array<DoubleVector, 4> const& corners, DoubleVector const& p, std::size_t t) {
-  const auto solidAngle = sphericalTriangle(p, corners[0], corners[t + 1], corners[t + 2]).solidAngle;
-  return (std::isfinite(solidAngle) && solidAngle > 0.0) ? solidAngle : 0.0;
+// c2, c3); 0 unless finite and positive, not a number where triangleSolidAngle
+// is.
+WideReal rectangleTriangleSolidAngle(std::array<WideVector, 4> const& corners, WideVector const& p, std::size_t t) {
+  return triangleSolidAngle(p, corners[0], corners[t + 1], corners[t + 2]);
 }
 
-double rectangleSolidAngle(std::array<DoubleVector, 4> const& corners, DoubleVector const& p) {
+WideReal rectangleSolidAngle(std::array<WideVector, 4> const& corners, WideVector const& p) {
   return rectangleTriangleSolidAngle(corners, p, 0) + rectangleTriangleSolidAngle(corners, p, 1);
 }
 
 // The angle of the object-space point (x, y) about z from the +x axis, in
 // [0, 2 pi), as GMANDisk::samplePoint and GMANSphere::samplePoint sweep it.
-double turnAngle(double x, double y) {
+WideReal turnAngle(WideReal x, WideReal y) {
   const auto angle = std::atan2(y, x);
   if (angle < 0.0) {
-    return angle + 2.0 * std::numbers::pi;
+    return angle + 2.0 * std::numbers::pi_v<WideReal>;
   }
   return angle;
 }
 
 // Whether the object-space point (x, y) lies within thetamax of the +x axis
 // about z.
-bool withinThetaMax(RtFloat thetamax, double x, double y) {
+bool withinThetaMax(RtFloat thetamax, WideReal x, WideReal y) {
   return turnAngle(x, y) <= turnRadians(clampedDegrees(thetamax));
 }
 
 // Whether the object-space point (x, y) of the disk's plane lies within its
 // radius and thetamax, measured as GMANDisk::samplePoint measures them.
-bool inSector(GMANRayDisk const& disk, double x, double y) {
-  if (!(std::sqrt(x * x + y * y) <= static_cast<double>(disk.getRadius()))) {
+bool inSector(GMANRayDisk const& disk, WideReal x, WideReal y) {
+  if (!(std::sqrt(x * x + y * y) <= static_cast<WideReal>(disk.getRadius()))) {
     return false;
   }
   return withinThetaMax(disk.getThetaMax(), x, y);
@@ -702,7 +716,7 @@ bool inSector(GMANRayDisk const& disk, double x, double y) {
 // The density is 1 / the rectangle's solid angle. Empty for a rejected or
 // non-finite draw.
 std::optional<SolidAngleDraw> drawDiskBySolidAngle(GMANRayDisk const& disk, InvertibleMatrix const& objectToCamera,
-                                                   DoubleVector const& p, double u1, double u2) {
+                                                   WideVector const& p, WideReal u1, WideReal u2) {
   const auto corners = rectangleCorners(disk, objectToCamera);
   const auto total = rectangleSolidAngle(corners, p);
   if (!std::isfinite(total) || !(total > 0.0)) {
@@ -721,12 +735,12 @@ std::optional<SolidAngleDraw> drawDiskBySolidAngle(GMANRayDisk const& disk, Inve
   const auto alongX = corners[1] - corners[0];
   const auto alongY = corners[3] - corners[0];
   const auto offset = *point - corners[0];
-  const auto xx = dot(alongX, alongX);
-  const auto xy = dot(alongX, alongY);
-  const auto yy = dot(alongY, alongY);
+  const auto xx = alongX.dot(alongX);
+  const auto xy = alongX.dot(alongY);
+  const auto yy = alongY.dot(alongY);
   const auto determinant = xx * yy - xy * xy;
-  const auto s = (yy * dot(offset, alongX) - xy * dot(offset, alongY)) / determinant;
-  const auto t = (xx * dot(offset, alongY) - xy * dot(offset, alongX)) / determinant;
+  const auto s = (yy * offset.dot(alongX) - xy * offset.dot(alongY)) / determinant;
+  const auto t = (xx * offset.dot(alongY) - xy * offset.dot(alongX)) / determinant;
   const auto bounds = sectorBounds(disk);
   if (!inSector(disk, bounds.xMin + s * (bounds.xMax - bounds.xMin), bounds.yMin + t * (bounds.yMax - bounds.yMin))) {
     return std::nullopt;
@@ -751,8 +765,8 @@ enum class SphereStrategy { none, cone, area };
 // The one decision sample() and lightSolidAnglePdf() share, so both answer
 // the same density at the same p.
 SphereStrategy sphereStrategy(GMANRaySphere const& sphere, InvertibleMatrix const& objectToCamera, GMANPoint const& p) {
-  const auto radius = static_cast<double>(sphere.getRadius());
-  const auto distance = length(objectPoint(objectToCamera, p));
+  const auto radius = static_cast<WideReal>(sphere.getRadius());
+  const auto distance = objectPoint(objectToCamera, p).magnitude();
   if (!(distance > radius)) {
     return SphereStrategy::none;
   }
@@ -767,37 +781,48 @@ SphereStrategy sphereStrategy(GMANRaySphere const& sphere, InvertibleMatrix cons
 // toward q, q's distance, 1 - cos theta_max computed as sin^2 / (1 + cos),
 // and the cone's solid angle 2 pi (1 - cos theta_max).
 struct SphereCone {
-  DoubleVector outward;
-  double distance;
-  double oneMinusCos;
-  double solidAngle;
+  WideVector outward;
+  WideReal distance;
+  WideReal oneMinusCos;
+  WideReal solidAngle;
 };
 
-SphereCone sphereCone(DoubleVector const& q, double radius) {
+// Empty when q lies within RI_EPSILON of the centre, where it has no unit
+// direction.
+std::optional<SphereCone> sphereCone(WideVector q, WideReal radius) {
+  const auto outward = unitVector(q);
+  if (!outward) {
+    return std::nullopt;
+  }
   SphereCone cone;
-  cone.distance = length(q);
-  cone.outward = (1.0 / cone.distance) * q;
+  cone.outward = *outward;
+  cone.distance = q.magnitude();
   const auto sinSquared = (radius / cone.distance) * (radius / cone.distance);
   const auto cosMax = std::sqrt((cone.distance - radius) * (cone.distance + radius)) / cone.distance;
   cone.oneMinusCos = sinSquared / (1.0 + cosMax);
-  cone.solidAngle = 2.0 * std::numbers::pi * cone.oneMinusCos;
+  cone.solidAngle = 2.0 * std::numbers::pi_v<WideReal> * cone.oneMinusCos;
   return cone;
 }
 
 // |L w|^3 / |det L|, L the linear part of objectToCamera and w an
 // object-space unit direction: the reciprocal of the solid-angle Jacobian of
 // w -> L w / |L w|, 1 for a rigid or uniformly scaled placement.
-double directionDensityScale(InvertibleMatrix const& objectToCamera, DoubleVector const& w) {
-  const auto placed = length(rowTimesMatrix(objectToCamera.forward(), w, 0.0));
+WideReal directionDensityScale(InvertibleMatrix const& objectToCamera, WideVector const& w) {
+  const auto placed = rowTimesMatrix(objectToCamera.forward(), w, 0.0).magnitude();
   auto linear = objectToCamera.forward(); // determinant() is non-const
-  return placed * placed * placed / std::fabs(static_cast<double>(linear.determinant()));
+  return placed * placed * placed / std::fabs(static_cast<WideReal>(linear.determinant()));
 }
 
 // The camera-space density of a direction from the object-space point q
-// toward the object-space point on the sphere, drawn uniformly in cone.
-double coneDensity(InvertibleMatrix const& objectToCamera, SphereCone const& cone, DoubleVector const& q,
-                   DoubleVector const& onSphere) {
-  return directionDensityScale(objectToCamera, normalized(onSphere - q)) / cone.solidAngle;
+// toward the object-space point on the sphere, drawn uniformly in cone; not a
+// number where that direction has no unit vector.
+WideReal coneDensity(InvertibleMatrix const& objectToCamera, SphereCone const& cone, WideVector const& q,
+                     WideVector const& onSphere) {
+  const auto direction = unitVector(onSphere - q);
+  if (!direction) {
+    return kNotANumber;
+  }
+  return directionDensityScale(objectToCamera, *direction) / cone.solidAngle;
 }
 
 // The point where a direction drawn uniformly in cone first meets the sphere:
@@ -806,7 +831,7 @@ double coneDensity(InvertibleMatrix const& objectToCamera, SphereCone const& con
 // centre, cos alpha = (d sin^2 theta + cos theta sqrt(r^2 - d^2 sin^2
 // theta)) / r, rather than by intersecting the ray, so a draw at the cone's
 // rim lands on the sphere.
-DoubleVector conePoint(SphereCone const& cone, double radius, double u1, double u2) {
+WideVector conePoint(SphereCone const& cone, WideReal radius, WideReal u1, WideReal u2) {
   const auto oneMinusCosTheta = u1 * cone.oneMinusCos;
   const auto cosTheta = 1.0 - oneMinusCosTheta;
   const auto sinSquared = oneMinusCosTheta * (2.0 - oneMinusCosTheta);
@@ -814,24 +839,25 @@ DoubleVector conePoint(SphereCone const& cone, double radius, double u1, double 
   const auto cosAlpha = std::clamp((cone.distance * sinSquared + cosTheta * reach) / radius, -1.0, 1.0);
   const auto sinAlpha = std::sqrt((1.0 - cosAlpha) * (1.0 + cosAlpha));
   auto const& e = cone.outward;
-  const auto sign = std::copysign(1.0, e.z);
-  const auto a = -1.0 / (sign + e.z);
-  const auto b = e.x * e.y * a;
-  const auto tangent = DoubleVector{1.0 + sign * e.x * e.x * a, sign * b, -sign * e.x};
-  const auto bitangent = DoubleVector{b, sign + e.y * e.y * a, -e.y};
-  const auto phi = 2.0 * std::numbers::pi * u2;
-  const auto around = std::cos(phi) * tangent + std::sin(phi) * bitangent;
-  return radius * (cosAlpha * e + sinAlpha * around);
+  const auto sign = std::copysign(1.0, e.getZ());
+  const auto a = -1.0 / (sign + e.getZ());
+  const auto b = e.getX() * e.getY() * a;
+  const auto tangent = WideVector(1.0 + sign * e.getX() * e.getX() * a, sign * b, -sign * e.getX());
+  const auto bitangent = WideVector(b, sign + e.getY() * e.getY() * a, -e.getY());
+  const auto phi = 2.0 * std::numbers::pi_v<WideReal> * u2;
+  const auto around = tangent * std::cos(phi) + bitangent * std::sin(phi);
+  return (e * cosAlpha + around * sinAlpha) * radius;
 }
 
 // Whether the object-space point lies in the sphere's zone, z within [zmin,
 // zmax] and its angle within thetamax, measured as GMANSphere::samplePoint
 // measures them.
-bool inZone(GMANRaySphere const& sphere, DoubleVector const& point) {
-  if (!(point.z >= static_cast<double>(sphere.getZMin()) && point.z <= static_cast<double>(sphere.getZMax()))) {
+bool inZone(GMANRaySphere const& sphere, WideVector const& point) {
+  if (!(point.getZ() >= static_cast<WideReal>(sphere.getZMin()) &&
+        point.getZ() <= static_cast<WideReal>(sphere.getZMax()))) {
     return false;
   }
-  return withinThetaMax(sphere.getThetaMax(), point.x, point.y);
+  return withinThetaMax(sphere.getThetaMax(), point.getX(), point.getY());
 }
 
 // A point drawn uniformly in the cone of directions from p that meet
@@ -839,17 +865,20 @@ bool inZone(GMANRaySphere const& sphere, DoubleVector const& point) {
 // |L w|^3 / (|det L| * the cone's solid angle). Empty for a rejected or
 // non-finite draw.
 std::optional<SolidAngleDraw> drawSphereByCone(GMANRaySphere const& sphere, InvertibleMatrix const& objectToCamera,
-                                               GMANPoint const& p, double u1, double u2) {
-  const auto radius = static_cast<double>(sphere.getRadius());
+                                               GMANPoint const& p, WideReal u1, WideReal u2) {
+  const auto radius = static_cast<WideReal>(sphere.getRadius());
   const auto q = objectPoint(objectToCamera, p);
   const auto cone = sphereCone(q, radius);
-  const auto onSphere = conePoint(cone, radius, u1, u2);
+  if (!cone) {
+    return std::nullopt;
+  }
+  const auto onSphere = conePoint(*cone, radius, u1, u2);
   if (!finiteVector(onSphere) || (!fullSphere(sphere) && !inZone(sphere, onSphere))) {
     return std::nullopt;
   }
-  auto normal = gman::transformNormal(objectToCamera, toVector((1.0 / radius) * onSphere));
+  auto normal = gman::transformNormal(objectToCamera, GMANVector(onSphere / radius));
   normal.normalize();
-  return SolidAngleDraw{placedPoint(objectToCamera, onSphere), normal, coneDensity(objectToCamera, cone, q, onSphere)};
+  return SolidAngleDraw{placedPoint(objectToCamera, onSphere), normal, coneDensity(objectToCamera, *cone, q, onSphere)};
 }
 
 // shape's own placed centre (camera space) and bounding radius: the
@@ -919,7 +948,7 @@ struct EmitterDraw {
 
 // The point of triangle (a, b, c) that the square-root warp of (u1, u2) picks,
 // uniform by area: barycentric weights (1 - sqrt(u1), u2 sqrt(u1), sqrt(u1) (1 - u2)).
-GMANPoint pointInTriangle(GMANPoint const& a, GMANPoint const& b, GMANPoint const& c, double u1, double u2) {
+GMANPoint pointInTriangle(GMANPoint const& a, GMANPoint const& b, GMANPoint const& c, WideReal u1, WideReal u2) {
   const auto root = std::sqrt(u1);
   const auto weightA = 1.0 - root;
   const auto weightB = u2 * root;
@@ -997,11 +1026,16 @@ EmitterSample zeroSample() {
 // The sample a solid-angle draw makes from p: the direction and distance to
 // the drawn point, emitter's radiance, which the draw's emitting side sends
 // toward p, the draw's density, and the shadow walk's end point off the
-// emitter's surface. zeroSample() when any of them is not finite.
+// emitter's surface. zeroSample() when any of them is not finite or the drawn
+// point lies within RI_EPSILON of p, where it has no direction.
 EmitterSample solidAngleSample(Emitter const& emitter, GMANPoint const& p, SolidAngleDraw const& draw) {
-  const auto toEmitter = draw.point - toDouble(p);
-  const auto distance = length(toEmitter);
-  const auto wi = toVector((1.0 / distance) * toEmitter);
+  auto toEmitter = draw.point - widePoint(p);
+  const auto distance = toEmitter.magnitude();
+  const auto direction = unitVector(toEmitter);
+  if (!direction) {
+    return zeroSample();
+  }
+  const auto wi = GMANVector(*direction);
   const auto floatDistance = static_cast<RtFloat>(distance);
   const auto pdf = static_cast<RtFloat>(draw.pdf);
   if (!std::isfinite(floatDistance) || !(floatDistance > 0.0f) || !std::isfinite(pdf) || !(pdf > 0.0f) ||
@@ -1074,7 +1108,7 @@ EmitterSample sampleDisk(Emitter const& emitter, GMANRayDisk const& disk, GMANPo
   if (strategy == DiskStrategy::area) {
     return sampleByArea(emitter, p, u1, u2);
   }
-  const auto drawn = drawDiskBySolidAngle(disk, *placement, toDouble(p), u1, u2);
+  const auto drawn = drawDiskBySolidAngle(disk, *placement, widePoint(p), u1, u2);
   if (!drawn) {
     return zeroSample();
   }
@@ -1111,7 +1145,7 @@ EmitterSample sampleArea(Emitter const& emitter, GMANPoint const& p, RtFloat u1,
           [&emitter, &p, u1, u2](GMANRaySphere const* sphere) { return sampleSphere(emitter, *sphere, p, u1, u2); },
           [&emitter, &p, u1, u2](GMANRayDisk const* disk) { return sampleDisk(emitter, *disk, p, u1, u2); },
           [&emitter, &p, u1, u2](GMANRayPolygonMesh const* mesh) {
-            const auto drawn = drawMeshBySolidAngle(*mesh, toDouble(p), u1, u2);
+            const auto drawn = drawMeshBySolidAngle(*mesh, widePoint(p), u1, u2);
             if (!drawn) {
               return zeroSample();
             }
@@ -1159,7 +1193,7 @@ RtFloat diskPdf(Emitter const& emitter, GMANRayDisk const& disk, GMANPoint const
   if (strategy == DiskStrategy::area) {
     return areaPdf(emitter, hitNormal, distance, cosTheta);
   }
-  return positiveDensity(1.0 / rectangleSolidAngle(rectangleCorners(disk, *placement), toDouble(p)));
+  return positiveDensity(1.0 / rectangleSolidAngle(rectangleCorners(disk, *placement), widePoint(p)));
 }
 
 // lightSolidAnglePdf() for a sphere, by the strategy sphereStrategy picks at
@@ -1178,8 +1212,11 @@ RtFloat spherePdf(Emitter const& emitter, GMANRaySphere const& sphere, GMANPoint
     return areaPdf(emitter, hitNormal, distance, cosTheta);
   }
   const auto q = objectPoint(*placement, p);
-  const auto cone = sphereCone(q, static_cast<double>(sphere.getRadius()));
-  return positiveDensity(coneDensity(*placement, cone, q, objectPoint(*placement, hitPoint)));
+  const auto cone = sphereCone(q, static_cast<WideReal>(sphere.getRadius()));
+  if (!cone) {
+    return 0.0f;
+  }
+  return positiveDensity(coneDensity(*placement, *cone, q, objectPoint(*placement, hitPoint)));
 }
 
 // The area branch of samplePoint(): draws a point on emitter's shape and
@@ -1336,7 +1373,7 @@ RtFloat lightSolidAnglePdf(Emitter const& emitter, GMANPoint const& p, GMANPoint
                                  return diskPdf(emitter, *disk, p, hitNormal, distance, cosTheta);
                                },
                                [&p](GMANRayPolygonMesh const* mesh) {
-                                 return positiveDensity(1.0 / meshSolidAngle(*mesh, toDouble(p)));
+                                 return positiveDensity(1.0 / meshSolidAngle(*mesh, widePoint(p)));
                                },
                                [&emitter, &hitNormal, distance, cosTheta](std::monostate) {
                                  return areaPdf(emitter, hitNormal, distance, cosTheta);
