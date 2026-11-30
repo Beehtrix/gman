@@ -57,8 +57,8 @@ public:
         mtrx[i][j] = static_cast<T>(m[i][j]);
   }
 
-  /// The signed product of the LU pivots: exactly 0 when a pivot column holds only zeros and
-  /// NaN when an entry is NaN or infinite.
+  /// The signed product of the LU pivots: exactly 0 when a finite matrix has a pivot column of
+  /// zeros, NaN when an entry is NaN, and never finite when an entry is infinite.
   [[nodiscard]] T determinant() const;
 
   /// The inverse, or empty when an entry is non-finite, a pivot is exactly 0 or an entry of the
