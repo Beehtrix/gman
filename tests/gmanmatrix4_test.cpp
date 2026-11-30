@@ -20,7 +20,7 @@
 
 /*
  * prjPersp and prjOrtho against hand-computed matrices; invert against
- * concat producing identity; determinant on known inputs. Also covers
+ * the product producing identity; determinant on known inputs. Also covers
  * p3m/p4m.
  *
  * Revert check: reverting gman::prjPersp to a form with
@@ -139,10 +139,8 @@ void testInvertConcat() {
 }
 
 void testDenseMatrixCofactors() {
-  // Dense and asymmetric, every one of the twelve shared 2x2 cofactors
-  // nonzero, so a sign error in any single one changes both determinant()
-  // and invert(). Determinant and inverse computed in exact arithmetic;
-  // every entry below is exact in RtFloat.
+  // Dense and asymmetric. Determinant and inverse computed in exact
+  // arithmetic; every entry below is exact in RtFloat.
   RtMatrix dense = {
       {2, 1, -2, -3},
       {-1, 3, 3, -2},
@@ -173,7 +171,7 @@ void testDenseMatrixCofactors() {
 
 void testP3mRowVectorConvention() {
   // p3m must consume the same row-vector, translation-in-row-3 layout
-  // trans()/rot()/scale()/concat() already build (GMANTransform::apply's
+  // trans()/rot()/scale() already build (GMANTransform::apply's
   // whole job), not GMANPoint::operator*='s translation-in-column-3 shape.
   auto t = gman::trans<RtFloat>(5.0, 0.0, 0.0);
   RtFloat src[] = {1.0, 2.0, 3.0};

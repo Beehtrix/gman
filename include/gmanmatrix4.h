@@ -48,7 +48,7 @@ namespace gman {
 template <typename T> class GMAN_EXPORT Matrix4;
 
 /// A 4x4 matrix over the real scalar T, an immutable value: Matrix's operations return a new
-/// matrix and the in-place mutators of earlier versions are deleted. A 4x4 array of any
+/// matrix, and the in-place mutators are deleted. A 4x4 array of any
 /// arithmetic type builds a Matrix4, and Matrix4<U> converts explicitly to Matrix4<T>. A
 /// Matrix<T, 4> converts implicitly, so a product rebinds a Matrix4. The builders
 /// persp, trans, rot, scale, skew, prjPersp and prjOrtho return the matrix of their transform;

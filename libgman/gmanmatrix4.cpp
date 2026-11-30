@@ -149,7 +149,7 @@ template <typename T> Matrix4<T> prjOrtho(T nearDist, T farDist) {
 }
 
 // Row-vector (p*M) transform of a non-homogeneous point: dest_j =
-// sum_i src_i*M[i][j] + M[3][j], matching trans()/rot()/scale()/concat(),
+// sum_i src_i*M[i][j] + M[3][j], matching trans()/rot()/scale(),
 // which store translation in row 3. Divides by the resulting w so a
 // (rare) projective matrix passed here still produces a valid point.
 template <typename T> void Matrix4<T>::p3m(int nbpts, T* src, T* dest) const {
