@@ -35,8 +35,10 @@
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "check.h"
@@ -76,17 +78,17 @@ bool withinRelative(float actual, float expected) {
   return std::fabs(actual - expected) <= kTolerance * std::fmax(1.0f, std::fabs(expected));
 }
 
-GMANMatrix4 nonUniformScale() { return gman::scale(2.0f, 0.5f, 3.0f); }
+GMANMatrix4 nonUniformScale() { return gman::scale<RtFloat>(2.0f, 0.5f, 3.0f); }
 
 GMANMatrix4 shear() {
   const RtFloat sheared[4][4] = {{1, 0, 0.5f, 0}, {0.8f, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
   return GMANMatrix4(sheared);
 }
 
-GMANMatrix4 rotationAboutNonAxis() { return gman::rot(0.7f, 1.0f, 2.0f, 3.0f); }
+GMANMatrix4 rotationAboutNonAxis() { return gman::rot<RtFloat>(0.7f, 1.0f, 2.0f, 3.0f); }
 
 GMANMatrix4 composition() {
-  return nonUniformScale() * shear() * rotationAboutNonAxis() * gman::trans(4.0f, -2.0f, 7.0f);
+  return nonUniformScale() * shear() * rotationAboutNonAxis() * gman::trans<RtFloat>(4.0f, -2.0f, 7.0f);
 }
 
 struct NormalCase {
@@ -127,7 +129,7 @@ void checkNormalRule(NormalCase const& matrixCase, TangentPair const& pair) {
 }
 
 void checkOf() {
-  auto const singular = gman::scale(1.0f, 1.0f, 0.0f);
+  auto const singular = gman::scale<RtFloat>(1.0f, 1.0f, 0.0f);
   check(!gman::InvertibleMatrix::of(singular).has_value(), "of: Scale 1 1 0 is empty");
 
   auto const input = composition();
@@ -137,13 +139,17 @@ void checkOf() {
 }
 
 void checkOfRejectsAnUnusableDeterminant() {
-  auto const underflowing = gman::scale(1e-16f, 1e-16f, 1e-16f);
+  constexpr RtFloat underflowingScale = std::numeric_limits<RtFloat>::min() * 16;
+  auto const underflowing = gman::scale(underflowingScale, underflowingScale, underflowingScale);
   const auto inverse = underflowing.inverted();
-  check(inverse.has_value() && withinRelative((*inverse)[0][0], 1e16f), "of: Scale 1e-16 1e-16 1e-16 inverts");
+  check(inverse.has_value() && std::fabs((*inverse)[0][0] * underflowingScale - 1) <= kTolerance,
+        "of: a uniform scale whose determinant rounds to 0 inverts");
   check(!gman::InvertibleMatrix::of(underflowing).has_value(),
         "of: a uniform scale whose determinant rounds to 0 is empty");
 
-  auto const overflowing = gman::scale(1e-13f, 1e-13f, 1e-13f);
+  auto const overflowingScale = 2 * std::cbrt(std::numeric_limits<RtFloat>::denorm_min());
+  auto const overflowing = gman::scale(overflowingScale, overflowingScale, overflowingScale);
+  check(overflowing.determinant() != 0, "of: a uniform scale of a subnormal determinant has a nonzero determinant");
   check(!gman::InvertibleMatrix::of(overflowing).has_value(),
         "of: a uniform scale whose backward determinant overflows is empty");
 }
@@ -158,8 +164,10 @@ void checkDeterminantIsHeldWide() {
 
   auto const wideForward = gman::Matrix<gman::WideReal, 4>(input).determinant();
   auto const wideBackward = gman::Matrix<gman::WideReal, 4>(placement->backward()).determinant();
-  check(static_cast<gman::WideReal>(input.determinant()) != wideForward,
-        "determinant: composition's RtFloat and WideReal determinants differ");
+  if constexpr (!std::is_same_v<RtFloat, gman::WideReal>) {
+    check(static_cast<gman::WideReal>(input.determinant()) != wideForward,
+          "determinant: composition's RtFloat and WideReal determinants differ");
+  }
   check(placement->determinant() == wideForward, "determinant: the pair holds forward's WideReal determinant");
   check(placement->inverse().determinant() == wideBackward,
         "determinant: inverse() holds backward's WideReal determinant");
