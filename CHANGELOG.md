@@ -2,6 +2,39 @@
 
 Each release opens with its cost to upgrade. **Breaking** means you rebuild, relink or edit a scene or script, or that existing scenes render differently by design; **Incremental** means the release drops in. Breaking changes, new features and fixes follow.
 
+1.5.0 (2026-11-30)
+
+**Breaking.** Rebuild every plugin and program that links gman and port code that uses the geometry, matrix or world types to their new forms; existing scenes render as before apart from a few pixels the fixes below move.
+
+**Breaking changes**
+
+* The binary interface changes throughout the geometry, matrix and world headers
+* `GMANVector`, `GMANPoint`, `GMANVector4` and the other geometry types are aliases of templates on their scalar, such as `gman::Vector<RtFloat>`, with named coordinate members; their less-than operators are gone
+* `GMANMatrix4` is an immutable value derived from `gman::Matrix<T, N>`: `identity`, `concat`, `assign`, `persp`, `trans`, `rot`, `scale`, `skew`, `prjPersp`, `prjOrtho`, `setBasis`, the in-place `invert` and the non-const `operator[]` are deleted; free functions such as `gman::trans` and `gman::rot` build a matrix, and `operator*` composes two
+* `gman::Matrix::inverted()` returns `std::optional`, empty for a singular or non-finite matrix; the viewing transform and parametric patches still raise `RIE_MATH` "Cannot invert matrix"
+* `gman::InvertibleMatrix::determinant()` returns `gman::WideReal`
+* `GMANWorld` replaces `GMANWorldManager` and `GMANLinearWorldManager`; a renderer receives the frozen world as `render()`'s first parameter and iterates it with `ofType<T>()`
+* `GMANObjectManager` is `GMANPrimitiveFactory` and `GMANRayInterface` is `GMANRayPrimitive`; a factory returns a `gman::Owned` primitive, empty for a request that builds nothing, and takes its options, attributes and transform by const reference
+* `GMANLightSourceMgr` owns its lights as `gman::Owned<GMANLight>`
+
+**New**
+
+* `--bit-depth 8|16` sets the sample depth of TIFF, PNG and PNM output when the RIB sets no `Quantize "rgba"`
+* PNG and PNM write 16-bit samples when `Quantize` max exceeds 255, up to 65535
+* `Option "statistics" "integer progress" [1]` logs one progress line per whole percent of rows under the ray and path tracers, with elapsed and remaining time
+* The ray and path tracers warn once per world when they drop a `NuPatch`
+
+**Fixed**
+
+* Each `WorldBegin` starts an empty world, and a primitive outside a world block is ignored; a multi-file run no longer carries one frame's geometry into the next
+* A request that builds no geometry adds nothing to the world
+* Matrices invert by LU decomposition with partial pivoting: nearly singular placements invert accurately where the cofactor form failed, and a few pixels move by at most 8/255
+* A matrix with an infinite entry has an infinite or NaN determinant, never a finite one
+* Normalizing a vector shorter than 1e-10 gives a unit vector, and vector length no longer underflows or overflows at extreme scale
+* An environment lookup with a direction shorter than 1e-10 returns the colour that direction names
+* A mesh area light with a tiny edge or a thin face stays lit for a far receiver, and a receiver on a face's edge gets the correct solid angle
+* A negative parameter count raises `RIE_RANGE` where the parameter list allocates
+
 1.4.0 (2026-11-26)
 
 **Breaking.** Rebuild every plugin and program that links gman, switch to the renamed CMake targets and check scripts against the new command line; ray-traced scenes with area lights, glass or opacity-mapped cutouts render differently.
