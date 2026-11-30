@@ -607,6 +607,13 @@ set_tests_properties(matrixgeneric PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+add_executable(gman_matrixlu matrixlu_test.cpp)
+target_link_libraries(gman_matrixlu PRIVATE gman gman_internal_headers)
+add_test(NAME matrixlu COMMAND gman_matrixlu)
+set_tests_properties(matrixlu PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
 add_executable(gman_matrix4template matrix4template_test.cpp)
 target_link_libraries(gman_matrix4template PRIVATE gman)
 add_test(NAME matrix4template COMMAND gman_matrix4template)
