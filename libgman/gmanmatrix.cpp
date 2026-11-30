@@ -52,7 +52,15 @@ template <typename T, std::size_t N> Matrix<T, N> Matrix<T, N>::transposed() con
 }
 
 template <typename T, std::size_t N> std::array<T, N> Matrix<T, N>::rowProduct(std::array<T, N> const& row) const {
-  return lu::rowProduct(mtrx, row);
+  auto out = std::array<T, N>{};
+  for (std::size_t j = 0; j < N; ++j) {
+    auto sum = row[0] * mtrx[0][j];
+    for (std::size_t i = 1; i < N; ++i) {
+      sum += row[i] * mtrx[i][j];
+    }
+    out[j] = sum;
+  }
+  return out;
 }
 
 template <typename T, std::size_t N> Matrix<T, N> Matrix<T, N>::operator*(T f) const {

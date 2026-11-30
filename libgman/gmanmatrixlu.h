@@ -141,16 +141,4 @@ template <typename T, std::size_t N> bool invert(T const (&m)[N][N], T (&inverse
   return true;
 }
 
-template <typename T, std::size_t N> std::array<T, N> rowProduct(T const (&m)[N][N], std::array<T, N> const& in) {
-  std::array<T, N> out;
-  for (std::size_t j = 0; j < N; ++j) {
-    auto sum = in[0] * m[0][j];
-    for (std::size_t i = 1; i < N; ++i) {
-      sum += in[i] * m[i][j];
-    }
-    out[j] = sum;
-  }
-  return out;
-}
-
 } // namespace gman::lu
