@@ -4479,6 +4479,17 @@ set_tests_properties(emittersolidangle PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+# gman::sample and gman::lightSolidAnglePdf keep their accuracy for a tiny
+# emitter and a receiver a hair from its plane, and answer zero where the
+# receiver sees no solid angle. See tests/emitterprecision_test.cpp.
+add_executable(gman_emitterprecision emitterprecision_test.cpp)
+target_link_libraries(gman_emitterprecision PRIVATE gman gman_ray)
+
+add_test(NAME emitterprecision COMMAND gman_emitterprecision)
+set_tests_properties(emitterprecision PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
 # The path tracer's own area-light behaviour, split three ways so no one
 # binary crowds the sanitizer leg's own time budget: a sphere light over the
 # shared floor scene against its closed-form irradiance and a smoke check

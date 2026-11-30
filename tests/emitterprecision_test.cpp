@@ -1,0 +1,300 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later
+ *
+ * Copyright (c) 2026 John Cairns <john@2ad.com>
+ */
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
+ */
+
+/*
+ * gman::sample and gman::lightSolidAnglePdf keep their precision where an
+ * emitter is tiny or its receiver nearly touches it, and draw nothing where
+ * the receiver sees no solid angle. Each case draws from a fixed 8 x 8 grid of
+ * (u1, u2) and reads every result as RtFloat fields, each finite.
+ *
+ * accuracy: every accepted draw reports 1 over a closed-form solid angle,
+ *    computed in gman::WideReal. A disk of radius 1 seen from 1e-6 and 1e-9
+ *    above its centre draws through its bounding square, whose solid angle on
+ *    its axis is 4 asin(1 / (1 + h^2)); a triangle of side s = 1e-6 seen from 1
+ *    away has solid angle its area 2 s^2 over 1.
+ * near the plane: a receiver 1e-12 and 1e-11 from the plane of a disk, of a
+ *    square mesh and of a mesh of two coplanar faces sharing an edge, over the
+ *    shared edge's midpoint, draws nothing or reports 1 / (2 pi) each time,
+ *    and lightSolidAnglePdf answers 0 or 1 / (2 pi), never another finite
+ *    value.
+ * degenerate: a receiver at a triangle's vertex, on its edge, in its plane
+ *    outside it and behind it, over a mesh of equal vertices and of collinear
+ *    ones, in a disk's plane and behind it, and at a sphere's centre and on its
+ *    surface sees no solid angle: sample answers zero in every field and
+ *    lightSolidAnglePdf answers 0 for a hit on the emitter whose normal
+ *    points at the receiver.
+ */
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <memory>
+#include <numbers>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "check.h"
+#include "gmancolor.h"
+#include "gmanemitter.h"
+#include "gmanlightsourcemgr.h"
+#include "gmanmatrix4.h"
+#include "gmannormal.h"
+#include "gmanparameterlist.h"
+#include "gmanpoint.h"
+#include "gmanraydisk.h"
+#include "gmanraypolygonmesh.h"
+#include "gmanraysphere.h"
+#include "gmanreal.h"
+#include "gmanvector.h"
+#include "maketransform.h"
+#include "ri.h"
+#include "taggedmesh.h"
+
+namespace {
+
+using gman::WideReal;
+using namespace taggedmesh;
+
+constexpr std::size_t kGridSide = 8;
+constexpr RtFloat kGridStep = 0.125f;
+constexpr WideReal kTwoPi = 2 * std::numbers::pi_v<WideReal>;
+constexpr WideReal kDiskTolerance = 3.0e-7;
+constexpr WideReal kTriangleTolerance = 5.0e-4;
+constexpr WideReal kNearPlaneTolerance = 1.0e-4;
+constexpr RtFloat kTinyTriangle = 1.0e-6f;
+const GMANColor kRadiance(1.0f, 2.0f, 3.0f);
+
+bool finiteSample(gman::EmitterSample const& s) {
+  return std::isfinite(s.wi.getX()) && std::isfinite(s.wi.getY()) && std::isfinite(s.wi.getZ()) &&
+         std::isfinite(s.distance) && std::isfinite(s.shadowTarget.getX()) && std::isfinite(s.shadowTarget.getY()) &&
+         std::isfinite(s.shadowTarget.getZ()) && std::isfinite(s.Cl.getRed()) && std::isfinite(s.Cl.getGreen()) &&
+         std::isfinite(s.Cl.getBlue()) && std::isfinite(s.pdf);
+}
+
+bool zeroSample(gman::EmitterSample const& s) {
+  return s.wi.getX() == 0.0f && s.wi.getY() == 0.0f && s.wi.getZ() == 0.0f && s.distance == 0.0f &&
+         s.shadowTarget.getX() == 0.0f && s.shadowTarget.getY() == 0.0f && s.shadowTarget.getZ() == 0.0f &&
+         s.Cl.getRed() == 0.0f && s.Cl.getGreen() == 0.0f && s.Cl.getBlue() == 0.0f && s.pdf == 0.0f && !s.isDelta;
+}
+
+std::vector<gman::EmitterSample> gridDraws(gman::Emitter const& emitter, GMANPoint const& p) {
+  std::vector<gman::EmitterSample> draws;
+  for (auto i = std::size_t{0}; i < kGridSide; ++i) {
+    for (auto j = std::size_t{0}; j < kGridSide; ++j) {
+      const auto u1 = (static_cast<RtFloat>(i) + 0.5f) * kGridStep;
+      const auto u2 = (static_cast<RtFloat>(j) + 0.5f) * kGridStep;
+      draws.push_back(gman::sample(emitter, p, u1, u2));
+    }
+  }
+  return draws;
+}
+
+bool allFinite(std::vector<gman::EmitterSample> const& draws) {
+  for (auto const& draw : draws) {
+    if (!finiteSample(draw)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+WideReal relativeError(RtFloat value, WideReal reference) {
+  return std::fabs(static_cast<WideReal>(value) - reference) / reference;
+}
+
+// The unit normal at hit that points at p: the emitter's own faces a receiver in
+// its plane edge-on, which lightSolidAnglePdf rejects before the emitter answers.
+GMANNormal normalPointingAt(GMANPoint const& p, GMANPoint const& hit) {
+  auto toReceiver = gman::Vector<WideReal>(static_cast<WideReal>(p.getX()) - static_cast<WideReal>(hit.getX()),
+                                           static_cast<WideReal>(p.getY()) - static_cast<WideReal>(hit.getY()),
+                                           static_cast<WideReal>(p.getZ()) - static_cast<WideReal>(hit.getZ()));
+  toReceiver.normalize();
+  return GMANNormal(static_cast<RtFloat>(toReceiver.getX()), static_cast<RtFloat>(toReceiver.getY()),
+                    static_cast<RtFloat>(toReceiver.getZ()));
+}
+
+struct MeshEmitter {
+  GMANLight light{GMAN_LIGHT_AREA, kRadiance, GMANPoint(), GMANVector()};
+  std::unique_ptr<GMANRayPolygonMesh> mesh;
+
+  explicit MeshEmitter(std::vector<std::vector<GMANPoint>> const& loops)
+      : mesh(buildTaggedMesh(solidFaces(loops), areaLightAppearance(light))) {}
+
+  gman::Emitter emitter() const { return {&light, mesh.get(), 1.0f}; }
+};
+
+struct DiskEmitter {
+  GMANLight light{GMAN_LIGHT_AREA, kRadiance, GMANPoint(), GMANVector()};
+  GMANRayDisk disk;
+
+  DiskEmitter(RtFloat radius, RtFloat thetamax, GMANMatrix4 const& placement)
+      : disk(0.0f, radius, thetamax, GMANParameterList(), makeTransform(placement)) {}
+
+  gman::Emitter emitter() const { return {&light, &disk, 1.0f}; }
+};
+
+struct SphereEmitter {
+  GMANLight light{GMAN_LIGHT_AREA, kRadiance, GMANPoint(), GMANVector()};
+  GMANRaySphere sphere;
+
+  SphereEmitter(RtFloat radius, RtFloat zmin, RtFloat zmax, RtFloat thetamax, GMANMatrix4 const& placement)
+      : sphere(radius, zmin, zmax, thetamax, GMANParameterList(), makeTransform(placement)) {}
+
+  gman::Emitter emitter() const { return {&light, &sphere, 1.0f}; }
+};
+
+// The triangle (-s, 0, -s) (0, 0, s) (s, 0, -s) in the plane y = 0, emitting
+// toward +y.
+std::vector<GMANPoint> triangleLoop(RtFloat s) {
+  return {GMANPoint(-s, 0.0f, -s), GMANPoint(0.0f, 0.0f, s), GMANPoint(s, 0.0f, -s)};
+}
+
+// The solid angle of the square of half-side 1 seen on its axis from h: 4 asin(1
+// / (1 + h^2)), written as 2 pi less 4 atan(h sqrt(2 + h^2)), which keeps its
+// digits for a small h.
+WideReal squareAxisSolidAngle(WideReal h) { return kTwoPi - 4 * std::atan(h * std::sqrt(2 + h * h)); }
+
+struct Reading {
+  std::size_t accepted = 0;
+  WideReal worst = 0;
+};
+
+Reading readAgainst(std::vector<gman::EmitterSample> const& draws, WideReal pdfReference) {
+  Reading reading;
+  for (auto const& draw : draws) {
+    if (!(draw.pdf > 0.0f)) {
+      continue;
+    }
+    ++reading.accepted;
+    reading.worst = std::max(reading.worst, relativeError(draw.pdf, pdfReference));
+  }
+  return reading;
+}
+
+void report(std::string const& label, Reading const& reading) {
+  std::printf("  %s: %zu accepted, worst relative error %.3e\n", label.c_str(), reading.accepted,
+              static_cast<double>(reading.worst));
+}
+
+void checkAccuracy(gman::Emitter const& emitter, GMANPoint const& p, WideReal solidAngle, WideReal tolerance,
+                   std::string const& label) {
+  const auto draws = gridDraws(emitter, p);
+  const auto reading = readAgainst(draws, 1 / solidAngle);
+  report(label, reading);
+  check(allFinite(draws), label + ": every field of every draw is finite");
+  check(reading.accepted > 0, label + ": at least one draw is accepted");
+  check(reading.worst <= tolerance, label + ": every accepted draw reports 1 over the solid angle within tolerance");
+}
+
+void checkNearPlane(gman::Emitter const& emitter, GMANPoint const& p, GMANPoint const& hit, std::string const& label) {
+  const auto reference = 1 / kTwoPi;
+  const auto draws = gridDraws(emitter, p);
+  const auto reading = readAgainst(draws, reference);
+  report(label, reading);
+  check(allFinite(draws), label + ": every field of every draw is finite");
+  check(reading.worst <= kNearPlaneTolerance, label + ": each accepted draw reports 1 / (2 pi) within tolerance");
+
+  const auto pdf = gman::lightSolidAnglePdf(emitter, p, hit, normalPointingAt(p, hit));
+  check(std::isfinite(pdf), label + ": lightSolidAnglePdf is finite");
+  check(pdf == 0.0f || relativeError(pdf, reference) <= kNearPlaneTolerance,
+        label + ": lightSolidAnglePdf answers 0 or 1 / (2 pi) within tolerance");
+}
+
+void checkDegenerate(gman::Emitter const& emitter, GMANPoint const& p, GMANPoint const& hit, std::string const& label) {
+  const auto draws = gridDraws(emitter, p);
+  auto zeros = true;
+  for (auto const& draw : draws) {
+    zeros = zeros && zeroSample(draw);
+  }
+  check(allFinite(draws), label + ": every field of every draw is finite");
+  check(zeros, label + ": every draw answers zero in every field");
+  const auto pdf = gman::lightSolidAnglePdf(emitter, p, hit, normalPointingAt(p, hit));
+  check(pdf == 0.0f, label + ": lightSolidAnglePdf answers 0");
+}
+
+void testAccuracy() {
+  const auto disk = DiskEmitter(1.0f, 360.0f, GMANMatrix4());
+  for (auto const& [h, name] : {std::pair{1.0e-6f, "1e-6"}, std::pair{1.0e-9f, "1e-9"}}) {
+    checkAccuracy(disk.emitter(), GMANPoint(0.0f, 0.0f, -h), squareAxisSolidAngle(static_cast<WideReal>(h)),
+                  kDiskTolerance, std::string("disk, receiver ") + name + " above its centre");
+  }
+
+  const auto triangle = MeshEmitter({triangleLoop(kTinyTriangle)});
+  const auto s = static_cast<WideReal>(kTinyTriangle);
+  checkAccuracy(triangle.emitter(), GMANPoint(0.0f, 1.0f, 0.0f), 2 * s * s, kTriangleTolerance,
+                "triangle of side 1e-6 seen from 1 away");
+}
+
+void testNearPlane() {
+  const auto disk = DiskEmitter(1.0f, 360.0f, GMANMatrix4());
+  const auto square = MeshEmitter({squareLoop(1.0f, 0.0f)});
+  const auto twoFaces =
+      MeshEmitter({upRectangle(-1.0f, 0.0f, -0.5f, 0.5f, 0.0f), upRectangle(0.0f, 1.0f, -0.5f, 0.5f, 0.0f)});
+  for (auto const& [h, name] : {std::pair{1.0e-12f, "1e-12"}, std::pair{1.0e-11f, "1e-11"}}) {
+    checkNearPlane(disk.emitter(), GMANPoint(0.0f, 0.0f, -h), GMANPoint(0.5f, 0.25f, 0.0f),
+                   std::string("disk, receiver ") + name + " off its plane");
+    checkNearPlane(square.emitter(), GMANPoint(0.0f, h, 0.0f), GMANPoint(0.5f, 0.0f, 0.25f),
+                   std::string("square mesh, receiver ") + name + " off its plane");
+    checkNearPlane(twoFaces.emitter(), GMANPoint(0.0f, h, 0.0f), GMANPoint(0.5f, 0.0f, 0.25f),
+                   std::string("two coplanar faces, receiver ") + name + " over their shared edge");
+  }
+}
+
+void testDegenerateReceivers() {
+  const auto triangle = MeshEmitter({triangleLoop(1.0f)});
+  const auto centroid = GMANPoint(0.0f, 0.0f, -1.0f / 3.0f);
+  checkDegenerate(triangle.emitter(), GMANPoint(0.0f, 0.0f, 1.0f), centroid, "triangle, receiver at a vertex");
+  checkDegenerate(triangle.emitter(), GMANPoint(-0.5f, 0.0f, 0.0f), centroid, "triangle, receiver on an edge");
+  checkDegenerate(triangle.emitter(), GMANPoint(0.0f, 0.0f, -3.0f), centroid,
+                  "triangle, receiver in its plane outside it");
+  checkDegenerate(triangle.emitter(), GMANPoint(0.0f, -1.0f, 0.0f), centroid, "triangle, receiver behind it");
+
+  const auto point = GMANPoint(0.5f, 0.0f, 0.5f);
+  const auto equal = MeshEmitter({{point, point, point}});
+  checkDegenerate(equal.emitter(), GMANPoint(0.5f, 1.0f, 0.5f), point, "mesh of three equal vertices");
+  const auto collinear =
+      MeshEmitter({{GMANPoint(-1.0f, 0.0f, 0.0f), GMANPoint(0.0f, 0.0f, 0.0f), GMANPoint(1.0f, 0.0f, 0.0f)}});
+  checkDegenerate(collinear.emitter(), GMANPoint(0.0f, 1.0f, 0.0f), GMANPoint(1.0f, 0.0f, 0.0f),
+                  "mesh of three collinear vertices");
+
+  const auto disk = DiskEmitter(1.0f, 360.0f, GMANMatrix4());
+  checkDegenerate(disk.emitter(), GMANPoint(0.5f, 0.0f, 0.0f), GMANPoint(-0.5f, 0.0f, 0.0f),
+                  "disk, receiver in its plane");
+  checkDegenerate(disk.emitter(), GMANPoint(0.0f, 0.0f, 1.0f), GMANPoint(0.5f, 0.0f, 0.0f), "disk, receiver behind it");
+
+  const auto sphere = SphereEmitter(1.0f, -1.0f, 1.0f, 360.0f, GMANMatrix4());
+  checkDegenerate(sphere.emitter(), GMANPoint(0.0f, 0.0f, 0.0f), GMANPoint(0.0f, 0.0f, -1.0f),
+                  "sphere, receiver at its centre");
+  checkDegenerate(sphere.emitter(), GMANPoint(0.0f, 0.0f, -1.0f), GMANPoint(0.0f, 0.0f, 1.0f),
+                  "sphere, receiver on its surface");
+}
+
+} // namespace
+
+int main() {
+  testAccuracy();
+  testNearPlane();
+  testDegenerateReceivers();
+
+  return checkSummary(
+      "gman::sample and gman::lightSolidAnglePdf stay accurate near and answer zero at degenerate receivers");
+}
