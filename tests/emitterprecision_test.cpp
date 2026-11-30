@@ -273,9 +273,9 @@ WideReal distantSquareSolidAngle(WideReal a, WideReal d) { return 4 * std::asin(
 
 void testFarReceivers() {
   const auto a = kSquareHalfSide;
-  const auto b = std::nextafter(a, 1.0f);
-  const auto nearDuplicate = MeshEmitter({{GMANPoint(-a, 0.0f, -a), GMANPoint(-a, 0.0f, a), GMANPoint(a, 0.0f, a),
-                                           GMANPoint(b, 0.0f, a), GMANPoint(a, 0.0f, -a)}});
+  const auto b = std::nextafter(-a, 0.0f);
+  const auto nearDuplicate = MeshEmitter({{GMANPoint(-a, 0.0f, -a), GMANPoint(-a, 0.0f, a), GMANPoint(b, 0.0f, a),
+                                           GMANPoint(a, 0.0f, a), GMANPoint(a, 0.0f, -a)}});
   const auto cut = a - kSliverWidth;
   const auto sliced = MeshEmitter({upRectangle(-a, cut, -a, a, 0.0f), upRectangle(cut, a, -a, a, 0.0f)});
   const auto hit = GMANPoint(0.25f, 0.0f, 0.25f);
