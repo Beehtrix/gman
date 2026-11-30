@@ -244,9 +244,9 @@ struct Heading {
   WideReal length;
 };
 
-// v over its length, one square root; empty for the zero vector and for a
-// vector with a non-finite component or a length that overflows, the vectors
-// with no unit direction.
+// v over its length, one square root; empty for the zero vector, for a vector
+// with a non-finite component and for a length that overflows, which has no
+// finite length to report.
 std::optional<Heading> headingOf(WideVector v) {
   const auto length = v.magnitude();
   if (!(length > 0.0) || !std::isfinite(length)) {
