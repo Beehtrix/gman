@@ -8,7 +8,7 @@ Begun in [1999](https://gman-toolkit.sourceforge.net), revived in [2026](https:/
 
 ## Install
 
-GMAN 1.4.0 ships as a tarball for Linux x86_64, Linux arm64 and macOS arm64 on the
+GMAN 1.5.0 ships as a tarball for Linux x86_64, Linux arm64 and macOS arm64 on the
 [releases page](https://github.com/jac18281828/gman/releases). gman links libtiff, libpng, libjpeg
 and zlib at run time. On Linux:
 
@@ -25,8 +25,8 @@ brew install libtiff libpng jpeg
 Download the tarball for your platform, unpack it, `cd` into the folder and run the installer:
 
 ```sh
-tar xzf gman-1.4.0-linux-x86_64.tar.gz
-cd gman-1.4.0-linux-x86_64
+tar xzf gman-1.5.0-linux-x86_64.tar.gz
+cd gman-1.5.0-linux-x86_64
 sudo ./install.sh
 ```
 
