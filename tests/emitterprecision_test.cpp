@@ -305,9 +305,9 @@ void testDegenerateReceivers() {
   checkDegenerate(collinear.emitter(), GMANPoint(0.0f, 1.0f, 0.0f), GMANPoint(1.0f, 0.0f, 0.0f),
                   "mesh of three collinear vertices");
 
-  const auto vertex = GMANPoint(0.25f, 0.25f, -0.75f);
+  const auto vertex = GMANPoint(0.25f, 0.25f, 1.0f);
   const auto tilted =
-      MeshEmitter({squareLoop(1.0f, 0.0f), {GMANPoint(0.0f, 0.0f, 0.0f), vertex, GMANPoint(-0.75f, 0.5f, -0.5f)}});
+      MeshEmitter({squareLoop(1.0f, 0.0f), {GMANPoint(0.0f, 0.0f, 0.0f), vertex, GMANPoint(0.0f, 0.5f, -1.0f)}});
   checkDegenerate(tilted.emitter(), vertex, GMANPoint(0.5f, 0.0f, 0.25f),
                   "square beside a tilted triangle, receiver at the triangle's vertex");
 
