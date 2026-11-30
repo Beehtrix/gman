@@ -51,6 +51,7 @@
 #include "gmanreal.h"
 #include "gmanshading.h"
 #include "gmanvector.h"
+#include "gmanvector4.h"
 #include "gmanworld.h"
 #include "ri.h"
 
@@ -600,22 +601,19 @@ std::optional<SolidAngleDraw> drawMeshBySolidAngle(GMANRayPolygonMesh const& mes
   return SolidAngleDraw{*point, face.getPlaneNormal(), 1.0 / *total};
 }
 
-// The row vector (v, w) times the affine matrix m, in WideReal: m applied to
-// the point v when w is 1 and to the direction v when w is 0.
-WideVector rowTimesMatrix(GMANMatrix4 const& m, WideVector const& v, WideReal w) {
-  return WideVector(v.getX() * m[0][0] + v.getY() * m[1][0] + v.getZ() * m[2][0] + w * m[3][0],
-                    v.getX() * m[0][1] + v.getY() * m[1][1] + v.getZ() * m[2][1] + w * m[3][1],
-                    v.getX() * m[0][2] + v.getY() * m[1][2] + v.getZ() * m[2][2] + w * m[3][2]);
-}
-
 // p carried into object space by the inverse of objectToCamera, in WideReal.
 WideVector objectPoint(InvertibleMatrix const& objectToCamera, GMANPoint const& p) {
-  return rowTimesMatrix(objectToCamera.backward(), widePoint(p), 1.0);
+  auto row = Vector4<WideReal>(p.getX(), p.getY(), p.getZ(), 1.0);
+  row *= Matrix4<WideReal>(objectToCamera.backward());
+  return WideVector(row);
 }
 
-// An object-space point placed in camera space by objectToCamera, in WideReal.
-WideVector placedPoint(InvertibleMatrix const& objectToCamera, WideVector const& q) {
-  return rowTimesMatrix(objectToCamera.forward(), q, 1.0);
+// An object-space point placed in camera space by objectToCamera, a placement
+// in WideReal.
+WideVector placedPoint(Matrix4<WideReal> const& objectToCamera, WideVector const& q) {
+  auto row = Vector4<WideReal>(q.getX(), q.getY(), q.getZ(), 1.0);
+  row *= objectToCamera;
+  return WideVector(row);
 }
 
 // thetamax in degrees clamped to [0, 360], as GMANDisk::area and
@@ -687,10 +685,11 @@ DiskStrategy diskStrategy(GMANRayDisk const& disk, InvertibleMatrix const& objec
 std::array<WideVector, 4> rectangleCorners(GMANRayDisk const& disk, InvertibleMatrix const& objectToCamera) {
   const auto bounds = sectorBounds(disk);
   const auto height = static_cast<WideReal>(disk.getHeight());
-  return {placedPoint(objectToCamera, {bounds.xMin, bounds.yMin, height}),
-          placedPoint(objectToCamera, {bounds.xMax, bounds.yMin, height}),
-          placedPoint(objectToCamera, {bounds.xMax, bounds.yMax, height}),
-          placedPoint(objectToCamera, {bounds.xMin, bounds.yMax, height})};
+  const auto placement = Matrix4<WideReal>(objectToCamera.forward());
+  return {placedPoint(placement, {bounds.xMin, bounds.yMin, height}),
+          placedPoint(placement, {bounds.xMax, bounds.yMin, height}),
+          placedPoint(placement, {bounds.xMax, bounds.yMax, height}),
+          placedPoint(placement, {bounds.xMin, bounds.yMax, height})};
 }
 
 // The solid angle from p of the rectangle's triangle t, (c0, c1, c2) or (c0,
@@ -835,9 +834,11 @@ std::optional<SphereCone> sphereCone(WideVector const& q, WideReal radius) {
 // object-space unit direction: the reciprocal of the solid-angle Jacobian of
 // w -> L w / |L w|, 1 for a rigid or uniformly scaled placement.
 WideReal directionDensityScale(InvertibleMatrix const& objectToCamera, WideVector const& w) {
-  const auto placed = rowTimesMatrix(objectToCamera.forward(), w, 0.0).magnitude();
-  auto linear = objectToCamera.forward(); // determinant() is non-const
-  return placed * placed * placed / std::fabs(static_cast<WideReal>(linear.determinant()));
+  auto linear = Matrix4<WideReal>(objectToCamera.forward()); // determinant() is non-const
+  auto direction = Vector4<WideReal>(w.getX(), w.getY(), w.getZ(), 0.0);
+  direction *= linear;
+  const auto placed = WideVector(direction).magnitude();
+  return placed * placed * placed / std::fabs(linear.determinant());
 }
 
 // The camera-space density of a direction from the object-space point q
@@ -909,7 +910,7 @@ std::optional<SolidAngleDraw> drawSphereByCone(GMANRaySphere const& sphere, Inve
   }
   auto normal = gman::transformNormal(objectToCamera, GMANVector(onSphere / radius));
   normal.normalize();
-  return SolidAngleDraw{placedPoint(objectToCamera, onSphere), normal, *density};
+  return SolidAngleDraw{placedPoint(Matrix4<WideReal>(objectToCamera.forward()), onSphere), normal, *density};
 }
 
 // shape's own placed centre (camera space) and bounding radius: the
