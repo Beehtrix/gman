@@ -29,6 +29,7 @@
  */
 
 #include <cstddef>
+#include <limits>
 #include <numbers>
 #include <string>
 #include <utility>
@@ -313,6 +314,34 @@ template <typename T> void testInvertRoundsAtItsOwnPrecision() {
 template <typename T> void testInvertASingularMatrixThrows() {
   auto m = zeroRowMatrix<T>();
   expectThrows<GMANError>(label<T>("invert of a singular matrix"), [&] { m.invert(); });
+}
+
+template <typename T> void testInvertAUniformScaleWhoseCofactorProductsUnderflow() {
+  constexpr T s = std::numeric_limits<T>::min() * 16;
+  auto m = gman::Matrix4<T>();
+  m.scale(s, s, s);
+  m.invert();
+  constexpr T reciprocalOfS = T(1) / s;
+  expectClose(label<T>("invert of a uniform scale whose cofactor products underflow"), m,
+              {reciprocalOfS, 0, 0, 0, 0, reciprocalOfS, 0, 0, 0, 0, reciprocalOfS, 0, 0, 0, 0, 1}, 4);
+}
+
+template <typename T> void testInvertAMatrixWhoseInverseOverflowsThrows() {
+  auto m = gman::Matrix4<T>();
+  m.scale(std::numeric_limits<T>::denorm_min(), 1, 1);
+  expectThrows<GMANError>(label<T>("invert of a matrix whose inverse overflows"), [&] { m.invert(); });
+}
+
+template <typename T> void testInvertAMatrixHoldingNaNThrows() {
+  auto m = gman::Matrix4<T>();
+  m.trans(std::numeric_limits<T>::quiet_NaN(), 0, 0);
+  expectThrows<GMANError>(label<T>("invert of a matrix holding NaN"), [&] { m.invert(); });
+}
+
+template <typename T> void testInvertAMatrixHoldingAnInfinityThrows() {
+  auto m = gman::Matrix4<T>();
+  m.trans(std::numeric_limits<T>::infinity(), 0, 0);
+  expectThrows<GMANError>(label<T>("invert of a matrix holding infinity"), [&] { m.invert(); });
 }
 
 template <typename T> void testMultiplyScalar() {
@@ -613,6 +642,10 @@ template <typename T> void runAll() {
   testInvertWithAPowerOfTwoDeterminant<T>();
   testInvertRoundsAtItsOwnPrecision<T>();
   testInvertASingularMatrixThrows<T>();
+  testInvertAUniformScaleWhoseCofactorProductsUnderflow<T>();
+  testInvertAMatrixWhoseInverseOverflowsThrows<T>();
+  testInvertAMatrixHoldingNaNThrows<T>();
+  testInvertAMatrixHoldingAnInfinityThrows<T>();
   testMultiplyScalar<T>();
   testMultiplyScalarLeavesItsOperand<T>();
   testMultiplyAssignScalar<T>();

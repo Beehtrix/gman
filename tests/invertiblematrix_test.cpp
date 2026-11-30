@@ -146,6 +146,21 @@ void checkOf() {
         "of: an invertible matrix keeps its forward half");
 }
 
+void checkOfRejectsAnUnusableDeterminant() {
+  GMANMatrix4 underflowing;
+  underflowing.scale(1e-16f, 1e-16f, 1e-16f);
+  GMANMatrix4 inverse = underflowing;
+  inverse.invert();
+  check(withinRelative(inverse[0][0], 1e16f), "of: Scale 1e-16 1e-16 1e-16 inverts");
+  check(!gman::InvertibleMatrix::of(underflowing).has_value(),
+        "of: a uniform scale whose determinant rounds to 0 is empty");
+
+  GMANMatrix4 overflowing;
+  overflowing.scale(1e-13f, 1e-13f, 1e-13f);
+  check(!gman::InvertibleMatrix::of(overflowing).has_value(),
+        "of: a uniform scale whose backward determinant overflows is empty");
+}
+
 void checkProduct() {
   for (NormalCase const& matrixCase : normalCases()) {
     std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(matrixCase.matrix);
@@ -210,6 +225,7 @@ void checkNormalRules() {
 
 int main() {
   checkOf();
+  checkOfRejectsAnUnusableDeterminant();
   checkProduct();
   checkInverse();
   checkDefault();

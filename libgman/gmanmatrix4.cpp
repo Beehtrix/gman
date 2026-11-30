@@ -31,6 +31,7 @@
 #include "gmanerror.h"
 #include "gmanmath.h"
 #include "gmanmatrix4.h"
+#include "gmanmatrixlu.h"
 #include "gmanpoint.h"
 #include "gmanreal.h"
 #include "gmanvector.h"
@@ -194,70 +195,16 @@ template <typename T> void Matrix4<T>::prjOrtho(T nearDist, T farDist) {
   mtrx[2][3] = -(farDist + nearDist) / (farDist - nearDist);
 }
 
-namespace {
+template <typename T> T Matrix4<T>::determinant() { return lu::determinant(mtrx); }
 
-// The twelve 2x2 cofactors shared by determinant() and invert(): a0..a5
-// pair rows 0-1, b0..b5 pair rows 2-3. determinant is their standard
-// pairing, a0*b5 - a1*b4 + a2*b3 + a3*b2 - a4*b1 + a5*b0.
-template <typename T> struct Cofactors {
-  T a0, a1, a2, a3, a4, a5;
-  T b0, b1, b2, b3, b4, b5;
-  T determinant;
-};
-
-template <typename T> Cofactors<T> cofactorsOf(T const (&m)[4][4]) {
-  Cofactors<T> c;
-  c.a0 = m[0][0] * m[1][1] - m[0][1] * m[1][0];
-  c.a1 = m[0][0] * m[1][2] - m[0][2] * m[1][0];
-  c.a2 = m[0][0] * m[1][3] - m[0][3] * m[1][0];
-  c.a3 = m[0][1] * m[1][2] - m[0][2] * m[1][1];
-  c.a4 = m[0][1] * m[1][3] - m[0][3] * m[1][1];
-  c.a5 = m[0][2] * m[1][3] - m[0][3] * m[1][2];
-  c.b0 = m[2][0] * m[3][1] - m[2][1] * m[3][0];
-  c.b1 = m[2][0] * m[3][2] - m[2][2] * m[3][0];
-  c.b2 = m[2][0] * m[3][3] - m[2][3] * m[3][0];
-  c.b3 = m[2][1] * m[3][2] - m[2][2] * m[3][1];
-  c.b4 = m[2][1] * m[3][3] - m[2][3] * m[3][1];
-  c.b5 = m[2][2] * m[3][3] - m[2][3] * m[3][2];
-  c.determinant = c.a0 * c.b5 - c.a1 * c.b4 + c.a2 * c.b3 + c.a3 * c.b2 - c.a4 * c.b1 + c.a5 * c.b0;
-  return c;
-}
-
-} // namespace
-
-template <typename T> T Matrix4<T>::determinant() { return cofactorsOf(mtrx).determinant; }
-
-// Adjugate / determinant, via the same 2x2-cofactor pairing determinant()
-// uses. Throws on a singular matrix.
+// Throws GMANError(RIE_MATH) when the matrix has no finite inverse: a non-finite entry, a pivot of
+// exactly 0, or a non-finite entry in the inverse.
 template <typename T> void Matrix4<T>::invert() {
-  auto const& m = mtrx;
-  const auto c = cofactorsOf(m);
-
-  const auto d = c.determinant;
-  if (d == 0.0) {
+  Matrix4 inv;
+  if (!lu::invert(mtrx, inv.mtrx)) {
     GMANError error(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
     throw error;
   }
-  const T id = 1.0 / d;
-
-  Matrix4 inv;
-  inv.mtrx[0][0] = (m[1][1] * c.b5 - m[1][2] * c.b4 + m[1][3] * c.b3) * id;
-  inv.mtrx[0][1] = (-m[0][1] * c.b5 + m[0][2] * c.b4 - m[0][3] * c.b3) * id;
-  inv.mtrx[0][2] = (m[3][1] * c.a5 - m[3][2] * c.a4 + m[3][3] * c.a3) * id;
-  inv.mtrx[0][3] = (-m[2][1] * c.a5 + m[2][2] * c.a4 - m[2][3] * c.a3) * id;
-  inv.mtrx[1][0] = (-m[1][0] * c.b5 + m[1][2] * c.b2 - m[1][3] * c.b1) * id;
-  inv.mtrx[1][1] = (m[0][0] * c.b5 - m[0][2] * c.b2 + m[0][3] * c.b1) * id;
-  inv.mtrx[1][2] = (-m[3][0] * c.a5 + m[3][2] * c.a2 - m[3][3] * c.a1) * id;
-  inv.mtrx[1][3] = (m[2][0] * c.a5 - m[2][2] * c.a2 + m[2][3] * c.a1) * id;
-  inv.mtrx[2][0] = (m[1][0] * c.b4 - m[1][1] * c.b2 + m[1][3] * c.b0) * id;
-  inv.mtrx[2][1] = (-m[0][0] * c.b4 + m[0][1] * c.b2 - m[0][3] * c.b0) * id;
-  inv.mtrx[2][2] = (m[3][0] * c.a4 - m[3][1] * c.a2 + m[3][3] * c.a0) * id;
-  inv.mtrx[2][3] = (-m[2][0] * c.a4 + m[2][1] * c.a2 - m[2][3] * c.a0) * id;
-  inv.mtrx[3][0] = (-m[1][0] * c.b3 + m[1][1] * c.b1 - m[1][2] * c.b0) * id;
-  inv.mtrx[3][1] = (m[0][0] * c.b3 - m[0][1] * c.b1 + m[0][2] * c.b0) * id;
-  inv.mtrx[3][2] = (-m[3][0] * c.a3 + m[3][1] * c.a1 - m[3][2] * c.a0) * id;
-  inv.mtrx[3][3] = (m[2][0] * c.a3 - m[2][1] * c.a1 + m[2][2] * c.a0) * id;
-
   *this = inv;
 }
 
