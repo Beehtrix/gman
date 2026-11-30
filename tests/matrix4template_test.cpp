@@ -28,6 +28,7 @@
  * exist for RtFloat alone, are checked at the end.
  */
 
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <numbers>
@@ -462,6 +463,19 @@ void testTransformDirection() {
   expectExact("gman::transformDirection", v, {2, 6, 12});
 }
 
+void testTransformDirectionIgnoresTheTranslationRow() {
+  constexpr RtFloat infinity = std::numeric_limits<RtFloat>::infinity();
+  constexpr RtFloat nan = std::numeric_limits<RtFloat>::quiet_NaN();
+  const RtFloat poisoned[4][4] = {{2, 0, 0, 0}, {0, 3, 0, 0}, {0, 0, 4, 0}, {infinity, nan, 5, 1}};
+  const RtFloat zeroed[4][4] = {{2, 0, 0, 0}, {0, 3, 0, 0}, {0, 0, 4, 0}, {0, 0, 0, 0}};
+  const auto direction = gman::Vector<RtFloat>(1, 2, 3);
+  const auto got = gman::transformDirection(gman::Matrix4<RtFloat>(poisoned), direction);
+  expectExact("gman::transformDirection with infinity and NaN in row 3", got,
+              partsOf(gman::transformDirection(gman::Matrix4<RtFloat>(zeroed), direction)));
+  expectBool("gman::transformDirection with infinity and NaN in row 3 is finite",
+             std::isfinite(got.getX()) && std::isfinite(got.getY()) && std::isfinite(got.getZ()), true);
+}
+
 template <typename T> gman::Matrix4<T> diagonalMatrix(T a, T b, T c, T d) {
   const T array[4][4] = {{a, 0, 0, 0}, {0, b, 0, 0}, {0, 0, c, 0}, {0, 0, 0, d}};
   return gman::Matrix4<T>(array);
@@ -562,5 +576,6 @@ int main() {
   runAll<gman::PartnerReal>();
   testTransformPoint();
   testTransformDirection();
+  testTransformDirectionIgnoresTheTranslationRow();
   return checkSummary("matrix4template: all checks passed");
 }

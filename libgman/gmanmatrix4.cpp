@@ -30,6 +30,7 @@
 
 #include "gmanerror.h"
 #include "gmanmath.h"
+#include "gmanmatrix.h"
 #include "gmanmatrix4.h"
 #include "gmanpoint.h"
 #include "gmanreal.h"
@@ -196,11 +197,9 @@ GMANPoint transformPoint(GMANMatrix4 const& m, GMANPoint const& p) {
 }
 
 GMANVector transformDirection(GMANMatrix4 const& m, GMANVector const& v) {
-  const auto x = v.getX();
-  const auto y = v.getY();
-  const auto z = v.getZ();
-  return GMANVector(x * m[0][0] + y * m[1][0] + z * m[2][0], x * m[0][1] + y * m[1][1] + z * m[2][1],
-                    x * m[0][2] + y * m[1][2] + z * m[2][2]);
+  const RtFloat linear[3][3] = {{m[0][0], m[0][1], m[0][2]}, {m[1][0], m[1][1], m[1][2]}, {m[2][0], m[2][1], m[2][2]}};
+  const auto out = Matrix<RtFloat, 3>(linear).rowProduct({v.getX(), v.getY(), v.getZ()});
+  return GMANVector(out[0], out[1], out[2]);
 }
 
 } // namespace gman
