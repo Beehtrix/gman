@@ -243,11 +243,12 @@ struct Heading {
   WideReal length;
 };
 
-// v over its length, one square root; empty where that length is under
-// RI_EPSILON or not a number.
+// v over its length, one square root; empty for the zero vector and for a
+// vector with a non-finite component or a length that overflows, the vectors
+// with no unit direction.
 std::optional<Heading> headingOf(WideVector v) {
   const auto length = v.magnitude();
-  if (!(length >= RI_EPSILON)) {
+  if (!(length > 0.0) || !std::isfinite(length)) {
     return std::nullopt;
   }
   return Heading{v / length, length};
@@ -286,8 +287,8 @@ struct SphericalTriangle {
   WideReal solidAngle;
 };
 
-// Empty when a corner lies within RI_EPSILON of p or two corners lie in line
-// with it, where a direction or an edge's great circle has no unit vector.
+// Empty when a corner is p or two corners lie exactly in line with it, where a
+// direction or an edge's great circle has no unit vector.
 std::optional<SphericalTriangle> sphericalTriangle(WideVector const& p, WideVector const& v0, WideVector const& v1,
                                                    WideVector const& v2) {
   const auto a = unitVector(v0 - p);
@@ -818,8 +819,7 @@ struct SphereCone {
   WideReal solidAngle;
 };
 
-// Empty when q lies within RI_EPSILON of the centre, where it has no unit
-// direction.
+// Empty when q is the centre, where it has no unit direction.
 std::optional<SphereCone> sphereCone(WideVector const& q, WideReal radius) {
   const auto heading = headingOf(q);
   if (!heading) {
@@ -1062,7 +1062,7 @@ EmitterSample zeroSample() {
 // the drawn point, emitter's radiance, which the draw's emitting side sends
 // toward p, the draw's density, and the shadow walk's end point off the
 // emitter's surface. zeroSample() when any of them is not finite or the drawn
-// point lies within RI_EPSILON of p, where it has no direction.
+// point is p, where it has no direction.
 EmitterSample solidAngleSample(Emitter const& emitter, GMANPoint const& p, SolidAngleDraw const& draw) {
   const auto heading = headingOf(draw.point - widePoint(p));
   if (!heading) {
