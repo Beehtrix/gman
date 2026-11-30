@@ -84,7 +84,7 @@ RtFloat GMANPTLined(const GMANPoint& p0, const GMANPoint& p1, const GMANPoint& q
 
 GMANPoint GMANRotate(const GMANPoint& q, RtFloat angle, const GMANPoint& p1, const GMANPoint& p2) {
   auto a = GMANVector(p1, p2);
-  auto const m = gman::rot(angle, a.getX(), a.getY(), a.getZ());
+  const auto m = gman::rot(angle, a.getX(), a.getY(), a.getZ());
   auto b = GMANVector(p1, q);
   return p1 + gman::transformDirection(m, b);
 }
@@ -134,13 +134,13 @@ FresnelReflectance fresnelReflectance(RtFloat cosphi, RtFloat eta) {
   // fabs(i.dot(n)) a ulp past it for an anti-parallel, normal-incidence
   // pair, which would otherwise leave 1 - incidenceCosine^2 negative
   // and every guard below false against a NaN sinphi.
-  auto const incidenceCosine = GMANMin(std::fabs(cosphi), (RtFloat)1.0);
-  auto const sinphi = std::sqrt(1 - incidenceCosine * incidenceCosine);
+  const auto incidenceCosine = GMANMin(std::fabs(cosphi), (RtFloat)1.0);
+  const auto sinphi = std::sqrt(1 - incidenceCosine * incidenceCosine);
 
   if (sinphi <= kFresnelGuardTol) {
     // Normal incidence: sinamb/sinapb and tanamb/tanapb below are all 0/0.
-    auto const kr0 = (eta - 1) / (eta + 1);
-    auto const kr = kr0 * kr0;
+    const auto kr0 = (eta - 1) / (eta + 1);
+    const auto kr = kr0 * kr0;
     return {kr, 1 - kr, 0.0f, FresnelCase::guarded};
   }
   if (incidenceCosine <= kFresnelGuardTol) {
@@ -148,19 +148,19 @@ FresnelReflectance fresnelReflectance(RtFloat cosphi, RtFloat eta) {
     return {1.0f, 0.0f, 0.0f, FresnelCase::guarded};
   }
 
-  auto const sint = sinphi * eta;
+  const auto sint = sinphi * eta;
   if (sint >= 1) {
     // Total internal reflection: cost below is NaN.
     return {1.0f, 0.0f, 0.0f, FresnelCase::tir};
   }
 
-  auto const cost = std::sqrt(1 - sint * sint);
-  auto const sinapb = sinphi * cost + sint * incidenceCosine;
-  auto const sinamb = sinphi * cost - sint * incidenceCosine;
-  auto const tanphi = sinphi / incidenceCosine;
-  auto const tant = sint / cost;
-  auto const tanapb = (tanphi + tant) / (1 - tanphi * tant);
-  auto const tanamb = (tanphi - tant) / (1 + tanphi * tant);
+  const auto cost = std::sqrt(1 - sint * sint);
+  const auto sinapb = sinphi * cost + sint * incidenceCosine;
+  const auto sinamb = sinphi * cost - sint * incidenceCosine;
+  const auto tanphi = sinphi / incidenceCosine;
+  const auto tant = sint / cost;
+  const auto tanapb = (tanphi + tant) / (1 - tanphi * tant);
+  const auto tanamb = (tanphi - tant) / (1 + tanphi * tant);
   RtFloat const kr = 0.5 * ((sinamb * sinamb) / (sinapb * sinapb) + (tanamb * tanamb) / (tanapb * tanapb));
   return {kr, 1 - kr, cost, FresnelCase::general};
 }
@@ -168,15 +168,15 @@ FresnelReflectance fresnelReflectance(RtFloat cosphi, RtFloat eta) {
 } // namespace
 
 RtVoid GMANFresnel(const GMANVector& i, const GMANVector& n, RtFloat eta, RtFloat& kr, RtFloat& kt) {
-  auto const refl = fresnelReflectance(i.dot(n), eta);
+  const auto refl = fresnelReflectance(i.dot(n), eta);
   kr = refl.kr;
   kt = refl.kt;
 }
 
 RtVoid GMANFresnel(const GMANVector& i, const GMANVector& n, RtFloat eta, RtFloat& kr, RtFloat& kt, GMANVector& r,
                    GMANVector& t) {
-  auto const cosphi = i.dot(n);
-  auto const refl = fresnelReflectance(cosphi, eta);
+  const auto cosphi = i.dot(n);
+  const auto refl = fresnelReflectance(cosphi, eta);
   kr = refl.kr;
   kt = refl.kt;
 

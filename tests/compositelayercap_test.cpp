@@ -113,7 +113,7 @@ StackRender renderStack(int layerCount) {
   attr.setOpacity(opacity);
 
   for (auto layer = 0; layer < layerCount; ++layer) {
-    auto const z = kFirstLayerZ + (RtFloat)layer * kLayerSpacing;
+    const auto z = kFirstLayerZ + (RtFloat)layer * kLayerSpacing;
     GMANMatrix4 place;
     place = place * gman::trans<RtFloat>(0.0, 0.0, z);
     auto transform = makeTransform(place);

@@ -159,8 +159,8 @@ bool sameWork(Probe const& a, Probe const& b) {
 
 void expectSameWork(GMANRayBVH const& bvh, GMANPoint const& origin, GMANVector const& denormal, GMANVector const& zero,
                     std::string const& what) {
-  auto const withDenormal = probe(bvh, GMANRay(origin, denormal));
-  auto const withZero = probe(bvh, GMANRay(origin, zero));
+  const auto withDenormal = probe(bvh, GMANRay(origin, denormal));
+  const auto withZero = probe(bvh, GMANRay(origin, zero));
   std::printf("%s: denormal found=%d boxTests=%zu primitiveTests=%zu, zero found=%d boxTests=%zu primitiveTests=%zu\n",
               what.c_str(), (int)withDenormal.found, withDenormal.boxTests, withDenormal.primitiveTests,
               (int)withZero.found, withZero.boxTests, withZero.primitiveTests);
@@ -181,7 +181,7 @@ void testUntraceableRaysMiss() {
 
   GMANPoint const origin(-5.0, 0.0, 0.0);
   GMANVector const along(1.0, 0.0, 0.0);
-  auto const control = probe(bvh, GMANRay(origin, along));
+  const auto control = probe(bvh, GMANRay(origin, along));
   check(control.found && control.boxTests > 0 && control.primitiveTests > 0,
         "untraceable: the control ray hits through the tree");
 
@@ -206,7 +206,7 @@ void testUntraceableRaysMiss() {
       {"tMin above tMax", GMANRay(origin, along, 10.0, 1.0)},
   };
   for (auto const& c : cases) {
-    auto const result = probe(bvh, c.ray);
+    const auto result = probe(bvh, c.ray);
     check(!result.found && result.boxTests == 0 && result.primitiveTests == 0 && result.hit.t == kSentinelT,
           "untraceable: " + c.what + " misses without a box or primitive test");
 
@@ -224,10 +224,10 @@ void testDenormalComponentIsParallel() {
   auto rootMin = GMANPoint(kInfinity, kInfinity, kInfinity);
   auto rootMax = GMANPoint(-kInfinity, -kInfinity, -kInfinity);
   for (std::size_t i = 0; i < 5; ++i) {
-    auto const x = (RtFloat)i * 3.0f;
+    const auto x = (RtFloat)i * 3.0f;
     auto box = gman::make<SolidBox>(GMANPoint(x - 0.5, -0.5, -0.5), GMANPoint(x + 0.5, 0.5, 0.5));
-    auto const lo = box->getBBox().getMin();
-    auto const hi = box->getBBox().getMax();
+    const auto lo = box->getBBox().getMin();
+    const auto hi = box->getBBox().getMax();
     rootMin = GMANPoint(std::fmin(rootMin.getX(), lo.getX()), std::fmin(rootMin.getY(), lo.getY()),
                         std::fmin(rootMin.getZ(), lo.getZ()));
     rootMax = GMANPoint(std::fmax(rootMax.getX(), hi.getX()), std::fmax(rootMax.getY(), hi.getY()),
@@ -253,8 +253,8 @@ std::vector<GMANVector> extremeDirections() {
   std::vector<GMANVector> directions;
   for (std::size_t main = 0; main < 3; ++main) {
     for (RtFloat const sign : {1.0f, -1.0f}) {
-      for (auto const a : slopes) {
-        for (auto const b : slopes) {
+      for (const auto a : slopes) {
+        for (const auto b : slopes) {
           RtFloat component[3];
           component[main] = sign;
           component[(main + 1) % 3] = a;
@@ -268,22 +268,22 @@ std::vector<GMANVector> extremeDirections() {
 }
 
 std::vector<GMANPoint> extremeOrigins(GMANBBox const& box) {
-  auto const lo = box.getMin();
-  auto const hi = box.getMax();
+  const auto lo = box.getMin();
+  const auto hi = box.getMax();
   RtFloat const low[3] = {lo.getX(), lo.getY(), lo.getZ()};
   RtFloat const high[3] = {hi.getX(), hi.getY(), hi.getZ()};
   std::vector<RtFloat> values[3];
   for (std::size_t axis = 0; axis < 3; ++axis) {
-    auto const mid = (low[axis] + high[axis]) * 0.5f;
+    const auto mid = (low[axis] + high[axis]) * 0.5f;
     for (RtFloat const offset : {-1.0f, -0.25f, 0.0f, 0.25f, 1.0f}) {
       values[axis].push_back(mid + offset);
     }
     values[axis].insert(values[axis].end(), {low[axis] - 0.5f, low[axis], high[axis], high[axis] + 0.5f});
   }
   std::vector<GMANPoint> origins;
-  for (auto const x : values[0]) {
-    for (auto const y : values[1]) {
-      for (auto const z : values[2]) {
+  for (const auto x : values[0]) {
+    for (const auto y : values[1]) {
+      for (const auto z : values[2]) {
         origins.emplace_back(x, y, z);
       }
     }
@@ -292,8 +292,8 @@ std::vector<GMANPoint> extremeOrigins(GMANBBox const& box) {
 }
 
 std::vector<GMANRay> extremeRays(GMANBBox const& box, std::mt19937& rng) {
-  auto const origins = extremeOrigins(box);
-  auto const directions = extremeDirections();
+  const auto origins = extremeOrigins(box);
+  const auto directions = extremeDirections();
   auto pickOrigin = std::uniform_int_distribution<std::size_t>(0, origins.size() - 1);
   auto pickDirection = std::uniform_int_distribution<std::size_t>(0, directions.size() - 1);
   RtFloat const reaches[2] = {1e30f, RI_INFINITY};
@@ -332,7 +332,7 @@ void testNaNBoxStaysOut() {
   std::size_t mismatches = 0;
   std::size_t nanBoxHits = 0;
   for (auto const& ray : extremeRays(span, rng)) {
-    auto const viaTree = probe(bvh, ray);
+    const auto viaTree = probe(bvh, ray);
     Probe scan;
     for (auto* primitive : valid) {
       GMANHit candidate;
@@ -377,16 +377,16 @@ void testNaNBoxWarning() {
   GMANRayBVH bvh;
   bvh.build(withNaN);
   std::string const anyCount = "primitive(s) with a NaN bounding box";
-  auto const afterFirst = countWarnings(logPath, anyCount);
+  const auto afterFirst = countWarnings(logPath, anyCount);
   std::size_t const namedTwo = countWarnings(logPath, "2 " + anyCount);
   bvh.build(withNaN);
-  auto const afterSecond = countWarnings(logPath, anyCount);
+  const auto afterSecond = countWarnings(logPath, anyCount);
 
   GMANWorld valid;
   valid.add(gman::make<GMANRaySphere>(1.0, -1.0, 1.0, 360.0, GMANParameterList(), translated(0.0, 0.0, 0.0)));
   valid.add(gman::make<GMANRaySphere>(1.0, -1.0, 1.0, 360.0, GMANParameterList(), translated(3.0, 0.0, 0.0)));
   bvh.build(valid);
-  auto const afterValid = countWarnings(logPath, anyCount);
+  const auto afterValid = countWarnings(logPath, anyCount);
 
   setLogFile("/dev/null");
   setScreenOutput(true);
@@ -412,7 +412,7 @@ bool finiteHit(GMANHit const& hit) {
                             hit.dPdv.getX(),
                             hit.dPdv.getY(),
                             hit.dPdv.getZ()};
-  for (auto const field : fields) {
+  for (const auto field : fields) {
     if (!std::isfinite(field)) {
       return false;
     }
@@ -470,7 +470,7 @@ std::vector<Placed> placeEveryIntersector(GMANWorld& world) {
 // ---- no hit carries a non-finite field ----
 void testNoHitCarriesNonFiniteField() {
   GMANWorld world;
-  auto const placed = placeEveryIntersector(world);
+  const auto placed = placeEveryIntersector(world);
   GMANRayBVH bvh;
   bvh.build(world);
 
@@ -501,7 +501,7 @@ void testNoHitCarriesNonFiniteField() {
           }
         }
       }
-      auto const tree = probe(bvh, ray);
+      const auto tree = probe(bvh, ray);
       if (tree.found) {
         ++viaTree;
         viaTreeNonFinite += finiteHit(tree.hit) ? 0 : 1;

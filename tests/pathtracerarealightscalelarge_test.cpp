@@ -86,17 +86,17 @@ bool cornersClearOccluder(gman::VSPerspective& viewingSys, int px, int py, RtFlo
                           RtFloat radius) {
   for (auto dy = 0; dy <= 1; ++dy) {
     for (auto dx = 0; dx <= 1; ++dx) {
-      auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
-      auto const d = corner.getDirection();
+      const auto corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+      const auto d = corner.getDirection();
       double const ocx = -(double)cx, ocy = -(double)cy, ocz = -(double)cz;
       double const dx3 = (double)d.getX(), dy3 = (double)d.getY(), dz3 = (double)d.getZ();
-      auto const b = 2.0 * (dx3 * ocx + dy3 * ocy + dz3 * ocz);
-      auto const c = ocx * ocx + ocy * ocy + ocz * ocz - (double)radius * (double)radius;
-      auto const disc = b * b - 4.0 * c;
+      const auto b = 2.0 * (dx3 * ocx + dy3 * ocy + dz3 * ocz);
+      const auto c = ocx * ocx + ocy * ocy + ocz * ocz - (double)radius * (double)radius;
+      const auto disc = b * b - 4.0 * c;
       if (disc >= 0.0) {
-        auto const sq = std::sqrt(disc);
-        auto const t0 = (-b - sq) / 2.0;
-        auto const t1 = (-b + sq) / 2.0;
+        const auto sq = std::sqrt(disc);
+        const auto t0 = (-b - sq) / 2.0;
+        const auto t1 = (-b + sq) / 2.0;
         if (t0 > 1e-6 || t1 > 1e-6) {
           return false;
         }
@@ -130,8 +130,8 @@ void testScaledLargeOccludedFloor() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kSphereCentreX * kScale, kSphereCentreY * kScale, kSphereCentreZ * kScale);
-  auto const transform = makeTransform(place);
-  auto const scaledRadius = kSphereRadius * kScale;
+  const auto transform = makeTransform(place);
+  const auto scaledRadius = kSphereRadius * kScale;
   auto sphere =
       gman::make<GMANRaySphere>(scaledRadius, -scaledRadius, scaledRadius, 360.0f, GMANParameterList(), transform);
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(kAreaLe, kAreaLe, kAreaLe), GMANPoint(), GMANVector());
@@ -143,7 +143,7 @@ void testScaledLargeOccludedFloor() {
 
   // Concentric with the emitter and just larger: every segment from the
   // emitter's own surface to any point outside this shell crosses it.
-  auto const occluderRadius = kOccluderRadius * kScale;
+  const auto occluderRadius = kOccluderRadius * kScale;
   auto occluder = gman::make<GMANRaySphere>(occluderRadius, -occluderRadius, occluderRadius, 360.0f,
                                             GMANParameterList(), transform);
   gman::Appearance occluderAppearance;
@@ -166,7 +166,7 @@ void testScaledLargeOccludedFloor() {
         continue;
       }
       ++measuredCount;
-      auto const actual = frameBuffer.getPixel(px, py);
+      const auto actual = frameBuffer.getPixel(px, py);
       if (actual.getRed() != 0.0f || actual.getGreen() != 0.0f || actual.getBlue() != 0.0f) {
         allBlack = false;
       }

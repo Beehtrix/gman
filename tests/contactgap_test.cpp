@@ -103,26 +103,26 @@ bool isBlack(GMANColor const& c) { return c.getRed() < 0.01f && c.getGreen() < 0
 // Ng.L > g / (kCeiling * max|P|) condition holds however g is chosen
 // inside the window.
 void checkSmallReceiver() {
-  auto const maxP = 5.0f;
+  const auto maxP = 5.0f;
   GMANPoint const hitPoint(0.0f, 0.0f, maxP);
   GMANVector const Ng(0.0f, 0.0f, 1.0f);
   GMANVector const towardLight(0.0f, 0.0f, 1.0f);
   GMANLight const light(GMAN_LIGHT_DISTANT, GMANColor(1.0f, 1.0f, 1.0f), GMANPoint(), GMANVector(0.0f, 0.0f, -1.0f));
 
   auto receiver = sphereAt(maxP, 0.0f);
-  auto const M = receiver->getBBox().getMax().getZ(); // ~5, padded
-  auto const magnitude = GMANMax(maxP, M);
+  const auto M = receiver->getBBox().getMax().getZ(); // ~5, padded
+  const auto magnitude = GMANMax(maxP, M);
 
   // Window: 4*c*u*max(max|P|,M) <= g <= 0.5*kCeiling*max|P|.
-  auto const windowLow = 4.0f * kDerivedC * kUnitRoundoff * magnitude;
-  auto const windowHigh = 0.5f * kCeiling * maxP;
-  auto const g = 4.0e-5f;
+  const auto windowLow = 4.0f * kDerivedC * kUnitRoundoff * magnitude;
+  const auto windowHigh = 0.5f * kCeiling * maxP;
+  const auto g = 4.0e-5f;
   check(g >= windowLow && g <= windowHigh, "small receiver setup: g lies inside the contact-gap window");
 
-  auto const oldOffset = kCeiling * maxP;
+  const auto oldOffset = kCeiling * maxP;
   check(g < oldOffset, "small receiver setup: g is a gap the unkeyed old offset would have carried past");
 
-  auto const newOffset = GMANMin(kCeiling * maxP, kScale * magnitude);
+  const auto newOffset = GMANMin(kCeiling * maxP, kScale * magnitude);
   std::printf("small receiver: max|P|=%.6g M=%.6g g=%.6g old-offset=%.6g new-offset=%.6g Ng.L=%.6g\n", (double)maxP,
               (double)M, (double)g, (double)oldOffset, (double)newOffset, (double)Ng.dot(towardLight));
 
@@ -133,7 +133,7 @@ void checkSmallReceiver() {
     GMANRayBVH bvh;
     bvh.build(world);
     GMANRayOccluder const occluder(bvh);
-    auto const result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
+    const auto result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
     check(isBlack(result), "small receiver: transmission returns black at the contact gap");
   }
   {
@@ -143,7 +143,7 @@ void checkSmallReceiver() {
     GMANRayBVH bvh;
     bvh.build(world);
     GMANRayOccluder const occluder(bvh);
-    auto const result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
+    const auto result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
     check(isWhite(result), "small receiver: with no blocker, the same point returns white");
   }
   {
@@ -154,7 +154,7 @@ void checkSmallReceiver() {
     GMANRayBVH bvh;
     bvh.build(world);
     GMANRayOccluder const occluder(bvh);
-    auto const result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
+    const auto result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
     check(isBlack(result), "small receiver: a blocker at 4*kCeiling*max|P| still transmits black");
   }
 }
@@ -166,22 +166,22 @@ void checkSmallReceiver() {
 // 4*kCeiling*max|P|, the same gap the small receiver's own third check
 // uses; Ng.L == 1 comfortably clears Ng.L > g / (kScale*M).
 void checkLargeReceiver() {
-  auto const radius = kLargeReceiverRadius;
-  auto const maxP = 5.0f;
-  auto const centreZ = radius + maxP;
+  const auto radius = kLargeReceiverRadius;
+  const auto maxP = 5.0f;
+  const auto centreZ = radius + maxP;
   GMANPoint const hitPoint(0.0f, 0.0f, maxP);
   GMANVector const Ng(0.0f, 0.0f, -1.0f); // outward normal at the near pole, facing the camera
   GMANVector const towardLight(0.0f, 0.0f, -1.0f);
   GMANLight const light(GMAN_LIGHT_DISTANT, GMANColor(1.0f, 1.0f, 1.0f), GMANPoint(), GMANVector(0.0f, 0.0f, 1.0f));
 
   auto receiver = sphereAt(radius, centreZ);
-  auto const M = receiver->getBBox().getMax().getZ(); // ~ centreZ + radius, ~2005
-  auto const magnitude = GMANMax(maxP, M);
+  const auto M = receiver->getBBox().getMax().getZ(); // ~ centreZ + radius, ~2005
+  const auto magnitude = GMANMax(maxP, M);
 
-  auto const g = 4.0f * kCeiling * maxP;
-  auto const oldOffset = kCeiling * maxP;
-  auto const uncappedOffset = kScale * magnitude;
-  auto const newOffset = GMANMin(oldOffset, uncappedOffset);
+  const auto g = 4.0f * kCeiling * maxP;
+  const auto oldOffset = kCeiling * maxP;
+  const auto uncappedOffset = kScale * magnitude;
+  const auto newOffset = GMANMin(oldOffset, uncappedOffset);
   check(uncappedOffset > g, "large receiver setup: without the ceiling, kScale*M would exceed g");
   check(newOffset < g, "large receiver setup: the ceiling keeps the offset under g");
 
@@ -196,7 +196,7 @@ void checkLargeReceiver() {
   GMANRayBVH bvh;
   bvh.build(world);
   GMANRayOccluder const occluder(bvh);
-  auto const result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
+  const auto result = occluder.transmission(light, hitPoint, towardLight, Ng, RI_INFINITY, magnitude);
   check(isBlack(result), "large receiver: transmission returns black -- the ceiling keeps its own contact");
 }
 

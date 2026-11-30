@@ -113,22 +113,22 @@ GMANRay rayTo(GMANPoint const& target) { return GMANRay(kCameraOrigin, GMANVecto
 
 void checkStep(std::string const& name, GMANRayPrimitive const& primitive, GMANHit const& hit,
                GMANVector const& tangent, bool alongU) {
-  auto const label = name + (alongU ? ": dPdu" : ": dPdv");
+  const auto label = name + (alongU ? ": dPdu" : ": dPdv");
   GMANPoint const target(hit.point.getX() + (RtFloat)(kStep * tangent.getX()),
                          hit.point.getY() + (RtFloat)(kStep * tangent.getY()),
                          hit.point.getZ() + (RtFloat)(kStep * tangent.getZ()));
   GMANHit moved;
-  auto const hitMoved = primitive.intersect(rayTo(target), moved);
+  const auto hitMoved = primitive.intersect(rayTo(target), moved);
   check(hitMoved, label + ": a ray aimed at P + h*tangent hits");
   if (!hitMoved) {
     return;
   }
 
-  auto const deltaU = (double)moved.u - hit.u;
-  auto const deltaV = (double)moved.v - hit.v;
-  auto const along = std::fabs((alongU ? deltaU : deltaV) / kStep - 1.0);
-  auto const across = std::fabs((alongU ? deltaV : deltaU) / kStep);
-  auto const offset = lengthOf(GMANVector(target, moved.point)) / (kStep * lengthOf(tangent));
+  const auto deltaU = (double)moved.u - hit.u;
+  const auto deltaV = (double)moved.v - hit.v;
+  const auto along = std::fabs((alongU ? deltaU : deltaV) / kStep - 1.0);
+  const auto across = std::fabs((alongU ? deltaV : deltaU) / kStep);
+  const auto offset = lengthOf(GMANVector(target, moved.point)) / (kStep * lengthOf(tangent));
 
   worst.along = std::fmax(worst.along, along);
   worst.across = std::fmax(worst.across, across);
@@ -142,25 +142,25 @@ void checkStep(std::string const& name, GMANRayPrimitive const& primitive, GMANH
 void checkTangency(std::string const& name, GMANHit const& hit) {
   auto normal = hit.normal;
   normal.normalize();
-  auto const lengthU = lengthOf(hit.dPdu);
-  auto const lengthV = lengthOf(hit.dPdv);
+  const auto lengthU = lengthOf(hit.dPdu);
+  const auto lengthV = lengthOf(hit.dPdv);
   check(lengthU > 0.0 && lengthV > 0.0, name + ": both tangents are non-zero");
 
-  auto const tangentU = std::fabs(dotOf(hit.dPdu, normal)) / lengthU;
-  auto const tangentV = std::fabs(dotOf(hit.dPdv, normal)) / lengthV;
+  const auto tangentU = std::fabs(dotOf(hit.dPdu, normal)) / lengthU;
+  const auto tangentV = std::fabs(dotOf(hit.dPdv, normal)) / lengthV;
   worst.tangent = std::fmax(worst.tangent, std::fmax(tangentU, tangentV));
   check(tangentU <= kTangentTolerance, name + ": dPdu is perpendicular to the normal");
   check(tangentV <= kTangentTolerance, name + ": dPdv is perpendicular to the normal");
 
-  auto const cross = hit.dPdu.cross(hit.dPdv);
-  auto const alignment = std::fabs(dotOf(cross, normal)) / lengthOf(cross);
+  const auto cross = hit.dPdu.cross(hit.dPdv);
+  const auto alignment = std::fabs(dotOf(cross, normal)) / lengthOf(cross);
   worst.parallel = std::fmax(worst.parallel, 1.0 - alignment);
   check(1.0 - alignment <= kTangentTolerance, name + ": dPdu x dPdv is parallel to the normal");
 }
 
 void checkSurface(std::string const& name, GMANRayPrimitive const& primitive, GMANPoint const& aim) {
   GMANHit hit;
-  auto const hitSurface = primitive.intersect(rayTo(aim), hit);
+  const auto hitSurface = primitive.intersect(rayTo(aim), hit);
   check(hitSurface, name + ": the ray hits");
   if (!hitSurface) {
     return;
@@ -171,7 +171,7 @@ void checkSurface(std::string const& name, GMANRayPrimitive const& primitive, GM
 }
 
 void checkQuadrics() {
-  auto const transform = placement();
+  const auto transform = placement();
   GMANParameterList const none;
 
   GMANRaySphere const sphere(1.0f, -0.8f, 0.9f, kThetamax, none, transform);
@@ -242,9 +242,9 @@ GMANPoint pointOnQuad(RtFloat a, RtFloat b) {
 }
 
 void checkPolygons() {
-  auto const vertices = quadAt(kQuadCorner, kEdgeA, kEdgeB, kQuadSize);
+  const auto vertices = quadAt(kQuadCorner, kEdgeA, kEdgeB, kQuadSize);
   auto const polygon = quadWithSt(kSquareP, kBentSt, vertices);
-  auto const upperLeft = pointOnQuad(0.25f, 0.75f);
+  const auto upperLeft = pointOnQuad(0.25f, 0.75f);
   GMANHit hit;
   bool const hitPolygon = polygon->intersect(rayTo(upperLeft), hit);
   check(hitPolygon, "polygon: the ray hits the second fan triangle");
@@ -264,7 +264,7 @@ void checkPolygons() {
 
 GMANHit axisHit(std::string const& name, GMANRayPrimitive const& primitive) {
   GMANHit hit;
-  auto const hitAxis = primitive.intersect(GMANRay(kCameraOrigin, GMANVector(0.0f, 0.0f, 1.0f)), hit);
+  const auto hitAxis = primitive.intersect(GMANRay(kCameraOrigin, GMANVector(0.0f, 0.0f, 1.0f)), hit);
   check(hitAxis, name + ": the axis ray hits");
   return hit;
 }
@@ -275,7 +275,7 @@ void checkZero(std::string const& name, GMANHit const& hit) {
 }
 
 void checkUndefinedAxisPoints() {
-  auto const transform = translation();
+  const auto transform = translation();
   GMANParameterList const none;
 
   GMANRaySphere const sphere(1.0f, -1.0f, 1.0f, kThetamax, none, transform);
@@ -298,7 +298,7 @@ void checkUndefinedAxisPoints() {
   check(hit.v == 0.0f, "paraboloid apex: the ray reaches the apex");
   checkZero("paraboloid apex", hit);
 
-  auto const vertices = quadAt(kQuadCorner, GMANVector(1.0f, 0.2f, 0.5f), GMANVector(-0.1f, 1.0f, 0.1f), kQuadSize);
+  const auto vertices = quadAt(kQuadCorner, GMANVector(1.0f, 0.2f, 0.5f), GMANVector(-0.1f, 1.0f, 0.1f), kQuadSize);
   RtFloat const parallelToZ[] = {0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f};
   auto const polygon = quadWithoutSt(parallelToZ, vertices);
   GMANHit polygonHit;
@@ -322,8 +322,8 @@ void checkUndefinedAxisPoints() {
 
   GMANRayParaboloid const nearApex(2.0f, 0.5f, 1.0f, kThetamax, none, transform);
   GMANHit nearApexHit;
-  auto const nearApexOffset = std::sqrt(RtFloat(0.1) * std::numeric_limits<RtFloat>::epsilon());
-  auto const hitNearApex = nearApex.intersect(rayTo(GMANPoint(nearApexOffset, 0.0f, 5.5f)), nearApexHit);
+  const auto nearApexOffset = std::sqrt(RtFloat(0.1) * std::numeric_limits<RtFloat>::epsilon());
+  const auto hitNearApex = nearApex.intersect(rayTo(GMANPoint(nearApexOffset, 0.0f, 5.5f)), nearApexHit);
   check(hitNearApex, "paraboloid near its apex: the ray hits");
   if (hitNearApex) {
     check(nearApexHit.v == 0.0f && std::fabs(nearApexHit.point.getX()) > nearApexOffset / 2,
@@ -351,9 +351,9 @@ public:
 
 void checkShaderSeesTangents() {
   GMANRaySphere const sphere(1.0f, -0.8f, 0.9f, kThetamax, GMANParameterList(), placement());
-  auto const ray = rayTo(cameraPoint(-0.17f, 0.96f, 0.2f));
+  const auto ray = rayTo(cameraPoint(-0.17f, 0.96f, 0.2f));
   GMANHit hit;
-  auto const hitSphere = sphere.intersect(ray, hit);
+  const auto hitSphere = sphere.intersect(ray, hit);
   check(hitSphere, "shader: the ray hits the sphere");
   if (!hitSphere) {
     return;
@@ -362,8 +362,8 @@ void checkShaderSeesTangents() {
   TangentShader const shader;
   gman::Appearance appearance;
   appearance.shader = std::shared_ptr<GMANSurfaceShader const>(&shader, [](GMANSurfaceShader const*) {});
-  auto const point = gman::hitSurfacePoint(ray, hit);
-  auto const shading = gman::shade(appearance, point, GMANMatrix4());
+  const auto point = gman::hitSurfacePoint(ray, hit);
+  const auto shading = gman::shade(appearance, point, GMANMatrix4());
 
   check(!isZero(hit.dPdu) && !isZero(hit.dPdv), "shader: the hit carries non-zero tangents");
   check(shading.Ci.getRed() == hit.dPdu.getX() && shading.Ci.getGreen() == hit.dPdu.getY() &&

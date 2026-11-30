@@ -132,7 +132,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0f, 0.0f, kDiskZ);
-  auto const transform = makeTransform(place);
+  const auto transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
 
@@ -158,7 +158,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
   // A delta light's own Cl already carries the *pi that a Lambert lobe's
   // eval divides out, so the two cancel: no /pi here, matching
   // pathtracerscene.h's own analyticExpected.
-  auto const expected = kDiskLe + kReflectance * kDistantCl * kCosTheta;
+  const auto expected = kDiskLe + kReflectance * kDistantCl * kCosTheta;
   GMANColor const expectedColor(expected, expected, expected);
 
   measuredCount = 0;
@@ -167,7 +167,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
       auto onDisk = true;
       for (auto dy = 0; dy <= 1 && onDisk; ++dy) {
         for (auto dx = 0; dx <= 1 && onDisk; ++dx) {
-          auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+          const auto corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
           GMANHit cornerHit;
           onDisk = disk->intersect(corner, cornerHit);
         }
@@ -176,7 +176,7 @@ void renderAndCollectResiduals(std::vector<double> residuals[3], std::vector<dou
         continue;
       }
       ++measuredCount;
-      auto const actual = frameBuffer.getPixel(px, py);
+      const auto actual = frameBuffer.getPixel(px, py);
       for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expectedColor, c));
         expectedByChannel[c].push_back(channel(expectedColor, c));
@@ -199,7 +199,7 @@ void testSelfExclusionResiduals() {
   checkResiduals(residuals, expectedByChannel, 1e-4, "pathtracerselfexclusion");
 
   for (auto c = 0; c < 3; ++c) {
-    auto const stat = meanStderr(residuals[c]);
+    const auto stat = meanStderr(residuals[c]);
     std::printf("pathtracerselfexclusion channel %d: pooled stderr %.9f (bound %.6f)\n", c, stat.stderrOfMean,
                 kStderrBound);
     check(stat.stderrOfMean < kStderrBound,
@@ -232,7 +232,7 @@ PairRender renderDiskAndSphere(bool misEnabled) {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(0.0f, 0.0f, kDiskZ);
-  auto const transform = makeTransform(place);
+  const auto transform = makeTransform(place);
   auto diskOwner = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
   auto* const disk = diskOwner.get();
 
@@ -257,7 +257,7 @@ PairRender renderDiskAndSphere(bool misEnabled) {
       auto onDisk = true;
       for (auto dy = 0; dy <= 1 && onDisk; ++dy) {
         for (auto dx = 0; dx <= 1 && onDisk; ++dx) {
-          auto const corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
+          const auto corner = viewingSys.cameraRay((RtFloat)(px + dx), (RtFloat)(py + dy));
           GMANHit hit;
           onDisk = disk->intersect(corner, hit) && !sphere->intersect(corner, hit);
         }
@@ -283,8 +283,8 @@ PairRender renderDiskAndSphere(bool misEnabled) {
 // choice from that point does; a probability that includes the disk
 // overweights those draws and the residual reads positive.
 void testDiskAndSphereMisPairing() {
-  auto const on = renderDiskAndSphere(true);
-  auto const off = renderDiskAndSphere(false);
+  const auto on = renderDiskAndSphere(true);
+  const auto off = renderDiskAndSphere(false);
 
   check(on.measured.size() == (std::size_t)(kPairRes * kPairRes),
         "pathtracerselfexclusion pair: every pixel is measured, the disk fills the frame clear of the sphere");
@@ -303,12 +303,12 @@ void testDiskAndSphereMisPairing() {
   }
 
   // The sphere lights the disk: the mean sits above the disk's own radiance.
-  auto const onMean = onSum / (double)on.measured.size();
+  const auto onMean = onSum / (double)on.measured.size();
   std::printf("pathtracerselfexclusion pair: MIS-on mean red %.6f (disk Le %.1f)\n", onMean, (double)kPairDiskLe);
   check(onMean > (double)kPairDiskLe + 0.1, "pathtracerselfexclusion pair: the sphere's light reaches the disk");
 
   for (auto c = 0; c < 3; ++c) {
-    auto const stat = meanStderr(paired[c]);
+    const auto stat = meanStderr(paired[c]);
     std::printf("pathtracerselfexclusion pair channel %d: paired residual mean %.6f (%.3f sigma)\n", c, stat.mean,
                 stat.stderrOfMean > 0.0 ? stat.mean / stat.stderrOfMean : 0.0);
     checkNear(stat.mean, 0.0, stat.stderrOfMean, 1e-4,

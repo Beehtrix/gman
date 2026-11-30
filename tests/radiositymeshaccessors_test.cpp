@@ -72,9 +72,9 @@ constexpr double kRadialDotTolerance = 1e-5;
 constexpr int kSweepSamples = 8;
 
 double pointDistance(GMANPoint const& a, GMANPoint const& b) {
-  auto const dx = (double)b.getX() - (double)a.getX();
-  auto const dy = (double)b.getY() - (double)a.getY();
-  auto const dz = (double)b.getZ() - (double)a.getZ();
+  const auto dx = (double)b.getX() - (double)a.getX();
+  const auto dy = (double)b.getY() - (double)a.getY();
+  const auto dz = (double)b.getZ() - (double)a.getZ();
   return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 
@@ -96,7 +96,7 @@ double cellArea(GMANRadiosityMesh const& mesh, std::size_t element) {
   auto const& p0 = mesh.getNode(e.corners[0]).position;
   GMANVector const alongS(p0, mesh.getNode(e.corners[1]).position);
   GMANVector const alongT(p0, mesh.getNode(e.corners[3]).position);
-  auto const areaVector = alongS.cross(alongT);
+  const auto areaVector = alongS.cross(alongT);
   return std::sqrt((double)areaVector.dot(areaVector));
 }
 
@@ -104,12 +104,12 @@ double cellArea(GMANRadiosityMesh const& mesh, std::size_t element) {
 // own in-plane basis.
 bool insideLoopXY(std::vector<GMANPoint> const& loop, GMANPoint const& p) {
   auto inside = false;
-  auto const n = loop.size();
+  const auto n = loop.size();
   for (std::size_t i = 0, j = n - 1; i < n; j = i++) {
     double const xi = loop[i].getX(), yi = loop[i].getY();
     double const xj = loop[j].getX(), yj = loop[j].getY();
     if ((yi > p.getY()) != (yj > p.getY())) {
-      auto const xCross = xi + (xj - xi) * ((double)p.getY() - yi) / (yj - yi);
+      const auto xCross = xi + (xj - xi) * ((double)p.getY() - yi) / (yj - yi);
       if ((double)p.getX() < xCross) {
         inside = !inside;
       }
@@ -135,19 +135,19 @@ void checkPlanarContainment(char const* name, std::vector<GMANPoint> const& oute
   double worstDensity = 0;
   auto normalsAgree = true;
   for (std::size_t e = 0; e < mesh.getElementCount(); ++e) {
-    auto const area = cellArea(mesh, e);
+    const auto area = cellArea(mesh, e);
     for (auto a = 0; a < kSweepSamples; ++a) {
       for (auto b = 0; b < kSweepSamples; ++b) {
-        auto const s = ((double)a + 0.5) / kSweepSamples;
-        auto const t = ((double)b + 0.5) / kSweepSamples;
-        auto const expected = cellPoint(mesh, e, s, t);
+        const auto s = ((double)a + 0.5) / kSweepSamples;
+        const auto t = ((double)b + 0.5) / kSweepSamples;
+        const auto expected = cellPoint(mesh, e, s, t);
         auto expectedInside = insideLoopXY(outer, expected);
         for (auto const& hole : holes) {
           expectedInside = expectedInside && !insideLoopXY(hole, expected);
         }
 
         GMANRadiositySurfacePoint point;
-        auto const found = mesh.surfacePoint(e, s, t, point);
+        const auto found = mesh.surfacePoint(e, s, t, point);
         if (found != expectedInside) {
           ++disagreements;
         }
@@ -206,7 +206,7 @@ SphereGrid sphereGrid(GMANRadiosityMesh const& mesh) {
 std::size_t gridNode(SphereGrid const& grid, std::size_t i, std::size_t j) { return j * (grid.nu + 1) + i; }
 
 void testSphereDensity() {
-  auto const radius = 1.5;
+  const auto radius = 1.5;
   GMANPoint const centre(0.3f, -0.2f, 5.0f);
   // Rotate, then translate: p * M applies concat's left operand first.
   GMANMatrix4 placement;
@@ -220,7 +220,7 @@ void testSphereDensity() {
                                       makeTransform(placement)));
   GMANRadiosityMesh mesh;
   mesh.build(world, 0.35f);
-  auto const grid = sphereGrid(mesh);
+  const auto grid = sphereGrid(mesh);
 
   double worstDensity = 0;
   double worstRadius = 0;
@@ -230,15 +230,15 @@ void testSphereDensity() {
   double const samples[][2] = {{0.5, 0.5}, {0.125, 0.875}, {0.8, 0.3}};
   for (std::size_t j = 1; j + 1 < grid.nv; ++j) { // away from both pole rows
     for (std::size_t i = 0; i < grid.nu; ++i) {
-      auto const e = j * grid.nu + i;
+      const auto e = j * grid.nu + i;
       for (auto const& st : samples) {
         GMANRadiositySurfacePoint point;
         if (!mesh.surfacePoint(e, st[0], st[1], point)) {
           worstDensity = 1;
           continue;
         }
-        auto const phi = -std::numbers::pi / 2 + std::numbers::pi * ((double)j + st[1]) / (double)grid.nv;
-        auto const analytic = radius * radius * (2 * std::numbers::pi / (double)grid.nu) *
+        const auto phi = -std::numbers::pi / 2 + std::numbers::pi * ((double)j + st[1]) / (double)grid.nv;
+        const auto analytic = radius * radius * (2 * std::numbers::pi / (double)grid.nu) *
                               (std::numbers::pi / (double)grid.nv) * std::cos(phi);
         worstDensity = GMANMax(worstDensity, std::fabs((double)point.density - analytic) / analytic);
         worstRadius = GMANMax(worstRadius, std::fabs(pointDistance(point.P, centre) - radius) / radius);
@@ -275,7 +275,7 @@ void testSphereSameNode() {
   GMANRadiosityMesh mesh;
   mesh.build(world, 0.4f);
 
-  auto const perSphere = mesh.getNodeCount() / 2;
+  const auto perSphere = mesh.getNodeCount() / 2;
   // Element 0 belongs to the first sphere; its own grid is the first half.
   SphereGrid grid;
   auto const& first = mesh.getElement(0);
@@ -303,7 +303,7 @@ void testSphereSameNode() {
   auto primitivesApart = true;
   std::size_t coincidentPairs = 0;
   for (std::size_t n = 0; n < perSphere; ++n) {
-    auto const twin = perSphere + n;
+    const auto twin = perSphere + n;
     if (pointDistance(mesh.getNode(n).position, mesh.getNode(twin).position) == 0.0) {
       ++coincidentPairs;
     }
@@ -342,7 +342,7 @@ void testMeshFaces() {
   auto matchesBvh = true;
   for (std::size_t e = 0; e < mesh.getElementCount(); ++e) {
     auto const& element = mesh.getElement(e);
-    auto const origin = element.centre + element.normal * 0.5f;
+    const auto origin = element.centre + element.normal * 0.5f;
     GMANRay const ray(origin, -element.normal);
     GMANHit hit;
     GMANRayPrimitive const* hitPrimitive = nullptr;
@@ -388,7 +388,7 @@ void testSpherePrimitive() {
   auto consistent = true;
   for (std::size_t e = 0; e < mesh.getElementCount(); ++e) {
     auto const* primitive = mesh.getElementPrimitive(e);
-    auto const nearSphere = std::fabs(pointDistance(mesh.getElement(e).centre, GMANPoint(0, 0, 0)) - 1.0) < 0.1;
+    const auto nearSphere = std::fabs(pointDistance(mesh.getElement(e).centre, GMANPoint(0, 0, 0)) - 1.0) < 0.1;
     if (primitive == sphere) {
       ++onSphere;
     }

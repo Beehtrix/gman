@@ -210,7 +210,7 @@ void storeNamedOptions(GMANDictionary& dictionary, std::string const& option, Rt
       continue;
     }
     try {
-      auto const identifier = optionParameterIdentifier(tokens[i]);
+      const auto identifier = optionParameterIdentifier(tokens[i]);
       if (isTypedOption(option, identifier)) {
         continue;
       }
@@ -372,7 +372,7 @@ RtVoid GMANRenderManImpl::RiWorldBegin(RtVoid) {
   // is the same one RiProjectionV resolved the projection's parameter list
   // through, so a redeclared "fov" still resolves here. The warning fires
   // once, before either projection branch, per RiWorldBegin.
-  auto const vsi = gman::resolveViewingSystemInputs(getOptions(), dictionary);
+  const auto vsi = gman::resolveViewingSystemInputs(getOptions(), dictionary);
   if (vsi.fovDefaulted) {
     warning("FOV not set, defaulting to 90.0.");
   }
@@ -1148,7 +1148,7 @@ RtVoid GMANRenderManImpl::RiPolygonV(RtInt nverts, RtInt n, RtToken tokens[], Rt
     return;
   }
 
-  auto const mesh = gman::polygonMesh(nverts, dictionary, n, tokens, parms, counts);
+  const auto mesh = gman::polygonMesh(nverts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
@@ -1171,7 +1171,7 @@ RtVoid GMANRenderManImpl::RiGeneralPolygonV(RtInt nloops, RtInt nverts[], RtInt 
     return;
   }
 
-  auto const mesh = gman::generalPolygonMesh(nloops, nverts, dictionary, n, tokens, parms, counts);
+  const auto mesh = gman::generalPolygonMesh(nloops, nverts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
@@ -1194,7 +1194,7 @@ RtVoid GMANRenderManImpl::RiPointsPolygonsV(RtInt npolys, RtInt nverts[], RtInt 
     return;
   }
 
-  auto const mesh = gman::pointsPolygonsMesh(npolys, nverts, verts, dictionary, n, tokens, parms, counts);
+  const auto mesh = gman::pointsPolygonsMesh(npolys, nverts, verts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;
   }
@@ -1217,7 +1217,7 @@ RtVoid GMANRenderManImpl::RiPointsGeneralPolygonsV(RtInt npolys, RtInt nloops[],
     return;
   }
 
-  auto const mesh =
+  const auto mesh =
       gman::pointsGeneralPolygonsMesh(npolys, nloops, nverts, verts, dictionary, n, tokens, parms, counts);
   if (!mesh) {
     return;

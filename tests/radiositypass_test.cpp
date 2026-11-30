@@ -158,20 +158,20 @@ bool appearanceUnchanged(gman::Appearance const& before, gman::Appearance const&
 }
 
 double relativeDeviation(double actual, double expected) {
-  auto const denom = GMANMax(std::fabs(expected), kAbsoluteFloor / kRelativeTol);
+  const auto denom = GMANMax(std::fabs(expected), kAbsoluteFloor / kRelativeTol);
   return std::fabs(actual - expected) / denom;
 }
 
 bool colorWithinTolerance(GMANColor const& actual, GMANColor const& expected, double& worstOut) {
-  auto const dr = relativeDeviation(actual.getRed(), expected.getRed());
-  auto const dg = relativeDeviation(actual.getGreen(), expected.getGreen());
-  auto const db = relativeDeviation(actual.getBlue(), expected.getBlue());
+  const auto dr = relativeDeviation(actual.getRed(), expected.getRed());
+  const auto dg = relativeDeviation(actual.getGreen(), expected.getGreen());
+  const auto db = relativeDeviation(actual.getBlue(), expected.getBlue());
   worstOut = GMANMax(worstOut, GMANMax(dr, GMANMax(dg, db)));
-  auto const okR = std::fabs((double)actual.getRed() - (double)expected.getRed()) <=
+  const auto okR = std::fabs((double)actual.getRed() - (double)expected.getRed()) <=
                    GMANMax(kRelativeTol * std::fabs((double)expected.getRed()), kAbsoluteFloor);
-  auto const okG = std::fabs((double)actual.getGreen() - (double)expected.getGreen()) <=
+  const auto okG = std::fabs((double)actual.getGreen() - (double)expected.getGreen()) <=
                    GMANMax(kRelativeTol * std::fabs((double)expected.getGreen()), kAbsoluteFloor);
-  auto const okB = std::fabs((double)actual.getBlue() - (double)expected.getBlue()) <=
+  const auto okB = std::fabs((double)actual.getBlue() - (double)expected.getBlue()) <=
                    GMANMax(kRelativeTol * std::fabs((double)expected.getBlue()), kAbsoluteFloor);
   return okR && okG && okB;
 }
@@ -218,7 +218,7 @@ public:
   GMANColor computeCi(GMANSurfaceEnv const&) const override { return GMANColor(0.0f, 0.0f, 0.0f); }
   GMANColor computeOi(GMANSurfaceEnv const& se) const override { return se.Os; }
   GMANColor albedo(GMANSurfaceEnv const& se) const override {
-    auto const rho = kFloorAlbedoBase + kFloorAlbedoSlopeS * se.s + kFloorAlbedoSlopeT * se.t;
+    const auto rho = kFloorAlbedoBase + kFloorAlbedoSlopeS * se.s + kFloorAlbedoSlopeT * se.t;
     return GMANColor(rho, rho, rho);
   }
 };
@@ -334,7 +334,7 @@ struct TierCounts {
 
 gman::SurfacePoint referenceElementSurfacePoint(GMANRadiosityMesh const& mesh, std::size_t element, TierCounts& tiers) {
   auto const* primitive = mesh.getElementPrimitive(element);
-  auto const receiver = gman::radiosityReceiver(mesh, element);
+  const auto receiver = gman::radiosityReceiver(mesh, element);
 
   GMANRay const receiverRay(gman::offsetOrigin(receiver.P, receiver.N, receiver.N, receiver.surfaceMagnitude),
                             -receiver.N);
@@ -344,8 +344,8 @@ gman::SurfacePoint referenceElementSurfacePoint(GMANRadiosityMesh const& mesh, s
     return gman::hitSurfacePoint(receiverRay, hit);
   }
 
-  auto const area = gman::radiosityElementArea(mesh, element, GMANRadiositySolver::kDefaultSamples);
-  auto const samples = gman::placeRadiositySamples(mesh, element, area, GMANRadiositySolver::kDefaultSamples);
+  const auto area = gman::radiosityElementArea(mesh, element, GMANRadiositySolver::kDefaultSamples);
+  const auto samples = gman::placeRadiositySamples(mesh, element, area, GMANRadiositySolver::kDefaultSamples);
   for (auto const& sample : samples) {
     GMANRay const sampleRay(gman::offsetOrigin(sample.P, sample.N, sample.N, receiver.surfaceMagnitude), -sample.N);
     if (primitive->intersect(sampleRay, hit)) {
@@ -367,7 +367,7 @@ std::vector<GMANColor> referenceReflectance(GMANRadiosityMesh const& mesh, TierC
   GMANMatrix4 const identity;
   for (std::size_t element = 0; element < reflectance.size(); ++element) {
     auto const& appearance = mesh.getElementPrimitive(element)->getAppearance();
-    auto const point = referenceElementSurfacePoint(mesh, element, tiers);
+    const auto point = referenceElementSurfacePoint(mesh, element, tiers);
     reflectance[element] = gman::albedo(appearance, point, identity);
   }
   return reflectance;
@@ -382,7 +382,7 @@ struct Reference {
 Reference buildReference(GMANWorld const& world, GMANRayOccluder const& occluder, RtFloat elementSize) {
   Reference ref;
   ref.mesh.build(world, elementSize);
-  auto const reflectance = referenceReflectance(ref.mesh, ref.tiers);
+  const auto reflectance = referenceReflectance(ref.mesh, ref.tiers);
   ref.solution = GMANRadiositySolver().solve(ref.mesh, occluder, reflectance);
   return ref;
 }
@@ -392,8 +392,8 @@ GMANColor referenceIrradiance(Reference const& ref, GMANHit const& hit, GMANVect
   if (!ref.mesh.locate(hit, location)) {
     return GMANColor(0.0f, 0.0f, 0.0f);
   }
-  auto const facing = hit.normal.dot(I);
-  auto const side = facing <= (RtFloat)0 ? GMANRadiositySide::front : GMANRadiositySide::back;
+  const auto facing = hit.normal.dot(I);
+  const auto side = facing <= (RtFloat)0 ? GMANRadiositySide::front : GMANRadiositySide::back;
   GMANColor sum;
   for (std::size_t k = 0; k < location.corners.size(); ++k) {
     auto term = ref.solution.getNodeIndirect(location.corners[k], side);
@@ -420,8 +420,8 @@ std::vector<GMANRay> floorGridRays() {
 
 std::vector<GMANRay> wallGridRays(bool front) {
   std::vector<GMANRay> rays;
-  auto const y = front ? 6.0f : -6.0f;
-  auto const dy = front ? -1.0f : 1.0f;
+  const auto y = front ? 6.0f : -6.0f;
+  const auto dy = front ? -1.0f : 1.0f;
   for (double x = 0.3; x < (double)kLegLength; x += 0.7) {
     for (double z = 0.3; z < (double)kLegLength; z += 0.7) {
       rays.emplace_back(GMANPoint((RtFloat)x, y, (RtFloat)z), GMANVector(0.0f, dy, 0.0f));
@@ -435,8 +435,8 @@ std::vector<GMANRay> sphereGridRays() {
   GMANPoint const centre(kSphereCentreX, kSphereCentreY, kSphereCentreZ);
   for (auto thetaDeg = 0; thetaDeg < 360; thetaDeg += 30) {
     for (auto phiDeg = 30; phiDeg < 180; phiDeg += 60) {
-      auto const theta = thetaDeg * std::numbers::pi / 180.0;
-      auto const phi = phiDeg * std::numbers::pi / 180.0;
+      const auto theta = thetaDeg * std::numbers::pi / 180.0;
+      const auto phi = phiDeg * std::numbers::pi / 180.0;
       GMANVector const dir((RtFloat)(std::sin(phi) * std::cos(theta)), (RtFloat)(std::sin(phi) * std::sin(theta)),
                            (RtFloat)std::cos(phi));
       GMANPoint const origin(centre.getX() - dir.getX() * 5.0f, centre.getY() - dir.getY() * 5.0f,
@@ -460,8 +460,8 @@ std::size_t compareOverRays(std::vector<GMANRay> const& rays, MainFixture const&
       continue;
     }
     ++compared;
-    auto const actual = pass.irradiance(hit, ray.getDirection());
-    auto const expected = referenceIrradiance(ref, hit, ray.getDirection());
+    const auto actual = pass.irradiance(hit, ray.getDirection());
+    const auto expected = referenceIrradiance(ref, hit, ray.getDirection());
     if (!isBlack(actual) || !isBlack(expected)) {
       sawNonzero = true;
     }
@@ -474,9 +474,9 @@ std::size_t compareOverRays(std::vector<GMANRay> const& rays, MainFixture const&
 
 std::vector<GMANRay> allGridRays() {
   auto rays = floorGridRays();
-  auto const frontWall = wallGridRays(true);
-  auto const backWall = wallGridRays(false);
-  auto const sphereRays = sphereGridRays();
+  const auto frontWall = wallGridRays(true);
+  const auto backWall = wallGridRays(false);
+  const auto sphereRays = sphereGridRays();
   rays.insert(rays.end(), frontWall.begin(), frontWall.end());
   rays.insert(rays.end(), backWall.begin(), backWall.end());
   rays.insert(rays.end(), sphereRays.begin(), sphereRays.end());
@@ -512,7 +512,7 @@ void testSizeSetMatchesReference(MainFixture const& fixture, GMANRadiosityPass& 
   double worst = 0;
   auto sawNonzero = false;
   long mismatches = 0;
-  auto const rays = allGridRays();
+  const auto rays = allGridRays();
   std::size_t const compared = compareOverRays(rays, fixture, pass, ref, worst, sawNonzero, mismatches);
 
   std::printf("radiositypass: size-set comparison: %zu hits compared, worst relative deviation %.3g\n", compared,
@@ -530,21 +530,21 @@ void testSizeSetMatchesReference(MainFixture const& fixture, GMANRadiosityPass& 
 // ---- check: one element's four corners differ, and two hits inside it
 // answer differently ----
 void testCornersDifferAndInterpolate(GMANRadiosityPass const& pass, Reference const& ref, MainFixture const& fixture) {
-  auto const element = findElementNear(ref.mesh, GMANPoint(kCornerCellS, kCornerCellT, 0.0f), 0.05f);
+  const auto element = findElementNear(ref.mesh, GMANPoint(kCornerCellS, kCornerCellT, 0.0f), 0.05f);
   check(element < ref.mesh.getElementCount(), "corner variance: the corner-test cell was found");
   if (element >= ref.mesh.getElementCount()) {
     return;
   }
 
   auto const& elem = ref.mesh.getElement(element);
-  auto const c0 = ref.solution.getNodeIndirect(elem.corners[0], GMANRadiositySide::front);
-  auto const c1 = ref.solution.getNodeIndirect(elem.corners[1], GMANRadiositySide::front);
-  auto const c2 = ref.solution.getNodeIndirect(elem.corners[2], GMANRadiositySide::front);
-  auto const c3 = ref.solution.getNodeIndirect(elem.corners[3], GMANRadiositySide::front);
-  auto const allEqual = colorExactly(c0, c1) && colorExactly(c1, c2) && colorExactly(c2, c3);
+  const auto c0 = ref.solution.getNodeIndirect(elem.corners[0], GMANRadiositySide::front);
+  const auto c1 = ref.solution.getNodeIndirect(elem.corners[1], GMANRadiositySide::front);
+  const auto c2 = ref.solution.getNodeIndirect(elem.corners[2], GMANRadiositySide::front);
+  const auto c3 = ref.solution.getNodeIndirect(elem.corners[3], GMANRadiositySide::front);
+  const auto allEqual = colorExactly(c0, c1) && colorExactly(c1, c2) && colorExactly(c2, c3);
   check(!allEqual, "corner variance: the corner-test cell's four corners are not all equal");
 
-  auto const lo = kCornerCellS - kCornerCellHalf;
+  const auto lo = kCornerCellS - kCornerCellHalf;
   GMANHit hitA;
   hitA.point = GMANPoint(lo + 0.2f * (2.0f * kCornerCellHalf), lo + 0.2f * (2.0f * kCornerCellHalf), 0.0f);
   hitA.normal = GMANVector(0.0f, 0.0f, 1.0f);
@@ -555,8 +555,8 @@ void testCornersDifferAndInterpolate(GMANRadiosityPass const& pass, Reference co
   hitB.primitive = fixture.floor;
 
   GMANVector const down(0.0f, 0.0f, -1.0f);
-  auto const answerA = pass.irradiance(hitA, down);
-  auto const answerB = pass.irradiance(hitB, down);
+  const auto answerA = pass.irradiance(hitA, down);
+  const auto answerB = pass.irradiance(hitB, down);
   check(!colorExactly(answerA, answerB), "corner variance: two hits inside the cell answer differently");
 }
 
@@ -571,10 +571,10 @@ void testWallFrontAndBack(GMANRadiosityPass const& pass, Reference const& ref, M
   GMANVector const towardFront(0.0f, -1.0f, 0.0f); // normal . I < 0: front
   GMANVector const towardBack(0.0f, 1.0f, 0.0f);   // normal . I > 0: back
 
-  auto const passFront = pass.irradiance(hit, towardFront);
-  auto const passBack = pass.irradiance(hit, towardBack);
-  auto const refFront = referenceIrradiance(ref, hit, towardFront);
-  auto const refBack = referenceIrradiance(ref, hit, towardBack);
+  const auto passFront = pass.irradiance(hit, towardFront);
+  const auto passBack = pass.irradiance(hit, towardBack);
+  const auto refFront = referenceIrradiance(ref, hit, towardFront);
+  const auto refBack = referenceIrradiance(ref, hit, towardBack);
 
   double worst = 0;
   check(colorWithinTolerance(passFront, refFront, worst), "wall sides: the front answer matches the reference");
@@ -591,11 +591,11 @@ void testDefaultSizeMatchesReference(MainFixture& fixture) {
     auto any = false;
     GMANPoint boxMin, boxMax;
     for (auto const& rp : fixture.world.ofType<GMANRayPrimitive>()) {
-      auto const lo = rp.getBBox().getMin();
-      auto const hi = rp.getBBox().getMax();
+      const auto lo = rp.getBBox().getMin();
+      const auto hi = rp.getBBox().getMax();
       RtFloat const coords[6] = {lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ()};
       auto finite = true;
-      for (auto const c : coords) {
+      for (const auto c : coords) {
         if (std::fabs(c) >= RI_INFINITY) {
           finite = false;
           break;
@@ -613,9 +613,9 @@ void testDefaultSizeMatchesReference(MainFixture& fixture) {
       }
     }
     if (any) {
-      auto const dx = boxMax.getX() - boxMin.getX();
-      auto const dy = boxMax.getY() - boxMin.getY();
-      auto const dz = boxMax.getZ() - boxMin.getZ();
+      const auto dx = boxMax.getX() - boxMin.getX();
+      const auto dy = boxMax.getY() - boxMin.getY();
+      const auto dz = boxMax.getZ() - boxMin.getZ();
       expectedDefault = GMANMax(GMANMax(dx, dy), dz) / (RtFloat)8;
     }
   }
@@ -626,12 +626,12 @@ void testDefaultSizeMatchesReference(MainFixture& fixture) {
   GMANRadiosityPass pass;
   pass.prepare(fixture.world, fixture.occluder, options);
 
-  auto const ref = buildReference(fixture.world, fixture.occluder, expectedDefault);
+  const auto ref = buildReference(fixture.world, fixture.occluder, expectedDefault);
 
   double worst = 0;
   auto sawNonzero = false;
   long mismatches = 0;
-  auto const rays = allGridRays();
+  const auto rays = allGridRays();
   std::size_t const compared = compareOverRays(rays, fixture, pass, ref, worst, sawNonzero, mismatches);
   std::printf("radiositypass: default-size comparison: %zu hits compared, worst relative deviation %.3g, default=%f\n",
               compared, worst, (double)expectedDefault);
@@ -661,9 +661,9 @@ void testPrepareChangesNothing(MainFixture& fixture) {
   auto const* floorRay = dynamic_cast<GMANRayPrimitive const*>(fixture.floor);
   auto const* wallRay = dynamic_cast<GMANRayPrimitive const*>(fixture.wall);
   auto const* sphereRay = dynamic_cast<GMANRayPrimitive const*>(fixture.sphere);
-  auto const floorBefore = floorRay->getAppearance();
-  auto const wallBefore = wallRay->getAppearance();
-  auto const sphereBefore = sphereRay->getAppearance();
+  const auto floorBefore = floorRay->getAppearance();
+  const auto wallBefore = wallRay->getAppearance();
+  const auto sphereBefore = sphereRay->getAppearance();
 
   GMANRadiosityPass pass;
   GMANOptions options;
@@ -696,7 +696,7 @@ void testOutOfRangeAlbedoAnswersBlack(FloorAlbedoShader const& floorShader, Cons
   options.setRadiosityElementSize(kSizeUnderTest);
   pass.prepare(fixture->world, fixture->occluder, options);
 
-  auto const rays = allGridRays();
+  const auto rays = allGridRays();
   long nonBlack = 0;
   for (auto const& ray : rays) {
     GMANHit hit;
@@ -716,7 +716,7 @@ void testOutOfRangeAlbedoAnswersBlack(FloorAlbedoShader const& floorShader, Cons
 // every outside hit ----
 void testLoneSphereAnswersExactlyBlack() {
   ConstantAlbedoShader const shader(0.5f);
-  auto const light = makePointLight(GMANPoint(0.0f, 0.0f, -6.0f), 20.0);
+  const auto light = makePointLight(GMANPoint(0.0f, 0.0f, -6.0f), 20.0);
 
   GMANWorld world;
   auto sphere = gman::make<GMANRaySphere>(1.0f, -1.0f, 1.0f, 360.0f, GMANParameterList(), identityTransform());
@@ -739,8 +739,8 @@ void testLoneSphereAnswersExactlyBlack() {
   long checked = 0;
   for (auto thetaDeg = 0; thetaDeg < 360; thetaDeg += 20) {
     for (auto phiDeg = 20; phiDeg < 180; phiDeg += 40) {
-      auto const theta = thetaDeg * std::numbers::pi / 180.0;
-      auto const phi = phiDeg * std::numbers::pi / 180.0;
+      const auto theta = thetaDeg * std::numbers::pi / 180.0;
+      const auto phi = phiDeg * std::numbers::pi / 180.0;
       GMANVector const dir((RtFloat)(std::sin(phi) * std::cos(theta)), (RtFloat)(std::sin(phi) * std::sin(theta)),
                            (RtFloat)std::cos(phi));
       GMANPoint const origin(-dir.getX() * 5.0f, -dir.getY() * 5.0f, -dir.getZ() * 5.0f);
@@ -759,8 +759,8 @@ void testLoneSphereAnswersExactlyBlack() {
 
 // A direction on the sphere of directions, polar angle phiDeg from +z.
 GMANVector directionAt(int thetaDeg, int phiDeg) {
-  auto const theta = thetaDeg * std::numbers::pi / 180.0;
-  auto const phi = phiDeg * std::numbers::pi / 180.0;
+  const auto theta = thetaDeg * std::numbers::pi / 180.0;
+  const auto phi = phiDeg * std::numbers::pi / 180.0;
   return GMANVector((RtFloat)(std::sin(phi) * std::cos(theta)), (RtFloat)(std::sin(phi) * std::sin(theta)),
                     (RtFloat)std::cos(phi));
 }
@@ -772,10 +772,10 @@ GMANVector directionAt(int thetaDeg, int phiDeg) {
 void testSilhouetteSideFollowsHitNormal() {
   ConstantAlbedoShader const floorShader(kRimFloorAlbedo);
   ConstantAlbedoShader const sphereShader(kRimSphereAlbedo);
-  auto const light = makePointLight(GMANPoint(kRimLightX, kRimLightY, kRimLightZ), kRimLightIntensity);
+  const auto light = makePointLight(GMANPoint(kRimLightX, kRimLightY, kRimLightZ), kRimLightIntensity);
 
   MainFixture fixture;
-  auto const h = kRimFloorHalfWidth;
+  const auto h = kRimFloorHalfWidth;
   std::vector<GMANPoint> const floorOuter = {GMANPoint(-h, -h, 0.0f), GMANPoint(h, -h, 0.0f), GMANPoint(h, h, 0.0f),
                                              GMANPoint(-h, h, 0.0f)};
   auto floor = gman::make<GMANRayPolygon>(floorOuter, GMANParameterList());
@@ -803,21 +803,21 @@ void testSilhouetteSideFollowsHitNormal() {
   GMANOptions options;
   options.setRadiosityElementSize(kRimElementSize);
   pass.prepare(fixture.world, fixture.occluder, options);
-  auto const ref = buildReference(fixture.world, fixture.occluder, kRimElementSize);
+  const auto ref = buildReference(fixture.world, fixture.occluder, kRimElementSize);
 
   std::size_t selected = 0;
   long mismatches = 0;
   long blackAnswers = 0;
   for (auto thetaDeg = 0; thetaDeg < 360; thetaDeg += kRimAzimuthStepDeg) {
     for (int phiDeg = kRimPolarStepDeg; phiDeg < 180; phiDeg += kRimPolarStepDeg) {
-      auto const dir = directionAt(thetaDeg, phiDeg);
-      auto const across = dir.cross(GMANVector(0.0f, 0.0f, 1.0f)).normalize();
-      auto const up = dir.cross(across);
+      const auto dir = directionAt(thetaDeg, phiDeg);
+      const auto across = dir.cross(GMANVector(0.0f, 0.0f, 1.0f)).normalize();
+      const auto up = dir.cross(across);
       for (auto offsetDeg = 0; offsetDeg < 360; offsetDeg += kRimOffsetStepDeg) {
-        auto const offset = offsetDeg * std::numbers::pi / 180.0;
-        auto const perpendicular = across * (RtFloat)std::cos(offset) + up * (RtFloat)std::sin(offset);
-        for (auto const impact : kRimImpactParameters) {
-          auto const toOrigin = perpendicular * (impact * kRimSphereRadius) - dir * 5.0f;
+        const auto offset = offsetDeg * std::numbers::pi / 180.0;
+        const auto perpendicular = across * (RtFloat)std::cos(offset) + up * (RtFloat)std::sin(offset);
+        for (const auto impact : kRimImpactParameters) {
+          const auto toOrigin = perpendicular * (impact * kRimSphereRadius) - dir * 5.0f;
           GMANPoint const origin(centre.getX() + toOrigin.getX(), centre.getY() + toOrigin.getY(),
                                  centre.getZ() + toOrigin.getZ());
           GMANRay const ray(origin, dir);
@@ -830,8 +830,8 @@ void testSilhouetteSideFollowsHitNormal() {
           if (!ref.mesh.locate(hit, location)) {
             continue;
           }
-          auto const hitSaysFront = hit.normal.dot(dir) < 0.0f;
-          auto const facetSaysBack = ref.mesh.getElement(location.element).normal.dot(dir) > 0.0f;
+          const auto hitSaysFront = hit.normal.dot(dir) < 0.0f;
+          const auto facetSaysBack = ref.mesh.getElement(location.element).normal.dot(dir) > 0.0f;
           if (!hitSaysFront || !facetSaysBack) {
             continue;
           }
@@ -843,7 +843,7 @@ void testSilhouetteSideFollowsHitNormal() {
             term.scale(location.weights[k]);
             expected += term;
           }
-          auto const actual = pass.irradiance(hit, dir);
+          const auto actual = pass.irradiance(hit, dir);
           double worst = 0;
           if (!colorWithinTolerance(actual, expected, worst)) {
             ++mismatches;
@@ -883,7 +883,7 @@ void testCapWarnings(MainFixture& fixture) {
     setLogFile("/dev/null");
     setScreenOutput(true);
   }
-  auto const sizeSetLog = readFile(logPath);
+  const auto sizeSetLog = readFile(logPath);
   check(countOccurrences(sizeSetLog, "elementsize") == 0, "cap warnings: the size-set fixture logs no such warning");
 
   // World A: two thin, long polygons -- the polygon cap path alone.
@@ -916,7 +916,7 @@ void testCapWarnings(MainFixture& fixture) {
     setLogFile("/dev/null");
     setScreenOutput(true);
 
-    auto const log = readFile(logPath);
+    const auto log = readFile(logPath);
     check(countOccurrences(log, "elementsize") == 1,
           "cap warnings: the thin-polygon world logs exactly one warning naming elementsize");
   }
@@ -948,7 +948,7 @@ void testCapWarnings(MainFixture& fixture) {
     setLogFile("/dev/null");
     setScreenOutput(true);
 
-    auto const log = readFile(logPath);
+    const auto log = readFile(logPath);
     check(countOccurrences(log, "elementsize") == 1,
           "cap warnings: the wide-cylinder world logs exactly one warning naming elementsize");
   }
@@ -960,7 +960,7 @@ int main() {
   FloorAlbedoShader const floorShader;
   ConstantAlbedoShader const wallShader(kWallAlbedo);
   ConstantAlbedoShader const sphereShader(kSphereAlbedo);
-  auto const light = makePointLight(GMANPoint(kLightX, kLightY, kLightZ), kLightIntensity);
+  const auto light = makePointLight(GMANPoint(kLightX, kLightY, kLightZ), kLightIntensity);
 
   auto fixture = buildMainFixture(floorShader, wallShader, sphereShader, light);
 

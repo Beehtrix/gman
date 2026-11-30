@@ -108,14 +108,14 @@ struct RasterProjection {
 // ever calls project(), which reads none of a GMANViewingSystem's
 // world-to-camera or camera-to-world state.
 RasterProjection rasterProjectionFor(GMANOptions const& opt, GMANAttributes const& attr) {
-  auto const shadingRate = attr.getShadingRate();
+  const auto shadingRate = attr.getShadingRate();
   // standardDictionary(), not the renderer's own dictionary: no getRS*
   // signature carries one in, and none may change to add it. "fov"
   // resolves the same as RiWorldBegin's unless a scene redeclares it,
   // which changes the dicing granularity, and so the shading resolution,
   // but not coverage.
-  auto const vsi = gman::resolveViewingSystemInputs(opt, gman::standardDictionary());
-  auto const perspective = vsi.projectionName != "orthographic";
+  const auto vsi = gman::resolveViewingSystemInputs(opt, gman::standardDictionary());
+  const auto perspective = vsi.projectionName != "orthographic";
   GMANMatrix4 const worldToCamera;
   return RasterProjection{gman::makeViewingSystem(vsi, worldToCamera), perspective, shadingRate};
 }
@@ -123,8 +123,8 @@ RasterProjection rasterProjectionFor(GMANOptions const& opt, GMANAttributes cons
 // The raster-space distance between two of project()'s own return points --
 // only their x, y are meaningful (see GMANViewingSystem::project).
 RtFloat rasterDistance(GMANPoint const& a, GMANPoint const& b) {
-  auto const dx = a.getX() - b.getX();
-  auto const dy = a.getY() - b.getY();
+  const auto dx = a.getX() - b.getX();
+  const auto dy = a.getY() - b.getY();
   return std::sqrt(dx * dx + dy * dy);
 }
 
@@ -142,12 +142,12 @@ RtInt diceCountFor(GMANPoint const& p0, GMANPoint const& p1, GMANPoint const& p2
     return kPolygonDiceN;
   }
 
-  auto const r0 = dicing.projector->project(p0);
-  auto const r1 = dicing.projector->project(p1);
-  auto const r2 = dicing.projector->project(p2);
-  auto const e01 = rasterDistance(r0, r1);
-  auto const e12 = rasterDistance(r1, r2);
-  auto const e20 = rasterDistance(r2, r0);
+  const auto r0 = dicing.projector->project(p0);
+  const auto r1 = dicing.projector->project(p1);
+  const auto r2 = dicing.projector->project(p2);
+  const auto e01 = rasterDistance(r0, r1);
+  const auto e12 = rasterDistance(r1, r2);
+  const auto e20 = rasterDistance(r2, r0);
   // Each edge is checked on its own: a NaN or infinite edge fails every ">"
   // comparison, so folding it into a running max the way a finite edge
   // would silently drops it instead of forcing the fallback below.
@@ -387,7 +387,7 @@ struct PolygonVertexTexCoord {
 // polygonTexCoords, gman's one s/t rule.
 std::vector<PolygonVertexTexCoord> resolvePolygonTextureCoordinates(GMANParameterList const& pl, RtInt nverts,
                                                                     RtFloat const* p) {
-  auto const st = gman::polygonTexCoords(pl, p, (std::size_t)nverts);
+  const auto st = gman::polygonTexCoords(pl, p, (std::size_t)nverts);
 
   auto coords = std::vector<PolygonVertexTexCoord>(nverts);
   for (auto i = 0; i < nverts; i++) {
@@ -408,18 +408,18 @@ RtInt dicedGridIndex(RtInt a, RtInt b, RtInt n) { return a * (n + 1) - a * (a - 
 void shadeVertex(GMANVertex& vertex, GMANNormal const& shadingNormal, GMANNormal const& faceNormal, RtFloat u,
                  RtFloat v, RtFloat s, RtFloat t, gman::Appearance const& appearance,
                  GMANMatrix4 const& cameraToWorld) {
-  auto const point = vertexSurfacePoint(vertex.getLocation(), shadingNormal, faceNormal, u, v, s, t);
-  auto const shading = gman::shade(appearance, point, cameraToWorld);
+  const auto point = vertexSurfacePoint(vertex.getLocation(), shadingNormal, faceNormal, u, v, s, t);
+  const auto shading = gman::shade(appearance, point, cameraToWorld);
   vertex.setColor(shading.Ci);
   vertex.setAlpha(vertexAlpha(shading.Oi));
 }
 
 GMANNormal shadingNormalOf(GMANVector blend, GMANNormal const& faceNormal) {
-  auto const magnitude = blend.magnitude();
+  const auto magnitude = blend.magnitude();
   if (!(magnitude > (RtFloat)0.0) || !std::isfinite(magnitude)) {
     return faceNormal;
   }
-  auto const unit = blend / magnitude;
+  const auto unit = blend / magnitude;
   return GMANNormal(unit.getX(), unit.getY(), unit.getZ());
 }
 
@@ -456,7 +456,7 @@ GMANVertex* dicedGridVertex(GMANPoint const& p0, GMANPoint const& p1, GMANPoint 
   const auto v = tc0.v * w0 + tc1.v * w1 + tc2.v * w2;
   const auto s = tc0.s * w0 + tc1.s * w1 + tc2.s * w2;
   const auto t = tc0.t * w0 + tc1.t * w1 + tc2.t * w2;
-  auto const shadingNormal =
+  const auto shadingNormal =
       cornerNormals
           ? shadingNormalOf((*cornerNormals)[0] * w0 + (*cornerNormals)[1] * w1 + (*cornerNormals)[2] * w2, normal)
           : normal;
@@ -579,7 +579,7 @@ FaceChains buildPolygonObject(std::vector<GMANPoint> const& vertexLocations, std
     vertices[i]->setNormal(normalVec);
 
     auto const& tc = texCoords[i];
-    auto const shadingNormal = vertexNormals.empty() ? normal : shadingNormalOf(vertexNormals[i], normal);
+    const auto shadingNormal = vertexNormals.empty() ? normal : shadingNormalOf(vertexNormals[i], normal);
     shadeVertex(*vertices[i], shadingNormal, normal, tc.u, tc.v, tc.s, tc.t, appearance, cameraToWorld);
   }
 
@@ -878,7 +878,7 @@ void spliceHole(Hole const& hole, RtInt targetSlot, std::vector<GMANPoint>& vert
                 std::vector<RtInt>& vertexSlots, std::vector<RtInt>& ring) {
   const auto n = (RtInt)hole.points.size();
   const auto ringSize = (RtInt)ring.size();
-  auto const bridgeTarget = ring[targetSlot];
+  const auto bridgeTarget = ring[targetSlot];
 
   auto base = (RtInt)vertexPositions.size();
   auto ids = std::vector<RtInt>(n);
@@ -934,7 +934,7 @@ void bridgeHoles(const std::vector<std::vector<GMANPoint>>& loops, const std::ve
                  const GMANVector& normalVec, RtFloat outerBboxSide, std::vector<GMANPoint>& vertexPositions,
                  std::vector<RtInt>& vertexSlots, std::vector<RtInt>& ring) {
   auto const& outer = loops[0];
-  auto const frame = outerFrame(outer, normalVec, outerBboxSide);
+  const auto frame = outerFrame(outer, normalVec, outerBboxSide);
 
   // Outer vertices keep ids 0..outer.size()-1, in "P" order -- the mapping
   // a one-loop face's own vertex chain relies on.
@@ -945,19 +945,19 @@ void bridgeHoles(const std::vector<std::vector<GMANPoint>>& loops, const std::ve
     ring[i] = (RtInt)i;
   }
 
-  auto const holes = collectHoles(loops, loopSlots, normalVec, frame);
+  const auto holes = collectHoles(loops, loopSlots, normalVec, frame);
 
   for (auto const& hole : holes) {
     auto const& m = hole.points[hole.rightmostLocal];
 
-    auto const edgeStart = nearestCrossedEdge(vertexPositions, ring, frame, m);
+    const auto edgeStart = nearestCrossedEdge(vertexPositions, ring, frame, m);
     if (edgeStart < 0) {
       continue; // the hole's ray meets no ring edge: outside the outer
                 // loop, dropped
     }
 
-    auto const bridgeTarget = chooseBridgeTarget(vertexPositions, ring, edgeStart, m, frame, normalVec, outerBboxSide);
-    auto const targetSlot = chooseBridgeSlot(vertexPositions, ring, bridgeTarget, m, normalVec);
+    const auto bridgeTarget = chooseBridgeTarget(vertexPositions, ring, edgeStart, m, frame, normalVec, outerBboxSide);
+    const auto targetSlot = chooseBridgeSlot(vertexPositions, ring, bridgeTarget, m, normalVec);
 
     spliceHole(hole, targetSlot, vertexPositions, vertexSlots, ring);
   }
@@ -968,7 +968,7 @@ std::vector<GMANVector> vertexNormalsAt(std::vector<GMANVector> const& pointNorm
   std::vector<GMANVector> vertexNormals;
   if (!pointNormals.empty()) {
     vertexNormals.reserve(vertexSlots.size());
-    for (auto const slot : vertexSlots) {
+    for (const auto slot : vertexSlots) {
       vertexNormals.push_back(pointNormals[slot]);
     }
   }
@@ -1014,7 +1014,7 @@ bool buildFace(std::vector<std::vector<GMANPoint>> const& loops, std::vector<std
     texCoords[i] = pointTexCoords[vertexSlots[i]];
   }
 
-  auto const chains = buildPolygonObject(vertexLocations, ring, normalVec, sides, orientation, appearance,
+  const auto chains = buildPolygonObject(vertexLocations, ring, normalVec, sides, orientation, appearance,
                                          cameraToWorld, texCoords, vertexNormalsAt(pointNormals, vertexSlots), dicing);
   body = chains.body;
   vertRoot = chains.vertRoot;
@@ -1070,31 +1070,31 @@ gman::Owned<GMANPrimitive> GMANRasterPrimitiveFactory::getRSPolygonMesh(GMANPoly
                                                                         GMANOptions const& opt,
                                                                         GMANAttributes const& attr,
                                                                         GMANTransform const& t) {
-  auto const p = mesh.points();
-  auto const pointCount = (RtInt)(p.size() / 3);
+  const auto p = mesh.points();
+  const auto pointCount = (RtInt)(p.size() / 3);
 
   auto pointTexCoords = resolvePolygonTextureCoordinates(mesh.parameters(), pointCount, p.data());
-  auto const pointNormals = gman::cameraSpacePointNormals(mesh.parameters(), (std::size_t)pointCount, t);
+  const auto pointNormals = gman::cameraSpacePointNormals(mesh.parameters(), (std::size_t)pointCount, t);
 
   auto sides = attr.getSides();
   auto orientation = attr.getOrientation();
-  auto const appearance = gman::appearanceOf(attr);
-  auto const cameraToWorld = opt.getCameraToWorld();
-  auto const dicing = rasterProjectionFor(opt, attr);
+  const auto appearance = gman::appearanceOf(attr);
+  const auto cameraToWorld = opt.getCameraToWorld();
+  const auto dicing = rasterProjectionFor(opt, attr);
 
   GMANBody *bodyHead = NULL, *bodyTail = NULL;
   GMANVertex *vertHead = NULL, *vertTail = NULL;
 
   for (std::size_t i = 0; i < mesh.faceCount(); i++) {
-    auto const faceLoops = mesh.face(i);
+    const auto faceLoops = mesh.face(i);
     auto loops = std::vector<std::vector<GMANPoint>>(faceLoops.size());
     auto loopSlots = std::vector<std::vector<RtInt>>(faceLoops.size());
     for (std::size_t li = 0; li < faceLoops.size(); li++) {
-      auto const indices = mesh.loop(i, li);
+      const auto indices = mesh.loop(i, li);
       loops[li].resize(indices.size());
       loopSlots[li].resize(indices.size());
       for (std::size_t j = 0; j < indices.size(); j++) {
-        auto const pointIndex = indices[j];
+        const auto pointIndex = indices[j];
         loops[li][j] = t.apply(GMANPoint(p[3 * pointIndex], p[3 * pointIndex + 1], p[3 * pointIndex + 2]));
         loopSlots[li][j] = pointIndex;
       }
@@ -1309,11 +1309,11 @@ gman::Owned<GMANObject> GMANRasterPrimitiveFactory::createParametric(GMANParamet
     auto error = GMANError(RIE_MATH, RIE_ERROR, "Cannot invert matrix");
     throw error;
   }
-  GMANMatrix4 const ctmInv = *ctmInverse;
+  auto const& ctmInv = *ctmInverse;
 
   // Shading setup, resolved once per primitive rather than once per vertex.
-  auto const appearance = gman::appearanceOf(attr);
-  auto const cameraToWorld = opt.getCameraToWorld();
+  const auto appearance = gman::appearanceOf(attr);
+  const auto cameraToWorld = opt.getCameraToWorld();
 
   auto vertices = std::vector<GMANVertex*>((gman::kParametricDiceCount + 1) * (gman::kParametricDiceCount + 1));
   std::vector<GMANFace*> faces;

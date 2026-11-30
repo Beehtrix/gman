@@ -79,23 +79,23 @@ GMANColor analyticFarSideExpected(gman::VSPerspective& viewingSys, int px, int p
   auto sum = 0.0;
   for (auto sy = 0; sy < kMidGrid; ++sy) {
     for (auto sx = 0; sx < kMidGrid; ++sx) {
-      auto const rx = (RtFloat)px + ((RtFloat)sx + 0.5f) / (RtFloat)kMidGrid;
-      auto const ry = (RtFloat)py + ((RtFloat)sy + 0.5f) / (RtFloat)kMidGrid;
-      auto const ray = viewingSys.cameraRay(rx, ry);
+      const auto rx = (RtFloat)px + ((RtFloat)sx + 0.5f) / (RtFloat)kMidGrid;
+      const auto ry = (RtFloat)py + ((RtFloat)sy + 0.5f) / (RtFloat)kMidGrid;
+      const auto ray = viewingSys.cameraRay(rx, ry);
       double x, z;
       if (!intersectFloorPlane(ray, x, z)) {
         continue;
       }
-      auto const dx = x - (double)kFarSideCentreX;
-      auto const dy = (double)kFloorY - (double)kFarSideCentreY;
-      auto const dz = z - (double)kFarSideCentreZ;
-      auto const dist2 = dx * dx + dy * dy + dz * dz;
-      auto const dist = std::sqrt(dist2);
+      const auto dx = x - (double)kFarSideCentreX;
+      const auto dy = (double)kFloorY - (double)kFarSideCentreY;
+      const auto dz = z - (double)kFarSideCentreZ;
+      const auto dist2 = dx * dx + dy * dy + dz * dz;
+      const auto dist = std::sqrt(dist2);
       sum += (double)kReflectance * (double)kFarSideLe * (double)kFarSideRadius * (double)kFarSideRadius *
              (double)kFarSideHeight / (dist2 * dist);
     }
   }
-  auto const value = (RtFloat)(sum / (double)(kMidGrid * kMidGrid));
+  const auto value = (RtFloat)(sum / (double)(kMidGrid * kMidGrid));
   return GMANColor(value, value, value);
 }
 
@@ -122,7 +122,7 @@ void testFarSideOfPreviewPoint() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kFarSideCentreX, kFarSideCentreY, kFarSideCentreZ);
-  auto const transform = makeTransform(place);
+  const auto transform = makeTransform(place);
   auto sphere = gman::make<GMANRaySphere>(kFarSideRadius, -kFarSideRadius, kFarSideRadius, 360.0f, GMANParameterList(),
                                           transform);
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(kFarSideLe, kFarSideLe, kFarSideLe), GMANPoint(), GMANVector());
@@ -146,13 +146,13 @@ void testFarSideOfPreviewPoint() {
         continue;
       }
       double x, z;
-      auto const centreRay = viewingSys.cameraRay((RtFloat)px + 0.5f, (RtFloat)py + 0.5f);
+      const auto centreRay = viewingSys.cameraRay((RtFloat)px + 0.5f, (RtFloat)py + 0.5f);
       if (!intersectFloorPlane(centreRay, x, z) || x < (double)kFarSideMeasuredXMin) {
         continue;
       }
       ++measuredCount;
-      auto const expected = analyticFarSideExpected(viewingSys, px, py);
-      auto const actual = frameBuffer.getPixel(px, py);
+      const auto expected = analyticFarSideExpected(viewingSys, px, py);
+      const auto actual = frameBuffer.getPixel(px, py);
       for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expected, c));
         expectedByChannel[c].push_back(channel(expected, c));

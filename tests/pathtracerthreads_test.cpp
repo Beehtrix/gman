@@ -240,7 +240,7 @@ std::size_t differingPixels(SphereLitFloor const& a, SphereLitFloor const& b, Sc
   std::size_t differing = 0;
   for (auto y = 0; y < size.height; ++y) {
     for (auto x = 0; x < size.width; ++x) {
-      auto const same = colorsEqual(a.frameBuffer.getPixel(x, y), b.frameBuffer.getPixel(x, y)) &&
+      const auto same = colorsEqual(a.frameBuffer.getPixel(x, y), b.frameBuffer.getPixel(x, y)) &&
                         alphasEqual(a.frameBuffer.getAlpha(x, y), b.frameBuffer.getAlpha(x, y)) &&
                         a.renderer.getDepth(x, y) == b.renderer.getDepth(x, y);
       if (!same) {
@@ -291,18 +291,18 @@ void checkImagesAndWorkerIds() {
   serial.render();
   parallel.render();
 
-  auto const pixels = static_cast<std::size_t>(kFloorSize.width) * static_cast<std::size_t>(kFloorSize.height);
-  auto const covered = pixelsWithGeometry(serial, kFloorSize);
+  const auto pixels = static_cast<std::size_t>(kFloorSize.width) * static_cast<std::size_t>(kFloorSize.height);
+  const auto covered = pixelsWithGeometry(serial, kFloorSize);
   check(covered > pixels / 8 && covered < pixels,
         "A setup: the floor covers a share of the frame, so the comparison has pixels to disagree on");
 
-  auto const differing = differingPixels(serial, parallel, kFloorSize);
+  const auto differing = differingPixels(serial, parallel, kFloorSize);
   check(differing == 0, "A: colour, alpha and depth of every pixel match between 1 and 8 workers (" +
                             std::to_string(differing) + " of " + std::to_string(pixels) + " differ)");
   check(serial.renderer.droppedPathCount() == parallel.renderer.droppedPathCount(),
         "A: droppedPathCount() matches between 1 and 8 workers");
 
-  auto const height = static_cast<std::size_t>(kFloorSize.height);
+  const auto height = static_cast<std::size_t>(kFloorSize.height);
   check(serial.renderer.rowWorkers().size() == height, "B: the 1-worker render reports one worker per row");
   check(everyWorkerIdIs(serial.renderer.rowWorkers(), 0), "B: the 1-worker render runs every row as worker 0");
   check(parallel.renderer.rowWorkers().size() == height, "B: the 8-worker render reports one worker per row");
@@ -312,7 +312,7 @@ void checkImagesAndWorkerIds() {
 
 std::size_t slotsBelow(std::vector<std::uint32_t> const& counts, std::uint32_t limit) {
   std::size_t below = 0;
-  for (auto const count : counts) {
+  for (const auto count : counts) {
     if (count < limit) {
       ++below;
     }
@@ -322,7 +322,7 @@ std::size_t slotsBelow(std::vector<std::uint32_t> const& counts, std::uint32_t l
 
 std::size_t slotsAt(std::vector<std::uint32_t> const& counts, std::uint32_t limit) {
   std::size_t at = 0;
-  for (auto const count : counts) {
+  for (const auto count : counts) {
     if (count == limit) {
       ++at;
     }
@@ -339,7 +339,7 @@ void checkAdaptiveSamplingAcrossWorkers() {
     scene->render();
   }
 
-  auto const maximum = static_cast<std::uint32_t>(kFloorSize.samples);
+  const auto maximum = static_cast<std::uint32_t>(kFloorSize.samples);
   auto const& counts = serial.renderer.slotPathCounts();
   check(slotsBelow(counts, maximum) > 0, "F setup: some slots stop below the maximum");
   check(slotsAt(counts, maximum) > 0, "F setup: some slots reach the maximum");
@@ -383,7 +383,7 @@ struct DropScene {
   }
 
   static GMANColor nanBackground() {
-    auto const nan = std::numeric_limits<RtFloat>::quiet_NaN();
+    const auto nan = std::numeric_limits<RtFloat>::quiet_NaN();
     return GMANColor(nan, nan, nan);
   }
 
@@ -413,12 +413,12 @@ void checkDropCounts() {
   auto serialTally = 0.0;
   auto threeTally = 0.0;
   auto parallelTally = 0.0;
-  auto const serial = renderDropsAt(kSerialWorkers, serialTally);
-  auto const three = renderDropsAt(kThreeWorkers, threeTally);
-  auto const parallel = renderDropsAt(kParallelWorkers, parallelTally);
+  const auto serial = renderDropsAt(kSerialWorkers, serialTally);
+  const auto three = renderDropsAt(kThreeWorkers, threeTally);
+  const auto parallel = renderDropsAt(kParallelWorkers, parallelTally);
   endLogCapture(kDropLog);
 
-  auto const totalPaths = static_cast<std::size_t>(kDropSize.width) * static_cast<std::size_t>(kDropSize.height) *
+  const auto totalPaths = static_cast<std::size_t>(kDropSize.width) * static_cast<std::size_t>(kDropSize.height) *
                           static_cast<std::size_t>(kDropSize.samples);
   check(serial > 0, "C: the 1-worker render drops paths");
   check(serial < totalPaths, "C: the 1-worker render drops fewer paths than the frame holds");
@@ -495,12 +495,12 @@ void checkMissingTextureWarnsOnce() {
   std::ifstream const existing(kMissingTexture);
   check(!existing.good(), "D setup: no file carries the missing texture's name");
 
-  auto const parallelCaches = gman::parallelWorkers(kTextureSize.height, kParallelWorkers);
+  const auto parallelCaches = gman::parallelWorkers(kTextureSize.height, kParallelWorkers);
   check(parallelCaches == kParallelWorkers, "D setup: the frame is tall enough for 8 workers");
 
   check(missingTextureRun(kSerialWorkers, kSerialLog).warnings == 1,
         "D: the 1-worker render warns once about the missing texture");
-  auto const parallel = missingTextureRun(kParallelWorkers, kParallelLog);
+  const auto parallel = missingTextureRun(kParallelWorkers, kParallelLog);
   check(parallel.workersThatRan >= 1, "D: the 8-worker render ran its rows on at least one worker");
   check(parallel.warnings == 1, "D: the 8-worker render warns once however many workers ran (" +
                                     std::to_string(parallel.warnings) + " from " +
@@ -541,7 +541,7 @@ void checkCameraCallsThrough(GMANViewingSystem const& view, GMANViewingSystem& t
 }
 
 void checkConstViewingSystem() {
-  auto const worldToCamera = offAxisWorldToCamera();
+  const auto worldToCamera = offAxisWorldToCamera();
   auto constSide =
       gman::VSPerspective(kViewRes, kViewRes, squareScreenWindow(), worldToCamera, kViewFov, kViewNear, kViewFar);
   auto mutableSide =
@@ -570,8 +570,8 @@ double timedRenderSeconds(RtInt workers) {
 }
 
 int runScaling() {
-  auto const serialSeconds = timedRenderSeconds(kSerialWorkers);
-  auto const parallelSeconds = timedRenderSeconds(kParallelWorkers);
+  const auto serialSeconds = timedRenderSeconds(kSerialWorkers);
+  const auto parallelSeconds = timedRenderSeconds(kParallelWorkers);
   std::printf("scaling: %d x %d at %d samples, 1 worker %.3f s, %d workers %.3f s, ratio %.2f, "
               "hardware default %d workers\n",
               kScalingSize.width, kScalingSize.height, kScalingSize.samples, serialSeconds, kParallelWorkers,

@@ -274,7 +274,7 @@ private:
     GMANMatrix4 place;
     place = place * gman::rot<RtFloat>(GMANRadians(kDiskTiltDegrees), 1.0f, 0.0f, 0.0f);
     place = place * gman::trans<RtFloat>(kDiskCentreX, kDiskCentreY, kDiskCentreZ);
-    auto const transform = makeTransform(place);
+    const auto transform = makeTransform(place);
     auto disk = gman::make<GMANRayDisk>(0.0f, kDiskRadius, 360.0f, GMANParameterList(), transform);
     gman::Appearance appearance;
     appearance.areaLight = &areaLight;
@@ -316,7 +316,7 @@ double rmsError(FloorScene& scene, std::vector<GMANColor> const& image, std::vec
         continue;
       }
       for (auto c = 0; c < 3; ++c) {
-        auto const difference = channel(image[pixelIndex(x, y)], c) - channel(reference[pixelIndex(x, y)], c);
+        const auto difference = channel(image[pixelIndex(x, y)], c) - channel(reference[pixelIndex(x, y)], c);
         sum += difference * difference;
         ++count;
       }
@@ -329,9 +329,9 @@ bool guidesMatchFloor(FloorScene& scene, Frame const& frame, bool& sawMeasured, 
   auto ok = true;
   for (auto y = 0; y < kHeight; ++y) {
     for (auto x = 0; x < kWidth; ++x) {
-      auto const i = pixelIndex(x, y);
-      auto const albedo = frame.guided.albedo[i];
-      auto const normal = frame.guided.normal[i];
+      const auto i = pixelIndex(x, y);
+      const auto albedo = frame.guided.albedo[i];
+      const auto normal = frame.guided.normal[i];
       if (scene.measured(x, y)) {
         sawMeasured = true;
         for (auto c = 0; c < 3; ++c) {
@@ -378,12 +378,12 @@ std::string infoLine(RtFloat sigmaColor, int iterations = kDefaultIterations, Rt
 void checkOff() {
   auto scene = FloorScene(Lighting::emittingDisk);
   Settings absent;
-  auto const none = [&] {
+  const auto none = [&] {
     Settings settings;
     settings.named = {{"denoise", text("none")}};
     return scene.render(settings);
   }();
-  auto const missing = scene.render(absent);
+  const auto missing = scene.render(absent);
   check(guideEmpty(missing.guided), "without the option guidedImage() is empty");
   check(guideEmpty(none.guided), "with \"none\" guidedImage() is empty");
   check(bitwiseEqual(missing.pixels, none.pixels), "\"none\" renders the image an absent option renders");
@@ -393,14 +393,14 @@ void checkOff() {
 
   Settings bogus;
   bogus.named = {{"denoise", text("bogus")}};
-  auto const bogusFrame = scene.render(bogus);
+  const auto bogusFrame = scene.render(bogus);
   check(occurrences(bogusFrame, kSwitchWarning) == 1, "an unknown filter name warns once");
   check(guideEmpty(bogusFrame.guided), "an unknown filter name renders without the stage");
   check(bitwiseEqual(bogusFrame.pixels, missing.pixels), "an unknown filter name renders the undenoised image");
 
   Settings number;
   number.named = {{"denoise", integer(1)}};
-  auto const numberFrame = scene.render(number);
+  const auto numberFrame = scene.render(number);
   check(occurrences(numberFrame, kSwitchWarning) == 1, "an integer for the filter name warns once");
   check(guideEmpty(numberFrame.guided), "an integer for the filter name renders without the stage");
 }
@@ -430,7 +430,7 @@ void checkGuides() {
   auto scene = FloorScene(Lighting::distant);
   Settings settings;
   settings.named = atrous();
-  auto const frame = scene.render(settings);
+  const auto frame = scene.render(settings);
   auto sawMeasured = false;
   auto sawSky = false;
   check(frame.guided.width == kWidth && frame.guided.height == kHeight, "guidedImage() takes the frame's size");
@@ -438,7 +438,7 @@ void checkGuides() {
   check(sawMeasured && sawSky, "the frame holds floor pixels and sky pixels");
 
   auto reversed = FloorScene(Lighting::distant, Winding::reversed);
-  auto const reversedFrame = reversed.render(settings);
+  const auto reversedFrame = reversed.render(settings);
   auto reversedMeasured = false;
   auto reversedSky = false;
   check(guidesMatchFloor(reversed, reversedFrame, reversedMeasured, reversedSky),
@@ -448,7 +448,7 @@ void checkGuides() {
   adaptive.paths = kPilotPaths;
   adaptive.variance = kPositiveVariance;
   adaptive.named = atrous();
-  auto const adaptiveFrame = scene.render(adaptive);
+  const auto adaptiveFrame = scene.render(adaptive);
   auto adaptiveMeasured = false;
   auto adaptiveSky = false;
   check(guidesMatchFloor(scene, adaptiveFrame, adaptiveMeasured, adaptiveSky),
@@ -459,16 +459,16 @@ void checkWiring() {
   auto scene = FloorScene(Lighting::emittingDisk);
   Settings reference;
   reference.paths = kReferencePaths;
-  auto const referenceFrame = scene.render(reference);
+  const auto referenceFrame = scene.render(reference);
 
   Settings noisy;
-  auto const noisyFrame = scene.render(noisy);
+  const auto noisyFrame = scene.render(noisy);
   Settings denoised;
   denoised.named = atrous();
-  auto const denoisedFrame = scene.render(denoised);
+  const auto denoisedFrame = scene.render(denoised);
 
   gman::AtrousParameters const defaults{};
-  auto const filtered = gman::atrousDenoise(denoisedFrame.guided, defaults, kWorkersFew);
+  const auto filtered = gman::atrousDenoise(denoisedFrame.guided, defaults, kWorkersFew);
   check(bitwiseEqual(denoisedFrame.pixels, filtered), "the frame holds atrousDenoise of guidedImage()");
   check(bitwiseEqual(denoisedFrame.guided.color, noisyFrame.pixels),
         "guidedImage() holds the colour as it resolved before the filter");
@@ -496,8 +496,8 @@ void checkInfoLine() {
   auto scene = FloorScene(Lighting::emittingDisk);
   Settings settings;
   settings.named = atrous();
-  auto const frame = scene.render(settings);
-  auto const sigmaColor = lowerMedianNorm(frame.guided.color);
+  const auto frame = scene.render(settings);
+  const auto sigmaColor = lowerMedianNorm(frame.guided.color);
   check(sigmaColor > 0.0f, "the emitting-disk frame is not black");
   check(occurrences(frame, kInfoPrefix) == 1, "a denoised render logs one info line");
   check(occurrences(frame, infoLine(sigmaColor)) == 1,
@@ -509,7 +509,7 @@ void checkInfoLine() {
   given.named.emplace_back("denoisecolor", real(2.5f));
   given.named.emplace_back("denoisenormal", real(0.25f));
   given.named.emplace_back("denoisealbedo", real(0.125f));
-  auto const givenFrame = scene.render(given);
+  const auto givenFrame = scene.render(given);
   check(occurrences(givenFrame, infoLine(2.5f, 3, 0.25f, 0.125f)) == 1, "the info line reports the given parameters");
   check(occurrences(givenFrame, "must be") == 0, "valid parameters warn of nothing");
 }
@@ -518,7 +518,7 @@ void checkParameters() {
   auto scene = FloorScene(Lighting::emittingDisk);
   Settings probe;
   probe.named = atrous();
-  auto const sigmaColor = lowerMedianNorm(scene.render(probe).guided.color);
+  const auto sigmaColor = lowerMedianNorm(scene.render(probe).guided.color);
 
   struct Case {
     NamedOptions named;
@@ -536,7 +536,7 @@ void checkParameters() {
   for (auto const& bad : cases) {
     Settings settings;
     settings.named = bad.named;
-    auto const frame = scene.render(settings);
+    const auto frame = scene.render(settings);
     check(occurrences(frame, bad.warning) == 1, "a bad value warns once: " + bad.name);
     check(occurrences(frame, "must be") == 1, "a bad value warns of nothing else: " + bad.name);
     check(occurrences(frame, infoLine(sigmaColor)) == 1, "a bad value takes the defaults: " + bad.name);
@@ -546,10 +546,10 @@ void checkParameters() {
 void checkBlackFrame() {
   auto scene = FloorScene(Lighting::none);
   Settings off;
-  auto const plain = scene.render(off);
+  const auto plain = scene.render(off);
   Settings on;
   on.named = atrous();
-  auto const frame = scene.render(on);
+  const auto frame = scene.render(on);
   check(bitwiseEqual(frame.pixels, plain.pixels), "a black frame denoises to the same black frame");
   check(occurrences(frame, infoLine(0.0f)) == 1, "a black frame reports a colour sigma of 0");
 }
@@ -562,8 +562,8 @@ void checkWorkers() {
   Settings many;
   many.named = atrous();
   many.workers = kWorkersMany;
-  auto const a = scene.render(few);
-  auto const b = scene.render(many);
+  const auto a = scene.render(few);
+  const auto b = scene.render(many);
   check(bitwiseEqual(a.pixels, b.pixels), "a denoised render is bitwise identical at one worker and at three");
 }
 

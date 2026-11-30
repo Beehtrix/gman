@@ -60,14 +60,14 @@ bool near(RtFloat a, RtFloat b, RtFloat tol = kTolerance) { return std::fabs(a -
 // point outside a particular instance's own wedge or band.
 GMANPoint torusPointAt(double majorradius, double minorradius, double thetaDeg, double phiDeg) {
   double const theta = thetaDeg * DEGTORAD, phi = phiDeg * DEGTORAD;
-  auto const factor = majorradius + minorradius * std::cos(phi);
+  const auto factor = majorradius + minorradius * std::cos(phi);
   return GMANPoint((RtFloat)(factor * std::cos(theta)), (RtFloat)(factor * std::sin(theta)),
                    (RtFloat)(minorradius * std::sin(phi)));
 }
 
 GMANVector torusNormalAt(double thetaDeg, double phiDeg) {
   double const theta = thetaDeg * DEGTORAD, phi = phiDeg * DEGTORAD;
-  auto const cosPhi = std::cos(phi);
+  const auto cosPhi = std::cos(phi);
   auto n = GMANVector((RtFloat)(cosPhi * std::cos(theta)), (RtFloat)(cosPhi * std::sin(theta)), (RtFloat)std::sin(phi));
   n.normalize();
   return n;
@@ -93,7 +93,7 @@ void testAxisAlignedHits() {
   GMANPoint const origin(10.0, 0.0, 0.0);
   auto outerEquator = GMANRay(origin, GMANVector(origin, GMANPoint(0.0, 0.0, 0.0)));
   GMANHit hit;
-  auto const hitFound = torus.intersect(outerEquator, hit);
+  const auto hitFound = torus.intersect(outerEquator, hit);
   check(hitFound, "axis-aligned: a ray along x toward the origin hits the outer equator");
   check(hitFound && near(hit.t, 7.5f), "axis-aligned: t == 7.5 (10 - (majorradius + minorradius))");
   check(hitFound && near(hit.point.getX(), 2.5f) && near(hit.point.getY(), 0.0f) && near(hit.point.getZ(), 0.0f),
@@ -109,17 +109,17 @@ void testAxisAlignedHits() {
 void testRoundTrip() {
   auto torus = GMANRayTorus(2.0, 0.5, -140.0, 100.0, 200.0, GMANParameterList());
 
-  auto const target = torus.getLocation(0.3, 0.4);
-  auto const normal = torus.getNormal(0.3, 0.4);
+  const auto target = torus.getLocation(0.3, 0.4);
+  const auto normal = torus.getNormal(0.3, 0.4);
   auto ray = rayAtSurfacePoint(target, normal);
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound, "round trip: the ray hits the partial torus");
   if (!hitFound)
     return;
 
-  auto const roundTrip = torus.getLocation(hit.u, hit.v);
+  const auto roundTrip = torus.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "round trip: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -142,26 +142,26 @@ void testBoundsBite() {
   // tube's far wall (near the diametrically opposite phi, around 5 + 2 *
   // minorradius units along the same line) and finding a second crossing
   // there that the wedge or band might not exclude.
-  auto const outsideWedgeTarget = torusPointAt(2.0, 0.5, 250.0, 30.0);
-  auto const outsideWedgeNormal = torusNormalAt(250.0, 30.0);
+  const auto outsideWedgeTarget = torusPointAt(2.0, 0.5, 250.0, 30.0);
+  const auto outsideWedgeNormal = torusNormalAt(250.0, 30.0);
   GMANHit outsideWedgeHit;
   check(!torus.intersect(rayAtSurfacePoint(outsideWedgeTarget, outsideWedgeNormal, 5.5f), outsideWedgeHit),
         "wedge: theta == 250 degrees is outside the 200-degree wedge");
 
-  auto const insideWedgeTarget = torusPointAt(2.0, 0.5, 199.0, 30.0);
-  auto const insideWedgeNormal = torusNormalAt(199.0, 30.0);
+  const auto insideWedgeTarget = torusPointAt(2.0, 0.5, 199.0, 30.0);
+  const auto insideWedgeNormal = torusNormalAt(199.0, 30.0);
   GMANHit insideWedgeHit;
   check(torus.intersect(rayAtSurfacePoint(insideWedgeTarget, insideWedgeNormal), insideWedgeHit),
         "wedge: theta == 199 degrees, just inside the 200-degree wedge, hits");
 
-  auto const outsideBandTarget = torusPointAt(2.0, 0.5, 90.0, 150.0);
-  auto const outsideBandNormal = torusNormalAt(90.0, 150.0);
+  const auto outsideBandTarget = torusPointAt(2.0, 0.5, 90.0, 150.0);
+  const auto outsideBandNormal = torusNormalAt(90.0, 150.0);
   GMANHit outsideBandHit;
   check(!torus.intersect(rayAtSurfacePoint(outsideBandTarget, outsideBandNormal, 5.5f), outsideBandHit),
         "band: phi == 150 degrees is outside the [-140, 100] band");
 
-  auto const insideBandTarget = torusPointAt(2.0, 0.5, 90.0, 99.0);
-  auto const insideBandNormal = torusNormalAt(90.0, 99.0);
+  const auto insideBandTarget = torusPointAt(2.0, 0.5, 90.0, 99.0);
+  const auto insideBandNormal = torusNormalAt(90.0, 99.0);
   GMANHit insideBandHit;
   check(torus.intersect(rayAtSurfacePoint(insideBandTarget, insideBandNormal), insideBandHit),
         "band: phi == 99 degrees, just inside the [-140, 100] band, hits");
@@ -177,7 +177,7 @@ void testLaterRoots() {
   // theta == 90 degrees (distance 0 from the tube's own centre circle).
   auto fromInside = GMANRay(GMANPoint(0.0, 2.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit insideHit;
-  auto const insideHitFound = full.intersect(fromInside, insideHit);
+  const auto insideHitFound = full.intersect(fromInside, insideHit);
   check(insideHitFound, "later roots: a ray starting inside the tube hits its far wall");
   check(insideHitFound && near(insideHit.t, 1.5f), "later roots: t == 1.5");
 
@@ -188,7 +188,7 @@ void testLaterRoots() {
   auto wedged = GMANRayTorus(2.0, 0.5, 0.0, 360.0, 170.0, GMANParameterList());
   auto throughHole = GMANRay(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit holeHit;
-  auto const holeHitFound = wedged.intersect(throughHole, holeHit);
+  const auto holeHitFound = wedged.intersect(throughHole, holeHit);
   check(holeHitFound, "later roots: a ray through the hole, near side cut away, hits on its third root");
   check(holeHitFound && near(holeHit.point.getX(), 1.5f) && near(holeHit.point.getY(), 0.0f) &&
             near(holeHit.point.getZ(), 0.0f),
@@ -200,17 +200,17 @@ void testLaterRoots() {
 void testDescendingBand() {
   auto torus = GMANRayTorus(2.0, 0.5, 100.0, -140.0, 360.0, GMANParameterList());
 
-  auto const target = torus.getLocation(0.3, 0.4);
-  auto const normal = torus.getNormal(0.3, 0.4);
+  const auto target = torus.getLocation(0.3, 0.4);
+  const auto normal = torus.getNormal(0.3, 0.4);
   auto ray = rayAtSurfacePoint(target, normal);
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound, "descending band: the ray hits the torus");
   if (!hitFound)
     return;
 
-  auto const roundTrip = torus.getLocation(hit.u, hit.v);
+  const auto roundTrip = torus.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "descending band: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -225,7 +225,7 @@ void testPinnedHorizontalRay() {
   auto ray = GMANRay(GMANPoint(0.0, -5.0, 0.1), GMANVector(1.0, 5.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound, "pinned horizontal ray: the ray hits");
   check(hitFound && near(hit.t, 4.0758f), "pinned horizontal ray: t == 4.0758");
   check(hitFound && near(hit.point.getX(), 0.7993f) && near(hit.point.getY(), -1.0034f) && near(hit.point.getZ(), 0.1f),
@@ -243,15 +243,15 @@ void testPinnedReviewerHorizontalRay() {
   auto ray = GMANRay(GMANPoint(3.35775137f, 3.91563964f, 0.027229961f), GMANVector(-0.444452167f, -0.895802617f, 0.0f));
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound, "pinned reviewer horizontal ray: the ray hits");
   check(hitFound && near(hit.t, 4.71706f), "pinned reviewer horizontal ray: t == 4.71706");
   if (!hitFound)
     return;
 
   double const px = hit.point.getX(), py = hit.point.getY(), pz = hit.point.getZ();
-  auto const radial = std::sqrt(px * px + py * py) - 1.0;
-  auto const residual = std::fabs(radial * radial + pz * pz - 0.3 * 0.3);
+  const auto radial = std::sqrt(px * px + py * py) - 1.0;
+  const auto residual = std::fabs(radial * radial + pz * pz - 0.3 * 0.3);
   check(residual <= 1e-4, "pinned reviewer horizontal ray: implicit residual within 1e-4 of zero");
 }
 
@@ -271,19 +271,19 @@ void testHorizontalRaySweep() {
   constexpr int kSamples = 25;
   constexpr double kLo = -0.48, kHi = 0.28;
   for (auto i = 0; i < kSamples; ++i) {
-    auto const frac = (i + 0.5) / kSamples;
-    auto const xoffset = kLo + frac * (kHi - kLo);
+    const auto frac = (i + 0.5) / kSamples;
+    const auto xoffset = kLo + frac * (kHi - kLo);
 
     auto ray = GMANRay(GMANPoint((RtFloat)xoffset, -5.0, (RtFloat)z), GMANVector(1.0, 5.0, 0.0));
     GMANHit hit;
-    auto const hitFound = torus.intersect(ray, hit);
+    const auto hitFound = torus.intersect(ray, hit);
     check(hitFound, "horizontal ray sweep: x offset " + std::to_string(xoffset) + " hits");
     if (!hitFound)
       continue;
 
     double const px = hit.point.getX(), py = hit.point.getY(), pz = hit.point.getZ();
-    auto const radial = std::sqrt(px * px + py * py) - R;
-    auto const residual = std::fabs(radial * radial + pz * pz - r * r);
+    const auto radial = std::sqrt(px * px + py * py) - R;
+    const auto residual = std::fabs(radial * radial + pz * pz - r * r);
     check(residual <= 1e-4, "horizontal ray sweep: x offset " + std::to_string(xoffset) + " residual " +
                                 std::to_string(residual) + " <= 1e-4");
   }
@@ -296,13 +296,13 @@ void testBandOffsetByManyTurns() {
   auto nearBand = GMANRayTorus(2.0, 0.5, -40.0, 60.0, 360.0, GMANParameterList());
   auto farBand = GMANRayTorus(2.0, 0.5, 1400.0, 1500.0, 360.0, GMANParameterList());
 
-  auto const target = nearBand.getLocation(0.3, 0.4);
-  auto const normal = nearBand.getNormal(0.3, 0.4);
+  const auto target = nearBand.getLocation(0.3, 0.4);
+  const auto normal = nearBand.getNormal(0.3, 0.4);
   auto ray = rayAtSurfacePoint(target, normal);
 
   GMANHit nearHit, farHit;
-  auto const nearHitFound = nearBand.intersect(ray, nearHit);
-  auto const farHitFound = farBand.intersect(ray, farHit);
+  const auto nearHitFound = nearBand.intersect(ray, nearHit);
+  const auto farHitFound = farBand.intersect(ray, farHit);
   check(nearHitFound, "band offset by many turns: the [-40, 60] band hits");
   check(farHitFound, "band offset by many turns: the [1400, 1500] band, the same physical band, hits too");
   check(nearHitFound && farHitFound && near(nearHit.v, farHit.v),
@@ -319,7 +319,7 @@ void testRotatingTransform() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, -10.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound && near(hit.t, 7.5f), "rotation: t == 7.5");
   check(hitFound && near(hit.point.getX(), 0.0f) && near(hit.point.getY(), 0.0f) && near(hit.point.getZ(), -2.5f),
         "rotation: point == (0, 0, -2.5)");
@@ -341,7 +341,7 @@ void testShearTransform() {
   auto ray = GMANRay(origin, GMANVector(origin, GMANPoint(0.0, 0.0, 0.0)));
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound && near(hit.t, 7.5f), "shear: t == 7.5, unchanged (the ray stays at object z == 0)");
   check(hitFound && near(hit.point.getX(), 2.5f) && near(hit.point.getY(), 0.0f) && near(hit.point.getZ(), 0.0f),
         "shear: point == (2.5, 0, 0), unchanged");
@@ -365,7 +365,7 @@ void testUniformScale() {
   auto ray = GMANRay(origin, GMANVector(origin, GMANPoint(0.0, 0.0, 0.0)));
   GMANHit hit;
 
-  auto const hitFound = torus.intersect(ray, hit);
+  const auto hitFound = torus.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0f), "uniform scale: t == 5, the camera-space distance");
   check(hitFound && near(hit.point.getX(), 5.0f) && near(hit.point.getY(), 0.0f) && near(hit.point.getZ(), 0.0f),
         "uniform scale: point == (5, 0, 0), twice the object-space hit");
@@ -459,8 +459,8 @@ struct SweepResult {
 // viewpoint aimed at it, folded into result.
 void sweepOneTarget(GMANRayTorus& torus, GMANPoint const& viewpoint, double majorradius, double minorradius, double u,
                     double v, SweepResult& result) {
-  auto const surface = torus.getLocation(u, v);
-  auto const normal = torus.getNormal(u, v);
+  const auto surface = torus.getLocation(u, v);
+  const auto normal = torus.getNormal(u, v);
   GMANPoint const target(surface.getX() - (RtFloat)(0.01 * minorradius) * normal.getX(),
                          surface.getY() - (RtFloat)(0.01 * minorradius) * normal.getY(),
                          surface.getZ() - (RtFloat)(0.01 * minorradius) * normal.getZ());
@@ -480,8 +480,8 @@ void sweepOneTarget(GMANRayTorus& torus, GMANPoint const& viewpoint, double majo
     ++result.tExceeded;
 
   double const px = hit.point.getX(), py = hit.point.getY(), pz = hit.point.getZ();
-  auto const radial = std::sqrt(px * px + py * py) - majorradius;
-  auto const residual = std::fabs(radial * radial + pz * pz - minorradius * minorradius);
+  const auto radial = std::sqrt(px * px + py * py) - majorradius;
+  const auto residual = std::fabs(radial * radial + pz * pz - minorradius * minorradius);
   result.largestResidual = std::max(result.largestResidual, residual);
 }
 
@@ -536,7 +536,7 @@ void testNoSpeckle() {
   };
 
   for (auto const& vp : viewpoints) {
-    auto const result = sweepFromViewpoint(torus, vp.point, majorradius, minorradius);
+    const auto result = sweepFromViewpoint(torus, vp.point, majorradius, minorradius);
     check(result.misses == 0,
           std::string(vp.name) + ": 0/1024 rays missed the torus (got " + std::to_string(result.misses) + ")");
     check(result.tExceeded == 0, std::string(vp.name) + ": 0/1024 rays exceeded the target's distance (got " +
@@ -550,7 +550,7 @@ void testNoSpeckle() {
 
     // B1 regression: this viewpoint's own dz == 0 rays, aimed at the two
     // z == 0 rings, run in addition to the general 32x32 grid above.
-    auto const zeroZResult = sweepEdgeOnAtZeroZ(torus, vp.point, majorradius, minorradius);
+    const auto zeroZResult = sweepEdgeOnAtZeroZ(torus, vp.point, majorradius, minorradius);
     check(zeroZResult.misses == 0, std::string(vp.name) + ", z == 0 targets: 0/1024 rays missed the torus (got " +
                                        std::to_string(zeroZResult.misses) + ")");
     check(zeroZResult.tExceeded == 0, std::string(vp.name) +

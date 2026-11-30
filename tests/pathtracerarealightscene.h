@@ -51,7 +51,7 @@ inline GMANRaySphere* addEmittingSphere(GMANWorld& world, GMANLight const& areaL
                                         RtFloat centreY, RtFloat centreZ) {
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(centreX, centreY, centreZ);
-  auto const transform = makeTransform(place);
+  const auto transform = makeTransform(place);
   auto sphereOwner = gman::make<GMANRaySphere>(radius, -radius, radius, 360.0f, GMANParameterList(), transform);
   auto* const sphere = sphereOwner.get();
   gman::Appearance appearance;
@@ -78,21 +78,21 @@ inline GMANColor analyticSphereLightExpected(gman::VSPerspective& viewingSys, in
   auto sum = 0.0;
   for (auto sy = 0; sy < kMidGrid; ++sy) {
     for (auto sx = 0; sx < kMidGrid; ++sx) {
-      auto const rx = (RtFloat)px + ((RtFloat)sx + 0.5f) / (RtFloat)kMidGrid;
-      auto const ry = (RtFloat)py + ((RtFloat)sy + 0.5f) / (RtFloat)kMidGrid;
-      auto const ray = viewingSys.cameraRay(rx, ry);
+      const auto rx = (RtFloat)px + ((RtFloat)sx + 0.5f) / (RtFloat)kMidGrid;
+      const auto ry = (RtFloat)py + ((RtFloat)sy + 0.5f) / (RtFloat)kMidGrid;
+      const auto ray = viewingSys.cameraRay(rx, ry);
       double x, z;
       if (!intersectFloorPlane(ray, x, z)) {
         continue;
       }
-      auto const dx = x - (double)centreX;
-      auto const dy = (double)kFloorY - (double)centreY;
-      auto const dz = z - (double)centreZ;
-      auto const dist2 = dx * dx + dy * dy + dz * dz;
-      auto const dist = std::sqrt(dist2);
+      const auto dx = x - (double)centreX;
+      const auto dy = (double)kFloorY - (double)centreY;
+      const auto dz = z - (double)centreZ;
+      const auto dist2 = dx * dx + dy * dy + dz * dz;
+      const auto dist = std::sqrt(dist2);
       sum += (double)kReflectance * (double)le * (double)radius * (double)radius * std::fabs(dy) / (dist2 * dist);
     }
   }
-  auto const value = (RtFloat)(sum / (double)(kMidGrid * kMidGrid));
+  const auto value = (RtFloat)(sum / (double)(kMidGrid * kMidGrid));
   return GMANColor(value, value, value);
 }

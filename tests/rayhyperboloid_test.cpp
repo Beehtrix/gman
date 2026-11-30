@@ -58,8 +58,8 @@ void testAcrossAxisHit() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound, "across axis: a ray toward the axis hits the segment's midpoint radius");
   check(near(hit.t, 5.0 - invSqrt2), "across axis: t == 5 - 1/sqrt(2)");
   check(near(hit.point.getX(), -invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -72,16 +72,16 @@ void testAcrossAxisHit() {
 // ---- check 2: an off-axis hit on a partial wedge round trips ----
 void testOffAxisRoundTrip() {
   auto hyperboloid = segmentHyperboloid(90.0);
-  auto const target = hyperboloid.getLocation(0.5, 0.5);
+  const auto target = hyperboloid.getLocation(0.5, 0.5);
   GMANPoint const origin(5.0, 5.0, target.getZ());
   GMANVector const direction(origin, target);
   auto ray = GMANRay(origin, direction);
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound, "off-axis: the ray hits the partial hyperboloid");
 
-  auto const roundTrip = hyperboloid.getLocation(hit.u, hit.v);
+  const auto roundTrip = hyperboloid.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "off-axis: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -118,8 +118,8 @@ void testBoundsBite() {
   // degrees at u == 0.5, inside it. v == 0.5 keeps phi(v) away from the
   // v-band's own edge case above.
   auto wedge = segmentHyperboloid(90.0);
-  auto const insideWedgeTarget = wedge.getLocation(0.5, 0.5);
-  auto const outsideWedgeTarget = wedge.getLocation(1.5, 0.5);
+  const auto insideWedgeTarget = wedge.getLocation(0.5, 0.5);
+  const auto outsideWedgeTarget = wedge.getLocation(1.5, 0.5);
 
   GMANPoint const wedgeOrigin(-5.0, 5.0, outsideWedgeTarget.getZ());
   auto outsideWedge = GMANRay(wedgeOrigin, GMANVector(wedgeOrigin, outsideWedgeTarget));
@@ -139,8 +139,8 @@ void testFarRootFromInside() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, invSqrt2), "far root: a ray from inside the segment's radius hits the far wall");
   check(near(hit.point.getX(), invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "far root: point == (1/sqrt(2), 0, 0)");
@@ -157,8 +157,8 @@ void testDescendingSegment() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - invSqrt2), "descending: t == 5 - 1/sqrt(2), the same physical wall");
   check(near(hit.point.getX(), -invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "descending: point == (-1/sqrt(2), 0, 0)");
@@ -178,8 +178,8 @@ void testRotatingTransform() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, -1.0));
   GMANHit hit;
 
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - invSqrt2), "rotation: t == 5 - 1/sqrt(2)");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), invSqrt2),
         "rotation: point == (0, 0, 1/sqrt(2))");
@@ -203,8 +203,8 @@ void testShearTransform() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0 - invSqrt2), "shear: t == 5 - 1/sqrt(2)");
   check(near(hit.point.getX(), -invSqrt2) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "shear: point == (-1/sqrt(2), 0, 0)");
@@ -228,7 +228,7 @@ void testUniformScale() {
   auto ray = GMANRay(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 10.0 - std::numbers::sqrt2_v<RtFloat>),
         "uniform scale: t == 10 - sqrt(2), the camera-space distance");
   check(near(hit.point.getX(), -std::numbers::sqrt2_v<RtFloat>) && near(hit.point.getY(), 0.0) &&

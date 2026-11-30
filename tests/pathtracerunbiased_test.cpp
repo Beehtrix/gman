@@ -159,24 +159,24 @@ struct HairlineScene {
 
 double meanOf(std::vector<double> const& values) {
   auto sum = 0.0;
-  for (auto const value : values) {
+  for (const auto value : values) {
     sum += value;
   }
   return sum / static_cast<double>(values.size());
 }
 
 double pairedZ(std::vector<double> const& stopped, std::vector<double> const& fixed) {
-  auto const count = static_cast<double>(stopped.size());
+  const auto count = static_cast<double>(stopped.size());
   auto mean = 0.0;
   for (std::size_t i = 0; i < stopped.size(); ++i) {
     mean += (stopped[i] - fixed[i]) / count;
   }
   auto sumSquares = 0.0;
   for (std::size_t i = 0; i < stopped.size(); ++i) {
-    auto const deviation = stopped[i] - fixed[i] - mean;
+    const auto deviation = stopped[i] - fixed[i] - mean;
     sumSquares += deviation * deviation;
   }
-  auto const standardDeviation = std::sqrt(sumSquares / (count - 1.0));
+  const auto standardDeviation = std::sqrt(sumSquares / (count - 1.0));
   if (standardDeviation > 0.0) {
     return mean / (standardDeviation / std::sqrt(count));
   }
@@ -185,14 +185,14 @@ double pairedZ(std::vector<double> const& stopped, std::vector<double> const& fi
 
 std::size_t slotsWithCoverage(Frame const& frame) {
   std::size_t covered = 0;
-  for (auto const alpha : frame.quantities[0]) {
+  for (const auto alpha : frame.quantities[0]) {
     covered += alpha > 0.0 ? 1 : 0;
   }
   return covered;
 }
 
 bool someSlotStoppedEarly(Frame const& frame) {
-  for (auto const count : frame.counts) {
+  for (const auto count : frame.counts) {
     if (count < static_cast<std::uint32_t>(kSamples)) {
       return true;
     }
@@ -202,9 +202,9 @@ bool someSlotStoppedEarly(Frame const& frame) {
 
 void checkUnbiased(Frame const& stopped, Frame const& fixed, RtFloat variance) {
   for (std::size_t q = 0; q < kQuantities; ++q) {
-    auto const z = pairedZ(stopped.quantities[q], fixed.quantities[q]);
-    auto const stoppedMean = meanOf(stopped.quantities[q]);
-    auto const fixedMean = meanOf(fixed.quantities[q]);
+    const auto z = pairedZ(stopped.quantities[q], fixed.quantities[q]);
+    const auto stoppedMean = meanOf(stopped.quantities[q]);
+    const auto fixedMean = meanOf(fixed.quantities[q]);
     std::printf("PixelVariance %g, %s: stopped mean %.6g, fixed mean %.6g, difference %+.6g, z %+.2f\n",
                 static_cast<double>(variance), kQuantityNames[q], stoppedMean, fixedMean, stoppedMean - fixedMean, z);
     check(std::fabs(z) <= kZBound, std::format("a stopped slot's {} matches the fixed-count mean within |z| <= 4 at "
@@ -214,11 +214,11 @@ void checkUnbiased(Frame const& stopped, Frame const& fixed, RtFloat variance) {
 }
 
 void checkDepthFollowsCoverage(HairlineScene& scene) {
-  auto const sized = scene.render(kModerateVariance, kDepthMinSamples);
+  const auto sized = scene.render(kModerateVariance, kDepthMinSamples);
   auto consistent = true;
   for (std::size_t slot = 0; slot < sized.depths.size(); ++slot) {
-    auto const hasDepth = sized.depths[slot] != RI_INFINITY;
-    auto const hasCoverage = sized.quantities[0][slot] > 0.0;
+    const auto hasDepth = sized.depths[slot] != RI_INFINITY;
+    const auto hasCoverage = sized.quantities[0][slot] > 0.0;
     consistent = consistent && hasDepth == hasCoverage;
   }
   check(consistent, "a slot has a depth exactly where its fresh batch gives it coverage");
@@ -226,14 +226,14 @@ void checkDepthFollowsCoverage(HairlineScene& scene) {
 
 int runChecks() {
   HairlineScene scene;
-  auto const fixed = scene.render(0.0f);
-  auto const covered = slotsWithCoverage(fixed);
+  const auto fixed = scene.render(0.0f);
+  const auto covered = slotsWithCoverage(fixed);
   check(covered >= kMinimumRingSlots,
         "setup: the fixed-count render has at least 300 slots with coverage (" + std::to_string(covered) + ")");
 
-  auto const moderate = scene.render(kModerateVariance);
+  const auto moderate = scene.render(kModerateVariance);
   check(someSlotStoppedEarly(moderate), "setup: some slot stops below the maximum at PixelVariance 0.01");
-  auto const tight = scene.render(kTightVariance);
+  const auto tight = scene.render(kTightVariance);
 
   checkUnbiased(moderate, fixed, kModerateVariance);
   checkUnbiased(tight, fixed, kTightVariance);

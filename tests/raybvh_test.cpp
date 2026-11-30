@@ -150,11 +150,11 @@ void checkAgreement(GMANRayBVH const& bvh, std::vector<GMANRayPrimitive*> const&
                     std::string const& what) {
   GMANHit bvhHit;
   GMANRayPrimitive const* bvhPrim = nullptr;
-  auto const foundBvh = bvh.nearestHit(ray, bvhHit, bvhPrim);
+  const auto foundBvh = bvh.nearestHit(ray, bvhHit, bvhPrim);
 
   GMANHit linearHit;
   GMANRayPrimitive const* linearPrim = nullptr;
-  auto const foundLinear = linearScan(prims, ray, linearHit, linearPrim);
+  const auto foundLinear = linearScan(prims, ray, linearHit, linearPrim);
 
   check(hitsMatch(foundBvh, bvhHit, bvhPrim, foundLinear, linearHit, linearPrim),
         "check 1: " + what + " -- GMANRayBVH::nearestHit matches the linear scan");
@@ -260,7 +260,7 @@ FixtureHandles buildCheck1Fixture(bool swapOverlap, GMANWorld& world, std::vecto
 void runCheck1(bool swapOverlap) {
   GMANWorld world;
   std::vector<GMANRayPrimitive*> prims;
-  auto const handles = buildCheck1Fixture(swapOverlap, world, prims);
+  const auto handles = buildCheck1Fixture(swapOverlap, world, prims);
   check(prims.size() >= 16, "check 1: the fixture holds at least 4x the leaf size");
 
   GMANRayBVH bvh;
@@ -275,8 +275,8 @@ void runCheck1(bool swapOverlap) {
   constexpr RtFloat kGridExtent = 2.0f;
   for (int ix = -kGridSteps; ix <= kGridSteps; ++ix) {
     for (int iy = -kGridSteps; iy <= kGridSteps; ++iy) {
-      auto const x = kGridExtent * (RtFloat)ix / (RtFloat)kGridSteps;
-      auto const y = kGridExtent * (RtFloat)iy / (RtFloat)kGridSteps;
+      const auto x = kGridExtent * (RtFloat)ix / (RtFloat)kGridSteps;
+      const auto y = kGridExtent * (RtFloat)iy / (RtFloat)kGridSteps;
       GMANRay const ray(GMANPoint(x, y, -5.0), GMANVector(0.0, 0.0, 1.0));
       checkAgreement(bvh, prims, ray, "grid ray (" + std::to_string(x) + ", " + std::to_string(y) + ")" + label);
     }
@@ -294,7 +294,7 @@ void runCheck1(bool swapOverlap) {
   // queries overlapNear's own actual bbox (already padded) so the
   // equality is exact regardless of the pad's own formula. Coverage for
   // the slab test's NaN branch, not a discriminating check on its own.
-  auto const facePlane = handles.overlapNear->getBBox().getMax();
+  const auto facePlane = handles.overlapNear->getBBox().getMax();
   checkAgreement(bvh, prims, GMANRay(GMANPoint(facePlane.getX(), 0.0, -5.0), GMANVector(0.0, 0.0, 1.0)),
                  "origin on a box-face plane" + label);
 
@@ -367,7 +367,7 @@ void testExitPruningPair() {
   GMANHit hit;
   GMANRayPrimitive const* prim = nullptr;
   std::size_t primitiveTests = 0;
-  auto const found = bvh.nearestHit(ray, hit, prim, &primitiveTests);
+  const auto found = bvh.nearestHit(ray, hit, prim, &primitiveTests);
   check(found && prim == primB,
         "exit-pruning pair: the nearer sphere (B) wins, not the one entered first but hit late (A)");
   check(primitiveTests == 8, "exit-pruning pair: A and B sit in separate four-primitive leaves, both visited");
@@ -389,8 +389,8 @@ bool missesBox(GMANRay const& ray, GMANPoint const& boxMin, GMANPoint const& box
       }
       continue;
     }
-    auto const a = (lo[axis] - origin[axis]) / direction[axis];
-    auto const b = (hi[axis] - origin[axis]) / direction[axis];
+    const auto a = (lo[axis] - origin[axis]) / direction[axis];
+    const auto b = (hi[axis] - origin[axis]) / direction[axis];
     nearT = std::max(nearT, std::min(a, b));
     farT = std::min(farT, std::max(a, b));
   }
@@ -401,8 +401,8 @@ void unionBounds(std::vector<GMANRayPrimitive*> const& prims, GMANPoint& boxMin,
   boxMin = prims.front()->getBBox().getMin();
   boxMax = prims.front()->getBBox().getMax();
   for (auto const* p : prims) {
-    auto const lo = p->getBBox().getMin();
-    auto const hi = p->getBBox().getMax();
+    const auto lo = p->getBBox().getMin();
+    const auto hi = p->getBBox().getMax();
     boxMin = GMANPoint(std::min(boxMin.getX(), lo.getX()), std::min(boxMin.getY(), lo.getY()),
                        std::min(boxMin.getZ(), lo.getZ()));
     boxMax = GMANPoint(std::max(boxMax.getX(), hi.getX()), std::max(boxMax.getY(), hi.getY()),
@@ -427,13 +427,13 @@ bool checkTraversalCounts(GMANRayBVH const& bvh, BoxTestBounds const& bounds, GM
   GMANHit fourHit;
   GMANRayPrimitive const* fourPrim = nullptr;
   std::size_t fourPrimitiveTests = 0;
-  auto const fourFound = bvh.nearestHit(ray, fourHit, fourPrim, &fourPrimitiveTests);
+  const auto fourFound = bvh.nearestHit(ray, fourHit, fourPrim, &fourPrimitiveTests);
 
   GMANHit fiveHit;
   GMANRayPrimitive const* fivePrim = nullptr;
   std::size_t fivePrimitiveTests = 0;
   std::size_t boxTests = 0;
-  auto const fiveFound = bvh.nearestHit(ray, fiveHit, fivePrim, &fivePrimitiveTests, &boxTests);
+  const auto fiveFound = bvh.nearestHit(ray, fiveHit, fivePrim, &fivePrimitiveTests, &boxTests);
 
   check(fourFound == fiveFound && (!fourFound || (fourPrim == fivePrim && sameHit(fourHit, fiveHit))) &&
             fourPrimitiveTests == fivePrimitiveTests,
@@ -441,7 +441,7 @@ bool checkTraversalCounts(GMANRayBVH const& bvh, BoxTestBounds const& bounds, GM
   check(boxTests >= 1 && boxTests <= bounds.nodeCount,
         "check 3: " + what + " -- boxTests is at least the root's and at most the node count");
 
-  auto const missesRoot = missesBox(ray, bounds.rootMin, bounds.rootMax);
+  const auto missesRoot = missesBox(ray, bounds.rootMin, bounds.rootMax);
   if (missesRoot) {
     check(boxTests == 1, "check 3: " + what + " -- a ray that misses the root's box costs exactly one box test");
   }
@@ -501,12 +501,12 @@ void runRandomSweep(bool includeSingular) {
 
     GMANPoint const origin(originDist(rng), originDist(rng), originDist(rng));
     GMANVector const direction(dx, dy, dz);
-    auto const tmin = tminDist(rng);
-    auto const bounded = (i % 3 == 0);
-    auto const tmax = bounded ? tmin + tmaxSpanDist(rng) : RI_INFINITY;
+    const auto tmin = tminDist(rng);
+    const auto bounded = (i % 3 == 0);
+    const auto tmax = bounded ? tmin + tmaxSpanDist(rng) : RI_INFINITY;
 
     GMANRay const ray(origin, direction, tmin, tmax);
-    auto const what = std::string("random sweep ray ") + std::to_string(i) + (includeSingular ? "" : " (finite)");
+    const auto what = std::string("random sweep ray ") + std::to_string(i) + (includeSingular ? "" : " (finite)");
     checkAgreement(bvh, prims, ray, what);
     if (checkTraversalCounts(bvh, bounds, ray, what)) {
       ++rootMisses;
@@ -549,7 +549,7 @@ void testCoincidentTieBothOrders() {
     GMANRay const ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
-    auto const found = bvh.nearestHit(ray, hit, prim);
+    const auto found = bvh.nearestHit(ray, hit, prim);
     check(found && prim == first, std::string("tie: resolves to the earlier-inserted disk (") +
                                       (swapOrder ? "B inserted first" : "A inserted first") + ")");
   }
@@ -575,14 +575,14 @@ void testBoxTestsPerNode() {
   GMANRayPrimitive const* prim = nullptr;
   std::size_t primitiveTests = 0;
   std::size_t boxTests = 0;
-  auto const found = bvh.nearestHit(ray, hit, prim, &primitiveTests, &boxTests);
+  const auto found = bvh.nearestHit(ray, hit, prim, &primitiveTests, &boxTests);
   check(found, "box tests: the along-row ray hits");
   std::printf("box tests: five-primitive tree boxTests=%zu (expect 3) primitiveTests=%zu\n", boxTests, primitiveTests);
   check(boxTests == 3, "box tests: a ray entering both leaves tests the root and each leaf once");
 }
 
 void addSpheresInPlane(GMANWorld& world, std::initializer_list<RtFloat> const& xs) {
-  for (auto const x : xs) {
+  for (const auto x : xs) {
     world.add(gman::make<GMANRaySphere>(0.4, -0.4, 0.4, 360.0, GMANParameterList(), translated(x, 0.0, 0.0)));
   }
 }
@@ -593,7 +593,7 @@ std::vector<GMANPoint> quadInPlane(RtFloat minX, RtFloat maxX) {
 
 void testTieAtClampedEntry() {
   constexpr RtFloat kOriginZ = -5.0f;
-  auto const hitT = -kOriginZ;
+  const auto hitT = -kOriginZ;
 
   for (bool swapOrder : {false, true}) {
     GMANWorld world;
@@ -623,7 +623,7 @@ void testTieAtClampedEntry() {
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
     std::size_t primitiveTests = 0;
-    auto const found = bvh.nearestHit(ray, hit, prim, &primitiveTests);
+    const auto found = bvh.nearestHit(ray, hit, prim, &primitiveTests);
     std::string const order = swapOrder ? "right polygon inserted first" : "left polygon inserted first";
     check(found && prim == first, "clamped-entry tie: resolves to the earlier-inserted polygon (" + order + ")");
     check(primitiveTests == 6,
@@ -634,7 +634,7 @@ void testTieAtClampedEntry() {
 
 void testTieUnderBestHitLimit() {
   constexpr RtFloat kOriginZ = -5.0f;
-  auto const hitT = -kOriginZ;
+  const auto hitT = -kOriginZ;
 
   for (bool swapOrder : {false, true}) {
     GMANWorld world;
@@ -664,7 +664,7 @@ void testTieUnderBestHitLimit() {
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
     std::size_t primitiveTests = 0;
-    auto const found = bvh.nearestHit(ray, hit, prim, &primitiveTests);
+    const auto found = bvh.nearestHit(ray, hit, prim, &primitiveTests);
     std::string const order = swapOrder ? "right polygon inserted first" : "left polygon inserted first";
     check(found && prim == first, "push-time tie: resolves to the earlier-inserted polygon (" + order + ")");
     check(primitiveTests == 4,
@@ -713,11 +713,11 @@ void testTieAcrossAxesTakesLowestAxis() {
 }
 
 void addWall(GMANWorld& world, std::vector<GMANRayPrimitive*>& prims, int axis, RtFloat side) {
-  auto const h = kRoomHalfSize;
+  const auto h = kRoomHalfSize;
   auto corner = [&](RtFloat u, RtFloat v) {
     RtFloat c[3];
-    auto const a1 = (axis + 1) % 3;
-    auto const a2 = (axis + 2) % 3;
+    const auto a1 = (axis + 1) % 3;
+    const auto a2 = (axis + 2) % 3;
     c[axis] = side * h;
     c[a1] = u;
     c[a2] = v;
@@ -737,10 +737,10 @@ void addCornerCluster(GMANWorld& world, std::vector<GMANRayPrimitive*>& prims) {
   for (auto ix = 0; ix < kSide; ++ix) {
     for (auto iy = 0; iy < kSide; ++iy) {
       for (auto iz = 0; iz < kSide; ++iz) {
-        auto const x = 60.0f + kPitch * (RtFloat)ix + 0.013f * (RtFloat)iy + 0.0071f * (RtFloat)iz;
-        auto const y = 60.0f + kPitch * (RtFloat)iy + 0.011f * (RtFloat)iz + 0.0059f * (RtFloat)ix;
-        auto const z = 60.0f + kPitch * (RtFloat)iz + 0.017f * (RtFloat)ix + 0.0047f * (RtFloat)iy;
-        auto const plane = (ix + iy + iz) % 3;
+        const auto x = 60.0f + kPitch * (RtFloat)ix + 0.013f * (RtFloat)iy + 0.0071f * (RtFloat)iz;
+        const auto y = 60.0f + kPitch * (RtFloat)iy + 0.011f * (RtFloat)iz + 0.0059f * (RtFloat)ix;
+        const auto z = 60.0f + kPitch * (RtFloat)iz + 0.017f * (RtFloat)ix + 0.0047f * (RtFloat)iy;
+        const auto plane = (ix + iy + iz) % 3;
         std::vector<GMANPoint> quad;
         if (plane == 0) {
           quad = {GMANPoint(x - kHalf, y - kHalf, z), GMANPoint(x + kHalf, y - kHalf, z),
@@ -787,10 +787,10 @@ void testSurfaceAreaFewerBoxTests() {
         GMANHit hit;
         GMANRayPrimitive const* prim = nullptr;
         std::size_t primitiveTests = 0;
-        auto const found = bvh.nearestHit(ray, hit, prim, &primitiveTests, &boxTests);
+        const auto found = bvh.nearestHit(ray, hit, prim, &primitiveTests, &boxTests);
         GMANHit linearHit;
         GMANRayPrimitive const* linearPrim = nullptr;
-        auto const foundLinear = linearScan(prims, ray, linearHit, linearPrim);
+        const auto foundLinear = linearScan(prims, ray, linearHit, linearPrim);
         clusterHits += found && std::find(prims.begin() + kWallCount, prims.end(), prim) != prims.end();
         check(hitsMatch(found, hit, prim, foundLinear, linearHit, linearPrim),
               "surface area: a ray at the corner cluster matches the linear scan");
@@ -806,8 +806,8 @@ void testDepthFitsTheStack() {
   GMANWorld world;
   std::vector<GMANRayPrimitive*> prims;
   for (auto j = 0; j < kPlateCount; ++j) {
-    auto const x = (j % 2 == 0 ? 1.0f : -1.0f) * std::pow(0.9f, (RtFloat)j);
-    auto const half = 100.0f * std::pow(0.999f, (RtFloat)j);
+    const auto x = (j % 2 == 0 ? 1.0f : -1.0f) * std::pow(0.9f, (RtFloat)j);
+    const auto half = 100.0f * std::pow(0.999f, (RtFloat)j);
     std::vector<GMANPoint> const plate = {GMANPoint(x, -half, -half), GMANPoint(x, half, -half),
                                           GMANPoint(x, half, half), GMANPoint(x, -half, half)};
     auto polygonOwner = gman::make<GMANRayPolygon>(plate, GMANParameterList());
@@ -842,8 +842,8 @@ void testCheck2() {
   GMANWorld world;
   GMANRayPrimitive* bySpatialIndex[kCount];
   for (auto slot = 0; slot < kCount; ++slot) {
-    auto const spatialIndex = insertionOrder[slot];
-    auto const x = (RtFloat)spatialIndex * kSpacing;
+    const auto spatialIndex = insertionOrder[slot];
+    const auto x = (RtFloat)spatialIndex * kSpacing;
     auto sphereOwner =
         gman::make<GMANRaySphere>(kRadius, -kRadius, kRadius, 360.0, GMANParameterList(), translated(x, 0.0, 0.0));
     auto* const sphere = sphereOwner.get();
@@ -861,7 +861,7 @@ void testCheck2() {
     std::size_t tests = 0;
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
-    auto const found = bvh.nearestHit(ray, hit, prim, &tests);
+    const auto found = bvh.nearestHit(ray, hit, prim, &tests);
     check(found && prim == bySpatialIndex[0], "check 2: the along-row ray hits the near-end primitive");
     std::printf("check 2: along-row ray primitiveTests=%zu (leaf size 4)\n", tests);
     check(tests <= 4, "check 2: the along-row ray's primitiveTests is at most the leaf size");
@@ -869,14 +869,14 @@ void testCheck2() {
 
   // Query 2: same axis, tmax ends before the first primitive's own box.
   {
-    auto const originX = -5.0f;
-    auto const firstBoxMinX = bySpatialIndex[0]->getBBox().getMin().getX();
-    auto const distanceToFirstBox = firstBoxMinX - originX;
+    const auto originX = -5.0f;
+    const auto firstBoxMinX = bySpatialIndex[0]->getBBox().getMin().getX();
+    const auto distanceToFirstBox = firstBoxMinX - originX;
     GMANRay const ray(GMANPoint(originX, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0), RI_EPSILON, distanceToFirstBox - 0.5f);
     std::size_t tests = 0;
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
-    auto const found = bvh.nearestHit(ray, hit, prim, &tests);
+    const auto found = bvh.nearestHit(ray, hit, prim, &tests);
     check(!found, "check 2: the short-tmax ray misses everything");
     std::printf("check 2: short-tmax ray primitiveTests=%zu (expect 0)\n", tests);
     check(tests == 0, "check 2: the short-tmax ray's primitiveTests is exactly 0");
@@ -885,12 +885,12 @@ void testCheck2() {
   // Query 3: perpendicular to the row, aimed at a primitive in the
   // middle (spatial index 8) -- the case a poor split axis exposes.
   {
-    auto const midX = (RtFloat)8 * kSpacing;
+    const auto midX = (RtFloat)8 * kSpacing;
     GMANRay const ray(GMANPoint(midX, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
     std::size_t tests = 0;
     GMANHit hit;
     GMANRayPrimitive const* prim = nullptr;
-    auto const found = bvh.nearestHit(ray, hit, prim, &tests);
+    const auto found = bvh.nearestHit(ray, hit, prim, &tests);
     check(found && prim == bySpatialIndex[8], "check 2: the perpendicular ray hits the middle primitive");
     std::printf("check 2: perpendicular ray primitiveTests=%zu (leaf size 4)\n", tests);
     check(tests <= 4, "check 2: the perpendicular ray's primitiveTests is at most the leaf size");
@@ -914,16 +914,16 @@ void testSignedZeroFacePlane() {
   GMANRayBVH bvh;
   bvh.build(world);
 
-  auto const boxMin = sphere->getBBox().getMin();
-  auto const boxMax = sphere->getBBox().getMax();
+  const auto boxMin = sphere->getBBox().getMin();
+  const auto boxMax = sphere->getBBox().getMax();
 
   struct Case {
     RtFloat originX;
     RtFloat dirX;
     char const* label;
   };
-  auto const posZero = 0.0f;
-  auto const negZero = -0.0f;
+  const auto posZero = 0.0f;
+  const auto negZero = -0.0f;
   Case const cases[] = {
       {boxMin.getX(), posZero, "+0.0 direction, origin on the min face"},
       {boxMax.getX(), posZero, "+0.0 direction, origin on the max face"},
@@ -985,7 +985,7 @@ void testCoincidentCentroids() {
   GMANWorld world;
   std::vector<GMANRayPrimitive*> prims;
   for (auto i = 1; i <= kCount; ++i) {
-    auto const radius = (RtFloat)i;
+    const auto radius = (RtFloat)i;
     auto sphereOwner =
         gman::make<GMANRaySphere>(radius, -radius, radius, 360.0, GMANParameterList(), translated(0.0, 0.0, 20.0));
     auto* const sphere = sphereOwner.get();

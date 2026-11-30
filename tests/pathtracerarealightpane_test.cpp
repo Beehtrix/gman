@@ -99,7 +99,7 @@ void testPaneBetweenSphereAndFloor() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kSphereCentreX, kSphereCentreY, kSphereCentreZ);
-  auto const transform = makeTransform(place);
+  const auto transform = makeTransform(place);
   auto sphereOwner =
       gman::make<GMANRaySphere>(kSphereRadius, -kSphereRadius, kSphereRadius, 360.0f, GMANParameterList(), transform);
   auto* const sphere = sphereOwner.get();
@@ -135,11 +135,11 @@ void testPaneBetweenSphereAndFloor() {
         continue;
       }
       ++measuredCount;
-      auto const unblocked = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
+      const auto unblocked = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
                                                          kSphereCentreY, kSphereCentreZ);
       GMANColor const expected(unblocked.getRed() * kPaneOs, unblocked.getGreen() * kPaneOs,
                                unblocked.getBlue() * kPaneOs);
-      auto const actual = frameBuffer.getPixel(px, py);
+      const auto actual = frameBuffer.getPixel(px, py);
       for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expected, c));
         expectedByChannel[c].push_back(channel(expected, c));

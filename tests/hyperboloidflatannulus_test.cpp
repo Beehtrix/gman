@@ -66,7 +66,7 @@ void testPinnedHit() {
   auto ray = GMANRay(GMANPoint(1.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound, "flat annulus: a ray through r == 1.5 hits the annulus at z == 0");
   check(hitFound && hit.t == 5.0, "flat annulus: t == 5");
 }
@@ -82,7 +82,7 @@ void testRadialBandInnerEdge() {
 
   auto hitRay = GMANRay(GMANPoint(3.05, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
-  auto const hitFound = hyperboloid.intersect(hitRay, hit);
+  const auto hitFound = hyperboloid.intersect(hitRay, hit);
   check(hitFound && near(hit.v, 0.3625), "inner edge: x == 3.05 hits, v near the smaller ascending root 0.3625");
 }
 
@@ -93,7 +93,7 @@ void testRadialBandOuterEdge() {
 
   auto hitRay = GMANRay(GMANPoint(3.6, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
-  auto const hitFound = hyperboloid.intersect(hitRay, hit);
+  const auto hitFound = hyperboloid.intersect(hitRay, hit);
   check(hitFound && near(hit.v, 0.00251), "outer edge: x == 3.6 hits, v near the smaller ascending root 0.00251");
 
   auto missRay = GMANRay(GMANPoint(3.61, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
@@ -108,7 +108,7 @@ void testAmbiguousRootPicksSmallerV() {
   auto ray = GMANRay(GMANPoint(3.3, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.v, 0.15631),
         "ambiguous root: the ascending, smaller root (~= 0.15631) wins over ~= 0.84369");
 }
@@ -122,7 +122,7 @@ void testWedgeFallsThroughToSecondRoot() {
   auto ray = GMANRay(GMANPoint(2.85788, 1.65, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.v, 0.84369) && near(hit.u, 0.1793),
         "wedge fall-through: the smaller root misses the wedge, so the larger root wins");
 }
@@ -205,16 +205,16 @@ void testWedgeBoundary() {
 // origin.z == target.getZ() would leave the ray in the plane and miss.
 void testFlatRoundTrip() {
   auto hyperboloid = wedgeSegment(90.0);
-  auto const target = hyperboloid.getLocation(0.5, 0.5);
+  const auto target = hyperboloid.getLocation(0.5, 0.5);
   GMANPoint const origin(target.getX(), target.getY(), -5.0);
   GMANVector const direction(origin, target);
   auto ray = GMANRay(origin, direction);
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound, "flat round trip: the ray hits the flat wedge");
 
-  auto const roundTrip = hyperboloid.getLocation(hit.u, hit.v);
+  const auto roundTrip = hyperboloid.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "flat round trip: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -243,7 +243,7 @@ void testFlatRotatingTransform() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, -1.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0), "rotation: t == 5");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), -1.5),
         "rotation: point == (0, 0, -1.5)");
@@ -265,7 +265,7 @@ void testFlatShearTransform() {
   auto ray = GMANRay(GMANPoint(1.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = hyperboloid.intersect(ray, hit);
+  const auto hitFound = hyperboloid.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0), "shear: t == 5");
   check(near(hit.point.getX(), 1.5) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "shear: point == (1.5, 0, 0)");

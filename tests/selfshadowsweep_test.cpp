@@ -148,7 +148,7 @@ gman::Owned<GMANRayCone> buildCone(RtFloat scale, GMANMatrix4 const& placement) 
 // that radius, and so the whole shape's own extent, linear in scale the
 // way every other primitive's is.
 gman::Owned<GMANRayParaboloid> buildParaboloid(RtFloat scale, GMANMatrix4 const& placement) {
-  auto const rmax = scale * (RtFloat)std::sqrt((double)scale);
+  const auto rmax = scale * (RtFloat)std::sqrt((double)scale);
   return gman::make<GMANRayParaboloid>(rmax, 0.0f, scale, 360.0f, GMANParameterList(), makeTransform(placement));
 }
 
@@ -229,8 +229,8 @@ PrimitiveKind const kPrimitiveKinds[] = {
 // self-hit. Mirrors offsetOrigin's own orientation rule
 // (gmanraytracerenderer.cpp) at a fixed, much larger bias.
 GMANPoint probeOffset(GMANPoint const& hitPoint, GMANVector const& Ng, GMANVector const& reference, RtFloat scale) {
-  auto const bias = (RtFloat)1.0e-3 * scale;
-  auto const signedBias = (Ng.dot(reference) < 0.0f) ? -bias : bias;
+  const auto bias = (RtFloat)1.0e-3 * scale;
+  const auto signedBias = (Ng.dot(reference) < 0.0f) ? -bias : bias;
   return GMANPoint(hitPoint.getX() + Ng.getX() * signedBias, hitPoint.getY() + Ng.getY() * signedBias,
                    hitPoint.getZ() + Ng.getZ() * signedBias);
 }
@@ -247,16 +247,16 @@ void sweepCell(Cell& cell) {
 
   constexpr int kThetaSteps = 48;
   constexpr int kPhiSteps = 24;
-  auto const radius = 5.0f * cell.scale;
+  const auto radius = 5.0f * cell.scale;
 
   auto litSamples = 0;
   auto excluded = 0;
   auto selfShadowed = 0;
 
   for (auto ti = 0; ti < kThetaSteps; ++ti) {
-    auto const theta = (RtFloat)ti / (RtFloat)kThetaSteps * 2.0f * std::numbers::pi_v<RtFloat>;
+    const auto theta = (RtFloat)ti / (RtFloat)kThetaSteps * 2.0f * std::numbers::pi_v<RtFloat>;
     for (auto pi = 1; pi < kPhiSteps; ++pi) {
-      auto const phi = (RtFloat)pi / (RtFloat)kPhiSteps * std::numbers::pi_v<RtFloat>;
+      const auto phi = (RtFloat)pi / (RtFloat)kPhiSteps * std::numbers::pi_v<RtFloat>;
       GMANVector const dir((RtFloat)(std::sin(phi) * std::cos(theta)), (RtFloat)(std::sin(phi) * std::sin(theta)),
                            (RtFloat)std::cos(phi));
       GMANPoint const origin(cell.center.getX() + dir.getX() * radius, cell.center.getY() + dir.getY() * radius,
@@ -267,13 +267,13 @@ void sweepCell(Cell& cell) {
       if (!cell.primitive->intersect(ray, hit)) {
         continue;
       }
-      auto const nDotL = hit.normal.dot(cell.towardLight);
+      const auto nDotL = hit.normal.dot(cell.towardLight);
       if (nDotL <= 0.0f) {
         continue;
       }
       ++litSamples;
 
-      auto const probeOrigin = probeOffset(hit.point, hit.normal, cell.towardLight, cell.scale);
+      const auto probeOrigin = probeOffset(hit.point, hit.normal, cell.towardLight, cell.scale);
       GMANRay const probeRay(probeOrigin, cell.towardLight, RI_EPSILON, RI_INFINITY);
       GMANHit probeHit;
       if (cell.primitive->intersect(probeRay, probeHit)) {
@@ -281,15 +281,15 @@ void sweepCell(Cell& cell) {
         continue;
       }
 
-      auto const magnitude = gman::primitiveMagnitude(cell.primitive->getBBox());
-      auto const result = occluder.transmission(light, hit.point, cell.towardLight, hit.normal, RI_INFINITY, magnitude);
+      const auto magnitude = gman::primitiveMagnitude(cell.primitive->getBBox());
+      const auto result = occluder.transmission(light, hit.point, cell.towardLight, hit.normal, RI_INFINITY, magnitude);
       if (result.getRed() < 0.99f || result.getGreen() < 0.99f || result.getBlue() < 0.99f) {
         ++selfShadowed;
       }
     }
   }
 
-  auto const remaining = litSamples - excluded;
+  const auto remaining = litSamples - excluded;
   constexpr int kMinRemaining = 40;
   check(remaining >= kMinRemaining, cell.name +
                                         ": enough non-excluded lit samples were gathered to trust a zero "
@@ -302,16 +302,16 @@ void sweepCell(Cell& cell) {
 
 void sweepAllCells() {
   RtFloat const scales[] = {1.0f, 1000.0f, 0.001f};
-  for (auto const scale : scales) {
+  for (const auto scale : scales) {
     for (auto const& kind : kPrimitiveKinds) {
       {
-        auto const placement = translatedPlacement(scale);
+        const auto placement = translatedPlacement(scale);
         auto cell = Cell(std::string(kind.name) + " x" + std::to_string(scale) + " translated",
                          kind.build(scale, placement), kind.towardLight, placement, scale);
         sweepCell(cell);
       }
       {
-        auto const placement = skewedPlacement(scale);
+        const auto placement = skewedPlacement(scale);
         auto cell = Cell(std::string(kind.name) + " x" + std::to_string(scale) + " skewed",
                          kind.build(scale, placement), kind.towardLight, placement, scale);
         sweepCell(cell);
@@ -348,11 +348,11 @@ void sweepLargePrimitiveRow(RtFloat radius) {
   // and positive across the whole sampled cap -- self-hit risk grows
   // toward a grazing shadow ray (gmanraytracerenderer.cpp's own comment),
   // so a light aimed straight down the normal would not stress it.
-  auto const kGrazeAngle = GMANRadians(89.9f);
+  const auto kGrazeAngle = GMANRadians(89.9f);
   GMANVector const towardLight((RtFloat)std::sin(kGrazeAngle), 0.0f, (RtFloat)-std::cos(kGrazeAngle));
   GMANLight const light(GMAN_LIGHT_DISTANT, GMANColor(1.0f, 1.0f, 1.0f), GMANPoint(),
                         GMANVector(-towardLight.getX(), -towardLight.getY(), -towardLight.getZ()));
-  auto const magnitude = gman::primitiveMagnitude(sphere->getBBox());
+  const auto magnitude = gman::primitiveMagnitude(sphere->getBBox());
 
   GMANPoint const origin(0.0f, 0.0f, 0.0f);
   constexpr int kThetaSteps = 36;
@@ -366,9 +366,9 @@ void sweepLargePrimitiveRow(RtFloat radius) {
   auto magnitudeRuleSelfHit = 0;
   auto maxPOnlySelfHit = 0;
   for (auto ti = 0; ti < kThetaSteps; ++ti) {
-    auto const theta = (RtFloat)ti / (RtFloat)kThetaSteps * 2.0f * std::numbers::pi_v<RtFloat>;
+    const auto theta = (RtFloat)ti / (RtFloat)kThetaSteps * 2.0f * std::numbers::pi_v<RtFloat>;
     for (auto ci = 1; ci <= kConeSteps; ++ci) {
-      auto const phi = (RtFloat)ci / (RtFloat)kConeSteps * kMaxConeAngle;
+      const auto phi = (RtFloat)ci / (RtFloat)kConeSteps * kMaxConeAngle;
       GMANVector const dir((RtFloat)(std::sin(phi) * std::cos(theta)), (RtFloat)(std::sin(phi) * std::sin(theta)),
                            (RtFloat)std::cos(phi));
       GMANRay const ray(origin, dir);
@@ -376,26 +376,26 @@ void sweepLargePrimitiveRow(RtFloat radius) {
       if (!sphere->intersect(ray, hit)) {
         continue;
       }
-      auto const nDotL = hit.normal.dot(towardLight);
+      const auto nDotL = hit.normal.dot(towardLight);
       if (nDotL <= 0.0f) {
         continue;
       }
       ++lit;
 
-      auto const withMagnitude =
+      const auto withMagnitude =
           occluder.transmission(light, hit.point, towardLight, hit.normal, RI_INFINITY, magnitude);
       if (withMagnitude.getRed() < 0.99f || withMagnitude.getGreen() < 0.99f || withMagnitude.getBlue() < 0.99f) {
         ++magnitudeRuleSelfHit;
       }
 
-      auto const maxPOnly = occluder.transmission(light, hit.point, towardLight, hit.normal, RI_INFINITY, 0.0f);
+      const auto maxPOnly = occluder.transmission(light, hit.point, towardLight, hit.normal, RI_INFINITY, 0.0f);
       if (maxPOnly.getRed() < 0.99f || maxPOnly.getGreen() < 0.99f || maxPOnly.getBlue() < 0.99f) {
         ++maxPOnlySelfHit;
       }
     }
   }
 
-  auto const label = "large sphere R=" + std::to_string((int)radius);
+  const auto label = "large sphere R=" + std::to_string((int)radius);
   std::printf("%s: lit=%d magnitude-rule self-hits=%d max|P|-only self-hits=%d (M=%.6g)\n", label.c_str(), lit,
               magnitudeRuleSelfHit, maxPOnlySelfHit, (double)magnitude);
   check(lit >= 40, label + ": enough lit samples were gathered to trust a zero count");

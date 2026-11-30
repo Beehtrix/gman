@@ -419,7 +419,7 @@ double acceptanceOf(Tally const& tally) { return (double)tally.acceptedCount / k
 
 double integralOf(Case const& c) {
   auto integral = 0.0;
-  for (auto const regionValue : c.regionIntegrals) {
+  for (const auto regionValue : c.regionIntegrals) {
     integral += regionValue;
   }
   return integral;

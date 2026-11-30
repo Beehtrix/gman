@@ -97,10 +97,10 @@ int main() {
   GMANColor const background(1.0f, 1.0f, 1.0f);
   auto frameBuffer = GMANFrameBuffer(kRes, kRes, background);
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
-  auto const centre = frameBuffer.getPixel(kRes / 2, kRes / 2);
+  const auto centre = frameBuffer.getPixel(kRes / 2, kRes / 2);
 
-  auto const oneLayer = (1.0f - kOpacity) * background.getRed();
-  auto const twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
+  const auto oneLayer = (1.0f - kOpacity) * background.getRed();
+  const auto twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
   std::printf("check 6: centre=%.6f one-layer prediction=%.6f two-layer prediction=%.6f\n", centre.getRed(), oneLayer,
               twoLayers);
 

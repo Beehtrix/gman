@@ -97,7 +97,7 @@ void testNonUniformScaleNormal() {
   if (sphere == nullptr)
     return;
 
-  auto const sqrt5 = (RtFloat)std::sqrt(5.0);
+  const auto sqrt5 = (RtFloat)std::sqrt(5.0);
   auto ray = GMANRay(GMANPoint(std::numbers::sqrt2_v<RtFloat>, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
   bool const hitFound = sphere->intersect(ray, hit);
@@ -206,7 +206,7 @@ void testRotation() {
   if (sphere == nullptr)
     return;
 
-  auto const sqrt075 = (RtFloat)std::sqrt(0.75);
+  const auto sqrt075 = (RtFloat)std::sqrt(0.75);
   auto ray = GMANRay(GMANPoint(-5.0, 0.5, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
   bool const hitFound = sphere->intersect(ray, hit);

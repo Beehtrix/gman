@@ -101,20 +101,20 @@ RtFloat tolerance(RtFloat coord) { return kRelTolerance * GMANMax((RtFloat)1.0, 
 // half below.
 template <class Primitive>
 void checkContainmentAndTightness(char const* name, Primitive& primitive, GMANMatrix4 const& matrix) {
-  auto const box = primitive.getBBox();
-  auto const boxMin = box.getMin();
-  auto const boxMax = box.getMax();
+  const auto box = primitive.getBBox();
+  const auto boxMin = box.getMin();
+  const auto boxMax = box.getMax();
 
   constexpr int kSteps = 40;
   GMANPoint sampledMin, sampledMax;
   auto first = true;
 
   for (auto iu = 0; iu <= kSteps; ++iu) {
-    auto const u = (double)iu / (double)kSteps;
+    const auto u = (double)iu / (double)kSteps;
     for (auto iv = 0; iv <= kSteps; ++iv) {
-      auto const v = (double)iv / (double)kSteps;
-      auto const objPoint = primitive.getLocation(u, v);
-      auto const p = gman::transformPoint(matrix, objPoint);
+      const auto v = (double)iv / (double)kSteps;
+      const auto objPoint = primitive.getLocation(u, v);
+      const auto p = gman::transformPoint(matrix, objPoint);
 
       check(p.getX() >= boxMin.getX() - tolerance(p.getX()) && p.getX() <= boxMax.getX() + tolerance(p.getX()) &&
                 p.getY() >= boxMin.getY() - tolerance(p.getY()) && p.getY() <= boxMax.getY() + tolerance(p.getY()) &&
@@ -134,12 +134,12 @@ void checkContainmentAndTightness(char const* name, Primitive& primitive, GMANMa
     }
   }
 
-  auto const boxExtentX = boxMax.getX() - boxMin.getX();
-  auto const boxExtentY = boxMax.getY() - boxMin.getY();
-  auto const boxExtentZ = boxMax.getZ() - boxMin.getZ();
-  auto const sampledExtentX = sampledMax.getX() - sampledMin.getX();
-  auto const sampledExtentY = sampledMax.getY() - sampledMin.getY();
-  auto const sampledExtentZ = sampledMax.getZ() - sampledMin.getZ();
+  const auto boxExtentX = boxMax.getX() - boxMin.getX();
+  const auto boxExtentY = boxMax.getY() - boxMin.getY();
+  const auto boxExtentZ = boxMax.getZ() - boxMin.getZ();
+  const auto sampledExtentX = sampledMax.getX() - sampledMin.getX();
+  const auto sampledExtentY = sampledMax.getY() - sampledMin.getY();
+  const auto sampledExtentZ = sampledMax.getZ() - sampledMin.getZ();
 
   // A genuinely flat axis (the unrotated disk's own z, sampledExtent ~ 0)
   // makes the 2x ratio meaningless: any pad at all would fail it. Below
@@ -158,8 +158,8 @@ void checkContainmentAndTightness(char const* name, Primitive& primitive, GMANMa
 }
 
 void checkFiniteWellOrdered(char const* name, GMANBBox const& box) {
-  auto const boxMin = box.getMin();
-  auto const boxMax = box.getMax();
+  const auto boxMin = box.getMin();
+  const auto boxMax = box.getMax();
   check(boxMin.getX() <= boxMax.getX() && boxMin.getY() <= boxMax.getY() && boxMin.getZ() <= boxMax.getZ(),
         std::string(name) + ": degenerate parameter still yields a well-ordered box");
   check(std::fabs(boxMin.getX()) < RI_INFINITY && std::fabs(boxMax.getX()) < RI_INFINITY &&
@@ -169,8 +169,8 @@ void checkFiniteWellOrdered(char const* name, GMANBBox const& box) {
 }
 
 void checkDefaultBox(char const* name, GMANBBox const& box) {
-  auto const boxMin = box.getMin();
-  auto const boxMax = box.getMax();
+  const auto boxMin = box.getMin();
+  const auto boxMax = box.getMax();
   check(boxMin.getX() == -RI_INFINITY && boxMin.getY() == -RI_INFINITY && boxMin.getZ() == -RI_INFINITY &&
             boxMax.getX() == RI_INFINITY && boxMax.getY() == RI_INFINITY && boxMax.getZ() == RI_INFINITY,
         std::string(name) + ": a singular transform leaves the default, RI_INFINITY-bounded box");
@@ -178,11 +178,11 @@ void checkDefaultBox(char const* name, GMANBBox const& box) {
 
 // ---- sphere ----
 void testSphere() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   auto sphere = GMANRaySphere(2.0, -2.0, 2.0, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("sphere", sphere, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto sphereUnrotated = GMANRaySphere(2.0, -2.0, 2.0, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("sphere unrotated", sphereUnrotated, unrotated);
 
@@ -205,9 +205,9 @@ void testSphere() {
 // translate-then-scale, not sampled), offset by the pad those constants
 // compute at that corner's own magnitude.
 void testRevolutionPad() {
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto sphere = GMANRaySphere(2.0, -2.0, 2.0, 360.0, GMANParameterList(), makeTransform(unrotated));
-  auto const boxMax = sphere.getBBox().getMax();
+  const auto boxMax = sphere.getBBox().getMax();
 
   // unrotatedPlacement composes trans(3, -2, 7) then concat(scale(1.3,
   // 0.7, 2.1)), so a point's translation is itself scaled: object corner
@@ -229,11 +229,11 @@ void testRevolutionPad() {
 
 // ---- cone ----
 void testCone() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   auto cone = GMANRayCone(3.0, 1.5, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("cone", cone, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto coneUnrotated = GMANRayCone(3.0, 1.5, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("cone unrotated", coneUnrotated, unrotated);
 
@@ -248,11 +248,11 @@ void testCone() {
 
 // ---- cylinder ----
 void testCylinder() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   auto cylinder = GMANRayCylinder(1.2, -1.0, 2.5, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("cylinder", cylinder, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto cylinderUnrotated = GMANRayCylinder(1.2, -1.0, 2.5, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("cylinder unrotated", cylinderUnrotated, unrotated);
 
@@ -267,11 +267,11 @@ void testCylinder() {
 
 // ---- disk ----
 void testDisk() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   auto disk = GMANRayDisk(1.0, 1.0, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("disk", disk, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto diskUnrotated = GMANRayDisk(1.0, 1.0, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("disk unrotated", diskUnrotated, unrotated);
 
@@ -286,13 +286,13 @@ void testDisk() {
 
 // ---- hyperboloid ----
 void testHyperboloid() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   RtPoint point1 = {0.5, 0.0, -1.0};
   RtPoint point2 = {1.2, 0.0, 2.0};
   auto hyperboloid = GMANRayHyperboloid(point1, point2, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("hyperboloid", hyperboloid, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto hyperboloidUnrotated = GMANRayHyperboloid(point1, point2, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("hyperboloid unrotated", hyperboloidUnrotated, unrotated);
 
@@ -321,11 +321,11 @@ void testHyperboloid() {
 // ---- paraboloid: zmax < 1 so the correct bound (|rmax| / sqrt(zmax))
 // and the naive one (rmax) disagree ----
 void testParaboloid() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   auto paraboloid = GMANRayParaboloid(1.0, 0.0, 0.5, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("paraboloid", paraboloid, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto paraboloidUnrotated = GMANRayParaboloid(1.0, 0.0, 0.5, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("paraboloid unrotated", paraboloidUnrotated, unrotated);
 
@@ -340,11 +340,11 @@ void testParaboloid() {
 
 // ---- torus: majorradius/minorradius are the shape's own named extrema ----
 void testTorus() {
-  auto const placement = representativePlacement();
+  const auto placement = representativePlacement();
   auto torus = GMANRayTorus(2.0, 0.5, -180.0, 180.0, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("torus", torus, placement);
 
-  auto const unrotated = unrotatedPlacement();
+  const auto unrotated = unrotatedPlacement();
   auto torusUnrotated = GMANRayTorus(2.0, 0.5, -180.0, 180.0, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("torus unrotated", torusUnrotated, unrotated);
 
@@ -372,9 +372,9 @@ void testPolygon() {
       GMANPoint(3.0, 3.0, 6.0),
   };
   auto polygon = GMANRayPolygon(verts, GMANParameterList());
-  auto const box = polygon.getBBox();
-  auto const boxMin = box.getMin();
-  auto const boxMax = box.getMax();
+  const auto box = polygon.getBBox();
+  const auto boxMin = box.getMin();
+  const auto boxMax = box.getMax();
 
   GMANPoint const vertMin(0.0, 0.0, 0.0);
   GMANPoint const vertMax(5.0, 5.0, 6.0);

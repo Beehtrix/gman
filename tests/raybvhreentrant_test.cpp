@@ -145,13 +145,13 @@ void testNearestHitReentrant() {
   // Standalone baselines, nesting off, before the nested traversal runs.
   GMANHit innerBaselineHit;
   GMANRayPrimitive const* innerBaselinePrim = nullptr;
-  auto const innerBaselineFound = bvh.nearestHit(innerRay, innerBaselineHit, innerBaselinePrim);
+  const auto innerBaselineFound = bvh.nearestHit(innerRay, innerBaselineHit, innerBaselinePrim);
   check(innerBaselineFound && innerBaselinePrim == innerTarget,
         "check A: the inner ray's own standalone call hits its real target");
 
   GMANHit outerBaselineHit;
   GMANRayPrimitive const* outerBaselinePrim = nullptr;
-  auto const outerBaselineFound = bvh.nearestHit(outerRay, outerBaselineHit, outerBaselinePrim);
+  const auto outerBaselineFound = bvh.nearestHit(outerRay, outerBaselineHit, outerBaselinePrim);
   check(outerBaselineFound && outerBaselinePrim == trueTarget,
         "check A: the outer ray's own standalone call hits the far leaf's real target");
 
@@ -159,7 +159,7 @@ void testNearestHitReentrant() {
   realProbe->nestingEnabled = true;
   GMANHit outerHit;
   GMANRayPrimitive const* outerPrim = nullptr;
-  auto const outerFound = bvh.nearestHit(outerRay, outerHit, outerPrim);
+  const auto outerFound = bvh.nearestHit(outerRay, outerHit, outerPrim);
 
   check(realProbe->callCount >= 1, "check A: the probe was actually entered by the outer traversal");
   check(nearestHitsAgree(realProbe->nestedFound, realProbe->nestedPrimitive, realProbe->nestedHit.t, innerBaselineFound,
@@ -267,13 +267,13 @@ void testOccluderReentrant() {
   // Standalone baselines, nesting off, before the nested traversal runs.
   // Each shadow ray crosses exactly one opaque surface, so transmission
   // cuts to black; a free point (surfaceMagnitude 0) needs no offset.
-  auto const innerBaseline =
+  const auto innerBaseline =
       occluder.transmission(innerLight, innerP, innerTowardLight, GMANVector(), innerDistance, 0.0f);
   check(colorsAgree(innerBaseline, GMANColor(0.0f, 0.0f, 0.0f)),
         "check B: the inner shadow's own standalone call transmits black through its real blocker");
 
   GMANLight const outerLight(GMAN_LIGHT_DISTANT, GMANColor(1.0f, 1.0f, 1.0f), GMANPoint(), GMANVector(-1.0, 0.0, 0.0));
-  auto const outerBaseline =
+  const auto outerBaseline =
       occluder.transmission(outerLight, outerP, outerTowardLight, GMANVector(), outerDistance, 0.0f);
   check(colorsAgree(outerBaseline, GMANColor(0.0f, 0.0f, 0.0f)),
         "check B: the outer shadow's own standalone call transmits black through the far leaf's real blocker");
@@ -281,7 +281,7 @@ void testOccluderReentrant() {
   // The real run: the outer transmission walk, with the probe's nesting
   // armed.
   probe->nestingEnabled = true;
-  auto const outerResult =
+  const auto outerResult =
       occluder.transmission(outerLight, outerP, outerTowardLight, GMANVector(), outerDistance, 0.0f);
 
   check(probe->callCount >= 1, "check B: the probe was actually entered by the outer transmission walk");

@@ -61,7 +61,7 @@ GMANRay VSPerspective::cameraRay(RtFloat x, RtFloat y) const {
   // The eye sits at the camera-space origin; the screen point at z=1 sets
   // the direction. GMANViewingSystem::ray carries this into world space
   // via the camera-to-world transform captured at RiWorldBegin.
-  auto const tanHalfFov = (RtFloat)1.0 / mtrx[0][0];
+  const auto tanHalfFov = (RtFloat)1.0 / mtrx[0][0];
   return GMANRay(GMANPoint(0, 0, 0), GMANVector(x * tanHalfFov, y * tanHalfFov, 1));
 }
 

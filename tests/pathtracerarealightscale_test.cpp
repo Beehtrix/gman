@@ -94,8 +94,8 @@ void testScaledSphereLightOverFloor() {
 
   GMANMatrix4 place;
   place = place * gman::trans<RtFloat>(kSphereCentreX * kScale, kSphereCentreY * kScale, kSphereCentreZ * kScale);
-  auto const transform = makeTransform(place);
-  auto const scaledRadius = kSphereRadius * kScale;
+  const auto transform = makeTransform(place);
+  const auto scaledRadius = kSphereRadius * kScale;
   auto sphere =
       gman::make<GMANRaySphere>(scaledRadius, -scaledRadius, scaledRadius, 360.0f, GMANParameterList(), transform);
   GMANLight const areaLight(GMAN_LIGHT_AREA, GMANColor(kAreaLe, kAreaLe, kAreaLe), GMANPoint(), GMANVector());
@@ -123,9 +123,9 @@ void testScaledSphereLightOverFloor() {
         continue;
       }
       ++measuredCount;
-      auto const expected = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
+      const auto expected = analyticSphereLightExpected(viewingSys, px, py, kAreaLe, kSphereRadius, kSphereCentreX,
                                                         kSphereCentreY, kSphereCentreZ);
-      auto const actual = frameBuffer.getPixel(px, py);
+      const auto actual = frameBuffer.getPixel(px, py);
       for (auto c = 0; c < 3; ++c) {
         residuals[c].push_back(channel(actual, c) - channel(expected, c));
         expectedByChannel[c].push_back(channel(expected, c));

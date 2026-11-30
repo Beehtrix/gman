@@ -50,12 +50,12 @@ void testAxialHit() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound, "axial: a ray down +z grazes the unit cone's apex");
   check(near(hit.t, 6.0), "axial: t == 6");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 1.0),
         "axial: point == (0, 0, 1), the apex");
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
   check(near(hit.normal.getX(), invSqrt2) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), invSqrt2),
         "axial: normal == (1, 0, 1)/sqrt(2)");
 }
@@ -70,9 +70,9 @@ void testGeneratrixParallelHit() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.0), GMANVector(-1.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound, "generatrix-parallel: a ray parallel to the theta == 0 generatrix hits");
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
   check(near(hit.t, invSqrt2), "generatrix-parallel: t == 1/sqrt(2)");
   check(near(hit.point.getX(), -0.5) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.5),
         "generatrix-parallel: point == (-0.5, 0, 0.5)");
@@ -83,16 +83,16 @@ void testGeneratrixParallelHit() {
 // ---- check 2: an off-axis hit on a partial wedge round trips ----
 void testOffAxisRoundTrip() {
   auto cone = GMANRayCone(2.0, 1.0, 90.0, GMANParameterList());
-  auto const target = cone.getLocation(0.5, 0.5);
+  const auto target = cone.getLocation(0.5, 0.5);
   GMANPoint const origin(5.0, 5.0, target.getZ());
   GMANVector const direction(origin, target);
   auto ray = GMANRay(origin, direction);
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound, "off-axis: the ray hits the partial cone");
 
-  auto const roundTrip = cone.getLocation(hit.u, hit.v);
+  const auto roundTrip = cone.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "off-axis: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -119,7 +119,7 @@ void testBoundsBite() {
   check(cone.intersect(insideHeight, insideHit) && near(insideHit.point.getZ(), 0.1),
         "height: z == 0.1 is just inside 0 and hits");
 
-  auto const insideWedgeTarget = cone.getLocation(0.5, 0.5); // theta == 45 degrees
+  const auto insideWedgeTarget = cone.getLocation(0.5, 0.5); // theta == 45 degrees
   GMANPoint const outsideWedgeTarget(-insideWedgeTarget.getX(), insideWedgeTarget.getY(), insideWedgeTarget.getZ());
   GMANPoint const wedgeOrigin(-5.0, 5.0, insideWedgeTarget.getZ());
 
@@ -141,7 +141,7 @@ void testFarRootFromInside() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.5), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound && near(hit.t, 0.5), "far root: a ray from inside the cone hits the far wall at t == 0.5");
   check(near(hit.point.getX(), 0.5) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.5),
         "far root: point == (0.5, 0, 0.5)");
@@ -160,11 +160,11 @@ void testRotatingTransform() {
   auto ray = GMANRay(GMANPoint(0.5, 0.0, 5.0), GMANVector(0.0, 0.0, -1.0));
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound && near(hit.t, 4.5), "rotation: t == 4.5");
   check(near(hit.point.getX(), 0.5) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.5),
         "rotation: point == (0.5, 0, 0.5)");
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
   check(near(hit.normal.getX(), invSqrt2) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), invSqrt2),
         "rotation: normal == (1, 0, 1)/sqrt(2)");
 }
@@ -180,14 +180,14 @@ void testShearTransform() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound && near(hit.t, 16.0 / 3.0), "shear: t == 16/3");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 1.0 / 3.0),
         "shear: point == (0, 0, 1/3)");
   // The correct inverse transpose gives (-1, 0, 3)/sqrt(10) here; the naive
   // transformDirection(objectToCamera, ...) substitute would instead leave
   // the object normal's own (-1, 0, 1)/sqrt(2) direction unchanged.
-  auto const sqrt10 = (RtFloat)std::sqrt(10.0);
+  const auto sqrt10 = (RtFloat)std::sqrt(10.0);
   check(near(hit.normal.getX(), -1.0 / sqrt10) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), 3.0 / sqrt10),
         "shear: normal == (-1, 0, 3)/sqrt(10), the inverse transpose");
 }
@@ -202,11 +202,11 @@ void testUniformScale() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, -10.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = cone.intersect(ray, hit);
+  const auto hitFound = cone.intersect(ray, hit);
   check(hitFound && near(hit.t, 12.0), "uniform scale: t == 12, the camera-space distance to the doubled apex");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 2.0),
         "uniform scale: point == (0, 0, 2)");
-  auto const invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
+  const auto invSqrt2 = (RtFloat)(1.0 / std::numbers::sqrt2);
   check(near(hit.normal.getX(), invSqrt2) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), invSqrt2),
         "uniform scale: normal == (1, 0, 1)/sqrt(2)");
 }

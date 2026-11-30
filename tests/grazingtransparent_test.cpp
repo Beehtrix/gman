@@ -116,10 +116,10 @@ int main() {
   GMANColor const background(1.0f, 1.0f, 1.0f);
   auto frameBuffer = GMANFrameBuffer(kResX, kResY, background);
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
-  auto const pixel = frameBuffer.getPixel(kCheckColumn, 0);
+  const auto pixel = frameBuffer.getPixel(kCheckColumn, 0);
 
-  auto const twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
-  auto const threeLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
+  const auto twoLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
+  const auto threeLayers = (1.0f - kOpacity) * (1.0f - kOpacity) * (1.0f - kOpacity) * background.getRed();
   std::printf("check 8: column %d red=%.6f two-layer prediction=%.6f three-layer prediction=%.6f\n", kCheckColumn,
               pixel.getRed(), twoLayers, threeLayers);
 

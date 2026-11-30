@@ -144,8 +144,8 @@ void testWorldRayIsCameraRayTransformed() {
   // to origin+direction as a point, taking the difference for a
   // translation-free direction. This is the transform ray() is
   // responsible for, not cameraRay's own arithmetic (checks 1-3).
-  auto const origin = cam.getOrigin();
-  auto const through = cam.pointAt(1.0);
+  const auto origin = cam.getOrigin();
+  const auto through = cam.pointAt(1.0);
   RtFloat srcOrigin[] = {origin.getX(), origin.getY(), origin.getZ()};
   RtFloat srcThrough[] = {through.getX(), through.getY(), through.getZ()};
   RtFloat dstOrigin[3], dstThrough[3];
@@ -199,7 +199,7 @@ void testFovScalesDirection() {
   RtFloat sx = (RtFloat)kXRes, sy = (RtFloat)kYRes / 2.0f; // an edge point, not the centre (unscaled there too)
   vs.rasterToScreen(sx, sy);
 
-  auto const tanHalfFov = (RtFloat)std::tan(fov / 2.0 * std::numbers::pi / 180.0);
+  const auto tanHalfFov = (RtFloat)std::tan(fov / 2.0 * std::numbers::pi / 180.0);
   auto expected = GMANVector(sx * tanHalfFov, sy * tanHalfFov, 1.0);
   expected.normalize();
 

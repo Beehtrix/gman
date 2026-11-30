@@ -92,8 +92,8 @@ void checkSingularMisses(std::string const& shape, GMANRayPrimitive const& ident
 void testSingularPlacement() {
   GMANMatrix4 flat;
   flat = flat * gman::scale<RtFloat>(1.0, 1.0, 0.0);
-  auto const transform = makeTransform(flat);
-  auto const identity = makeTransform(GMANMatrix4());
+  const auto transform = makeTransform(flat);
+  const auto identity = makeTransform(GMANMatrix4());
   GMANRay const sideways(GMANPoint(-10.0, 0.0, 0.25), GMANVector(1.0, 0.0, 0.0));
   GMANRay const downAxis(GMANPoint(0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
 
@@ -130,8 +130,8 @@ void testSingularPlacement() {
 }
 
 void testQuadrics() {
-  auto const placement = representativePlacement();
-  auto const transform = makeTransform(placement);
+  const auto placement = representativePlacement();
+  const auto transform = makeTransform(placement);
 
   GMANRaySphere const sphere(2.0, -2.0, 2.0, 360.0, GMANParameterList(), transform);
   check(placementEquals(sphere.getObjectToCamera(), placement), "sphere: getObjectToCamera() is the built transform");
@@ -179,8 +179,8 @@ void testPolygon() {
 
   check(!polygon.isDegenerate(), "polygon: a real quad is not degenerate");
 
-  auto const expectedNormal = gman::newellNormal(verts) / gman::newellNormal(verts).magnitude();
-  auto const normal = polygon.getPlaneNormal();
+  const auto expectedNormal = gman::newellNormal(verts) / gman::newellNormal(verts).magnitude();
+  const auto normal = polygon.getPlaneNormal();
   constexpr RtFloat kEpsilon = 1e-6f;
   check(std::fabs(normal.getX() - expectedNormal.getX()) < kEpsilon &&
             std::fabs(normal.getY() - expectedNormal.getY()) < kEpsilon &&

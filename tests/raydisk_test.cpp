@@ -45,7 +45,7 @@ void testCentreHit() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = disk.intersect(ray, hit);
+  const auto hitFound = disk.intersect(ray, hit);
   check(hitFound, "centre: a ray down +z hits the unit disk at height 0");
   check(near(hit.t, 5.0), "centre: t == 5");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -102,10 +102,10 @@ void testUVRoundTrip() {
   auto ray = GMANRay(GMANPoint(0.6, 0.9, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = disk.intersect(ray, hit);
+  const auto hitFound = disk.intersect(ray, hit);
   check(hitFound, "uv round trip: the off-axis ray hits the partial disk");
 
-  auto const roundTrip = disk.getLocation(hit.u, hit.v);
+  const auto roundTrip = disk.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "uv round trip: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -131,7 +131,7 @@ void testRotatingTransform() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = disk.intersect(ray, hit);
+  const auto hitFound = disk.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0), "rotation: t == 5, the disk placed at camera-space x == 0");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "rotation: point == (0, 0, 0)");
@@ -156,7 +156,7 @@ void testShearTransform() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
   GMANHit hit;
 
-  auto const hitFound = disk.intersect(ray, hit);
+  const auto hitFound = disk.intersect(ray, hit);
   check(hitFound && near(hit.t, 5.0), "shear: t == 5, the axial ray's own z geometry is unaffected by the shear");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "shear: point == (0, 0, 0)");

@@ -49,7 +49,7 @@ void testAcrossAxisHit() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cylinder.intersect(ray, hit);
+  const auto hitFound = cylinder.intersect(ray, hit);
   check(hitFound, "across axis: a ray toward the axis hits the unit cylinder");
   check(near(hit.t, 4.0), "across axis: t == 4");
   check(near(hit.point.getX(), -1.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
@@ -65,7 +65,7 @@ void testOffAxisRoundTrip() {
   auto ray = GMANRay(GMANPoint(-10.0, 1.0, 1.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cylinder.intersect(ray, hit);
+  const auto hitFound = cylinder.intersect(ray, hit);
   check(hitFound, "off-axis: the ray hits the radius-2 cylinder");
   // theta == 150 degrees: sqrt(4 - 1) == sqrt(3), so the wall sits at
   // x == -sqrt(3), y == 1.
@@ -73,7 +73,7 @@ void testOffAxisRoundTrip() {
             near(hit.point.getZ(), 1.0),
         "off-axis: point == (-sqrt(3), 1, 1)");
 
-  auto const roundTrip = cylinder.getLocation(hit.u, hit.v);
+  const auto roundTrip = cylinder.getLocation(hit.u, hit.v);
   check(near(roundTrip.getX(), hit.point.getX()) && near(roundTrip.getY(), hit.point.getY()) &&
             near(roundTrip.getZ(), hit.point.getZ()),
         "off-axis: getLocation(hit.u, hit.v) reproduces hit.point");
@@ -120,7 +120,7 @@ void testFarRootFromInside() {
   auto ray = GMANRay(GMANPoint(0.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cylinder.intersect(ray, hit);
+  const auto hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 1.0), "far root: a ray from the bore's centre hits the far wall at t == 1");
   check(near(hit.point.getX(), 1.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "far root: point == (1, 0, 0)");
@@ -136,7 +136,7 @@ void testRotatingTransform() {
   auto ray = GMANRay(GMANPoint(0.0, -5.0, 0.0), GMANVector(0.0, 1.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cylinder.intersect(ray, hit);
+  const auto hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 4.0), "rotation: t == 4, the rotated cylinder's wall at camera y == -1");
   check(near(hit.point.getX(), 0.0) && near(hit.point.getY(), -1.0) && near(hit.point.getZ(), 0.0),
         "rotation: point == (0, -1, 0)");
@@ -157,7 +157,7 @@ void testShearTransform() {
   auto ray = GMANRay(GMANPoint(-5.0, 0.0, 1.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cylinder.intersect(ray, hit);
+  const auto hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 6.0), "shear: t == 6");
   check(near(hit.point.getX(), 1.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 1.0),
         "shear: point == (1, 0, 1)");
@@ -165,7 +165,7 @@ void testShearTransform() {
   // the object normal's x == -1 into the camera normal's z, through
   // objectToCamera.backward()'s own [2][0] == -2. transformDirection(objectToCamera,
   // ...) -- the naive substitute -- would instead leave it (-1, 0, 0).
-  auto const sqrt5 = (RtFloat)std::sqrt(5.0);
+  const auto sqrt5 = (RtFloat)std::sqrt(5.0);
   check(near(hit.normal.getX(), -1.0 / sqrt5) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), 2.0 / sqrt5),
         "shear: normal == (-1, 0, 2)/sqrt(5), the inverse transpose, not transformDirection(objectToCamera, "
         "...)'s (-1, 0, 0)");
@@ -183,7 +183,7 @@ void testUniformScale() {
   auto ray = GMANRay(GMANPoint(-10.0, 0.0, 0.0), GMANVector(1.0, 0.0, 0.0));
   GMANHit hit;
 
-  auto const hitFound = cylinder.intersect(ray, hit);
+  const auto hitFound = cylinder.intersect(ray, hit);
   check(hitFound && near(hit.t, 8.0), "uniform scale: t == 8, the camera-space distance to the doubled radius-2 wall");
   check(near(hit.point.getX(), -2.0) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.0),
         "uniform scale: point == (-2, 0, 0)");

@@ -103,7 +103,7 @@ void testNearerOverlappingSphereWins() {
   auto frameBuffer = GMANFrameBuffer(kRes, kRes, options.getBackground());
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
 
-  auto const centreDepth = renderer.getDepth(kRes / 2, kRes / 2);
+  const auto centreDepth = renderer.getDepth(kRes / 2, kRes / 2);
   check(std::fabs(centreDepth - 4.0) <= kTolerance,
         "depth: two overlapping spheres on the view axis resolve to the nearer one's own hit");
 }
@@ -132,27 +132,27 @@ void testOffAxisDepthIsCameraSpaceZ() {
   auto frameBuffer = GMANFrameBuffer(kRes, kRes, options.getBackground());
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
 
-  auto const px = kRes / 2 + 3;
-  auto const py = kRes / 2;
-  auto const ray = viewingSys.cameraRay((RtFloat)px + 0.5f, (RtFloat)py + 0.5f);
+  const auto px = kRes / 2 + 3;
+  const auto py = kRes / 2;
+  const auto ray = viewingSys.cameraRay((RtFloat)px + 0.5f, (RtFloat)py + 0.5f);
 
   GMANPoint const sphereCentre(0.0, 0.0, 5.0);
   GMANVector const originToCentre(sphereCentre, ray.getOrigin());
-  auto const b = 2.0f * ray.getDirection().dot(originToCentre);
-  auto const c = originToCentre.dot(originToCentre) - 1.0f;
-  auto const discriminant = b * b - 4.0f * c;
+  const auto b = 2.0f * ray.getDirection().dot(originToCentre);
+  const auto c = originToCentre.dot(originToCentre) - 1.0f;
+  const auto discriminant = b * b - 4.0f * c;
   check(discriminant > 0.0f, "off-axis depth: the chosen sample still hits the sphere");
   if (discriminant <= 0.0f) {
     return;
   }
-  auto const expectedT = (-b - std::sqrt(discriminant)) / 2.0f;
-  auto const expectedZ = ray.pointAt(expectedT).getZ();
+  const auto expectedT = (-b - std::sqrt(discriminant)) / 2.0f;
+  const auto expectedZ = ray.pointAt(expectedT).getZ();
 
   check(std::fabs(expectedZ - expectedT) > 10.0f * kTolerance,
         "off-axis depth: the sample geometry makes t and z genuinely differ, so this check can tell "
         "getDepth's z from its t");
 
-  auto const depth = renderer.getDepth(px, py);
+  const auto depth = renderer.getDepth(px, py);
   check(std::fabs(depth - expectedZ) <= kTolerance,
         "depth: an off-axis sample pins getDepth to the hit point's camera-space z, not the ray's t");
 }
@@ -189,10 +189,10 @@ int main() {
   auto frameBuffer = GMANFrameBuffer(kRes, kRes, options.getBackground());
   renderer.render(world, &frameBuffer, &viewingSys, options, attr);
 
-  auto const centreDepth = renderer.getDepth(kRes / 2, kRes / 2);
+  const auto centreDepth = renderer.getDepth(kRes / 2, kRes / 2);
   check(std::fabs(centreDepth - 4.0) <= kTolerance, "depth: the centre sample pins getDepth to 4.0");
 
-  auto const cornerDepth = renderer.getDepth(0, 0);
+  const auto cornerDepth = renderer.getDepth(0, 0);
   check(cornerDepth == RI_INFINITY, "depth: a corner ray missing the sphere pins getDepth to RI_INFINITY");
 
   testNearerOverlappingSphereWins();

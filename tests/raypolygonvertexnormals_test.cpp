@@ -66,7 +66,7 @@ constexpr double kInteriorXSecond = 0.875;
 constexpr double kInteriorYSecond = 0.25;
 
 Vec3 unit(double x, double y, double z) {
-  auto const magnitude = std::sqrt(x * x + y * y + z * z);
+  const auto magnitude = std::sqrt(x * x + y * y + z * z);
   return {x / magnitude, y / magnitude, z / magnitude};
 }
 
@@ -78,14 +78,14 @@ Weights barycentricWeights(std::size_t triangle, double x, double y) {
   auto const& a = kCorners[kTriangles[triangle][0]];
   auto const& b = kCorners[kTriangles[triangle][1]];
   auto const& c = kCorners[kTriangles[triangle][2]];
-  auto const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
-  auto const wa = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d;
-  auto const wb = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
+  const auto d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+  const auto wa = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d;
+  const auto wb = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
   return {wa, wb, 1.0 - wa - wb};
 }
 
 Vec3 normalizedBlend(std::array<Vec3, 4> const& normals, std::size_t triangle, double x, double y) {
-  auto const w = barycentricWeights(triangle, x, y);
+  const auto w = barycentricWeights(triangle, x, y);
   Vec3 blend = {0.0, 0.0, 0.0};
   for (std::size_t corner = 0; corner < 3; ++corner) {
     for (std::size_t axis = 0; axis < 3; ++axis) {
@@ -110,15 +110,15 @@ std::array<Vec3, 4> bowlNormals() { return normalsTiltedFromCentre(-1.0); }
 Weights signedOffsets(std::array<Vec3, 4> const& normals, std::size_t triangle, double x, double y) {
   Weights offsets;
   for (std::size_t corner = 0; corner < 3; ++corner) {
-    auto const index = kTriangles[triangle][corner];
+    const auto index = kTriangles[triangle][corner];
     offsets[corner] = (kCorners[index][0] - x) * normals[index][0] + (kCorners[index][1] - y) * normals[index][1];
   }
   return offsets;
 }
 
 Vec3 expectedShadowOrigin(std::array<Vec3, 4> const& normals, std::size_t triangle, double x, double y) {
-  auto const weights = barycentricWeights(triangle, x, y);
-  auto const offsets = signedOffsets(normals, triangle, x, y);
+  const auto weights = barycentricWeights(triangle, x, y);
+  const auto offsets = signedOffsets(normals, triangle, x, y);
   Vec3 origin = {x, y, 0.0};
   for (std::size_t corner = 0; corner < 3; ++corner) {
     for (std::size_t axis = 0; axis < 3; ++axis) {
@@ -156,7 +156,7 @@ std::array<Vec3, 4> negated(std::array<Vec3, 4> normals) {
 std::vector<RtFloat> flatten(std::array<Vec3, 4> const& normals) {
   std::vector<RtFloat> flat;
   for (auto const& normal : normals) {
-    for (auto const component : normal) {
+    for (const auto component : normal) {
       flat.push_back((RtFloat)component);
     }
   }
@@ -176,7 +176,7 @@ bool near(GMANVector const& v, Vec3 const& expected, double tolerance = kToleran
 }
 
 double distance(GMANVector const& a, GMANVector const& b) {
-  auto const d = a - b;
+  const auto d = a - b;
   return std::sqrt((double)d.dot(d));
 }
 
@@ -224,7 +224,7 @@ Built buildMesh(Geometry const& geometry, std::optional<NormalInput> const& norm
   RtToken tokens[2] = {RI_P, normals ? normals->token : nullptr};
   auto values = normals ? normals->values : std::vector<RtFloat>();
   RtPointer parms[2] = {(RtPointer)points.data(), (RtPointer)values.data()};
-  auto const mesh =
+  const auto mesh =
       gman::pointsPolygonsMesh((RtInt)geometry.nverts.size(), geometry.nverts.data(), geometry.verts.data(), dictionary,
                                normals ? 2 : 1, tokens, parms, nullptr);
   check(mesh.has_value(), "the factory builds a mesh");
@@ -297,8 +297,8 @@ std::string capturedWarnings(std::string const& path, std::function<void()> cons
 }
 
 void testInterpolation() {
-  auto const built = buildMesh(square(), vertexNormals(tiltedNormals()));
-  auto const normals = tiltedNormals();
+  const auto built = buildMesh(square(), vertexNormals(tiltedNormals()));
+  const auto normals = tiltedNormals();
   struct Probe {
     std::size_t triangle;
     double x;
@@ -306,8 +306,8 @@ void testInterpolation() {
   };
   for (Probe const& probe :
        {Probe{0, kInteriorXFirst, kInteriorYFirst}, Probe{1, kInteriorXSecond, kInteriorYSecond}}) {
-    auto const name = "triangle " + std::to_string(probe.triangle) + ": ";
-    auto const hit = castAt(built, probe.x, probe.y);
+    const auto name = "triangle " + std::to_string(probe.triangle) + ": ";
+    const auto hit = castAt(built, probe.x, probe.y);
     check(hit.has_value(), name + "the ray hits");
     if (!hit) {
       continue;
@@ -316,7 +316,7 @@ void testInterpolation() {
     if (!hit->shadingNormal) {
       continue;
     }
-    auto const expected = normalizedBlend(normals, probe.triangle, probe.x, probe.y);
+    const auto expected = normalizedBlend(normals, probe.triangle, probe.x, probe.y);
     check(near(*hit->shadingNormal, expected), name + "the shading normal is the normalized barycentric blend");
     auto shading = *hit->shadingNormal;
     check(near(shading.magnitude(), 1.0), name + "the shading normal is unit length");
@@ -325,11 +325,11 @@ void testInterpolation() {
 }
 
 void testContinuityAcrossDiagonal() {
-  auto const built = buildMesh(square(), vertexNormals(tiltedNormals()));
+  const auto built = buildMesh(square(), vertexNormals(tiltedNormals()));
   constexpr double step = 1.0 / 64.0;
   constexpr double bound = 8.0 * step;
-  auto const first = castAt(built, 0.5 - step, 0.5 + step);
-  auto const second = castAt(built, 0.5 + step, 0.5 - step);
+  const auto first = castAt(built, 0.5 - step, 0.5 + step);
+  const auto second = castAt(built, 0.5 + step, 0.5 - step);
   check(first.has_value() && second.has_value(), "continuity: both rays hit");
   if (!first || !second || !first->shadingNormal || !second->shadingNormal) {
     check(false, "continuity: both hits carry a shading normal");
@@ -347,16 +347,16 @@ void testNonUniformScaleUsesInverseTranspose() {
   matrix = matrix * gman::scale<RtFloat>((RtFloat)scaleX, 1.0f, 1.0f);
   auto transform = makeTransform(matrix);
 
-  auto const normals = tiltedNormals();
-  auto const built = buildMesh(square(), vertexNormals(normals), transform);
-  auto const hit = castAt(built, scaleX * kInteriorXFirst, kInteriorYFirst);
+  const auto normals = tiltedNormals();
+  const auto built = buildMesh(square(), vertexNormals(normals), transform);
+  const auto hit = castAt(built, scaleX * kInteriorXFirst, kInteriorYFirst);
   check(hit.has_value(), "transform: the ray hits");
   if (!hit || !hit->shadingNormal) {
     check(false, "transform: the hit carries a shading normal");
     return;
   }
-  auto const expected = normalizedBlend(inverseTransposeImages(normals, scaleX), 0, kInteriorXFirst, kInteriorYFirst);
-  auto const forward = normalizedBlend(forwardImages(normals, scaleX), 0, kInteriorXFirst, kInteriorYFirst);
+  const auto expected = normalizedBlend(inverseTransposeImages(normals, scaleX), 0, kInteriorXFirst, kInteriorYFirst);
+  const auto forward = normalizedBlend(forwardImages(normals, scaleX), 0, kInteriorXFirst, kInteriorYFirst);
   check(near(*hit->shadingNormal, expected),
         "transform: the shading normal blends the inverse-transpose images of the vertex normals");
   check(!near(*hit->shadingNormal, forward, 1e-2),
@@ -364,17 +364,17 @@ void testNonUniformScaleUsesInverseTranspose() {
 }
 
 void testOrientationAgainstWinding() {
-  auto const normals = tiltedNormals();
-  auto const opposite = negated(normals);
-  auto const ray = rayThrough(kInteriorXFirst, kInteriorYFirst);
+  const auto normals = tiltedNormals();
+  const auto opposite = negated(normals);
+  const auto ray = rayThrough(kInteriorXFirst, kInteriorYFirst);
 
   {
-    auto const built = buildMesh(square(), vertexNormals(normals));
-    auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+    const auto built = buildMesh(square(), vertexNormals(normals));
+    const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
     check(hit.has_value() && hit->shadingNormal.has_value(), "agreeing normals: the hit carries a shading normal");
     if (hit && hit->shadingNormal) {
-      auto const point = gman::hitSurfacePoint(ray, *hit);
-      auto const expected = normalizedBlend(normals, 0, kInteriorXFirst, kInteriorYFirst);
+      const auto point = gman::hitSurfacePoint(ray, *hit);
+      const auto expected = normalizedBlend(normals, 0, kInteriorXFirst, kInteriorYFirst);
       check(near(point.N, expected), "agreeing normals: N is the shading normal");
       check(near(point.Ng, {0.0, 0.0, -1.0}), "agreeing normals: Ng is the face normal");
       check(point.N.dot(point.Ng) > 0.0f, "agreeing normals: N . Ng is positive");
@@ -382,13 +382,13 @@ void testOrientationAgainstWinding() {
   }
 
   {
-    auto const built = buildMesh(square(), vertexNormals(opposite));
-    auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+    const auto built = buildMesh(square(), vertexNormals(opposite));
+    const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
     check(hit.has_value() && hit->shadingNormal.has_value(), "opposed normals: the hit carries a shading normal");
     if (hit && hit->shadingNormal) {
       check(near(hit->normal, {0.0, 0.0, -1.0}), "opposed normals: the hit normal stays the face normal");
-      auto const point = gman::hitSurfacePoint(ray, *hit);
-      auto const expected = normalizedBlend(opposite, 0, kInteriorXFirst, kInteriorYFirst);
+      const auto point = gman::hitSurfacePoint(ray, *hit);
+      const auto expected = normalizedBlend(opposite, 0, kInteriorXFirst, kInteriorYFirst);
       check(near(point.N, expected), "opposed normals: N is the shading normal");
       check(near(point.Ng, {0.0, 0.0, 1.0}), "opposed normals: Ng is the face normal turned to face N");
       check(point.N.dot(point.Ng) > 0.0f, "opposed normals: N . Ng is positive");
@@ -406,16 +406,16 @@ void testAbsentOrUnusableNormalShadesFlat() {
       {"no N", std::nullopt},
       {"facevarying N of the wrong length", NormalInput{"facevarying normal N", facevaryingValues}},
   };
-  auto const ray = rayThrough(kInteriorXFirst, kInteriorYFirst);
+  const auto ray = rayThrough(kInteriorXFirst, kInteriorYFirst);
   for (auto const& c : cases) {
-    auto const built = buildMesh(square(), c.normals);
-    auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+    const auto built = buildMesh(square(), c.normals);
+    const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
     check(hit.has_value(), c.name + ": the ray hits");
     if (!hit) {
       continue;
     }
     check(!hit->shadingNormal.has_value(), c.name + ": the hit carries no shading normal");
-    auto const point = gman::hitSurfacePoint(ray, *hit);
+    const auto point = gman::hitSurfacePoint(ray, *hit);
     check(near(point.N, {hit->normal.getX(), hit->normal.getY(), hit->normal.getZ()}, 0.0),
           c.name + ": N is the hit normal");
     check(near(point.Ng, {hit->normal.getX(), hit->normal.getY(), hit->normal.getZ()}, 0.0),
@@ -425,8 +425,8 @@ void testAbsentOrUnusableNormalShadesFlat() {
 
 void testUniformNormalOnTetrahedronShadesFlat() {
   NormalInput const uniform{"uniform normal N", std::vector<RtFloat>(12, 0.5f)};
-  auto const geometry = tetrahedron();
-  auto const built = buildMesh(geometry, uniform);
+  const auto geometry = tetrahedron();
+  const auto built = buildMesh(geometry, uniform);
   for (std::size_t face = 0; face < geometry.nverts.size(); ++face) {
     GMANVector centroid;
     for (std::size_t corner = 0; corner < 3; ++corner) {
@@ -437,7 +437,7 @@ void testUniformNormalOnTetrahedronShadesFlat() {
     GMANHit hit;
     bool const found =
         built.mesh != nullptr && built.mesh->intersect(GMANRay(GMANPoint(0.0f, 0.0f, 0.0f), centroid), hit);
-    auto const name = "tetrahedron face " + std::to_string(face) + ": ";
+    const auto name = "tetrahedron face " + std::to_string(face) + ": ";
     check(found, name + "the ray from the centre hits");
     if (found) {
       check(!hit.shadingNormal.has_value(), name + "a uniform N of 3 * pointCount floats gives no shading normal");
@@ -450,7 +450,7 @@ void testWarnings() {
   std::vector<RtFloat> const wrongLength(18, 0.25f);
 
   {
-    auto const log = capturedWarnings("raypolygonvertexnormals_facevarying.log", [&] {
+    const auto log = capturedWarnings("raypolygonvertexnormals_facevarying.log", [&] {
       Built const built = buildMesh(square(), NormalInput{"facevarying normal N", wrongLength});
     });
     check(occurrences(log, needle) == 1, "facevarying N: exactly one warning");
@@ -458,7 +458,7 @@ void testWarnings() {
   }
 
   {
-    auto const log = capturedWarnings("raypolygonvertexnormals_uniform.log", [&] {
+    const auto log = capturedWarnings("raypolygonvertexnormals_uniform.log", [&] {
       Built const built = buildMesh(tetrahedron(), NormalInput{"uniform normal N", std::vector<RtFloat>(12, 0.5f)});
     });
     check(occurrences(log, needle) == 1, "uniform N on a tetrahedron: exactly one warning");
@@ -467,25 +467,25 @@ void testWarnings() {
 
   {
     Built built;
-    auto const log = capturedWarnings("raypolygonvertexnormals_length.log", [&] {
+    const auto log = capturedWarnings("raypolygonvertexnormals_length.log", [&] {
       built = buildMesh(square(), NormalInput{"varying float N", std::vector<RtFloat>(4, 0.5f)});
     });
     check(occurrences(log, needle) == 1, "varying float N: exactly one warning");
     check(log.find("holds 4 floats, 12 expected") != std::string::npos,
           "varying float N: the warning names the length found and 3 * pointCount");
-    auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+    const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
     check(hit.has_value() && !hit->shadingNormal.has_value(), "varying float N: the face shades flat");
   }
 
   {
-    auto const log = capturedWarnings("raypolygonvertexnormals_absent.log",
-                                      [&] { auto const built = buildMesh(square(), std::nullopt); });
+    const auto log = capturedWarnings("raypolygonvertexnormals_absent.log",
+                                      [&] { const auto built = buildMesh(square(), std::nullopt); });
     check(occurrences(log, needle) == 0, "no N: no warning");
   }
 
   {
-    auto const log = capturedWarnings("raypolygonvertexnormals_usable.log",
-                                      [&] { auto const built = buildMesh(square(), vertexNormals(tiltedNormals())); });
+    const auto log = capturedWarnings("raypolygonvertexnormals_usable.log",
+                                      [&] { const auto built = buildMesh(square(), vertexNormals(tiltedNormals())); });
     check(occurrences(log, needle) == 0, "a usable vertex N: no warning");
   }
 }
@@ -493,8 +493,8 @@ void testWarnings() {
 void testCancellingNormalsLeaveNoShadingNormal() {
   std::array<Vec3, 4> const cancelling = {Vec3{0.0, 0.0, 1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0},
                                           Vec3{0.0, 0.0, -1.0}};
-  auto const built = buildMesh(square(), vertexNormals(cancelling));
-  auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+  const auto built = buildMesh(square(), vertexNormals(cancelling));
+  const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
   check(hit.has_value(), "cancelling normals: the ray hits");
   if (hit) {
     check(!hit->shadingNormal.has_value(), "cancelling normals: the zero blend leaves no shading normal");
@@ -502,9 +502,9 @@ void testCancellingNormalsLeaveNoShadingNormal() {
 }
 
 void testDomeLiftsTheShadowOrigin() {
-  auto const normals = domeNormals();
-  auto const built = buildMesh(square(), vertexNormals(normals));
-  auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+  const auto normals = domeNormals();
+  const auto built = buildMesh(square(), vertexNormals(normals));
+  const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
   check(hit.has_value() && hit->shadowOrigin.has_value(), "dome: the hit carries a shadow origin");
   if (!hit || !hit->shadowOrigin) {
     return;
@@ -518,12 +518,12 @@ void testDomeLiftsTheShadowOrigin() {
 }
 
 void testBowlLeavesTheShadowOriginOnTheHitPoint() {
-  auto const normals = bowlNormals();
-  auto const offsets = signedOffsets(normals, 0, kInteriorXFirst, kInteriorYFirst);
+  const auto normals = bowlNormals();
+  const auto offsets = signedOffsets(normals, 0, kInteriorXFirst, kInteriorYFirst);
   check(offsets[0] < 0.0 && offsets[1] < 0.0 && offsets[2] < 0.0,
         "bowl: every vertex's tangent plane lies below the hit");
-  auto const built = buildMesh(square(), vertexNormals(normals));
-  auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+  const auto built = buildMesh(square(), vertexNormals(normals));
+  const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
   check(hit.has_value() && hit->shadowOrigin.has_value(), "bowl: the hit carries a shadow origin");
   if (hit && hit->shadowOrigin) {
     check(near(*hit->shadowOrigin, {hit->point.getX(), hit->point.getY(), hit->point.getZ()}),
@@ -532,7 +532,7 @@ void testBowlLeavesTheShadowOriginOnTheHitPoint() {
 }
 
 void testMixedCurvatureLiftsOnlyAbovePlanes() {
-  auto const normals = tiltedNormals();
+  const auto normals = tiltedNormals();
   struct Probe {
     std::size_t triangle;
     double x;
@@ -540,13 +540,13 @@ void testMixedCurvatureLiftsOnlyAbovePlanes() {
   };
   for (Probe const& probe :
        {Probe{0, kInteriorXFirst, kInteriorYFirst}, Probe{1, kInteriorXSecond, kInteriorYSecond}}) {
-    auto const name = "mixed triangle " + std::to_string(probe.triangle) + ": ";
-    auto const offsets = signedOffsets(normals, probe.triangle, probe.x, probe.y);
-    auto const above = offsets[0] > 0.0 || offsets[1] > 0.0 || offsets[2] > 0.0;
-    auto const below = offsets[0] < 0.0 || offsets[1] < 0.0 || offsets[2] < 0.0;
+    const auto name = "mixed triangle " + std::to_string(probe.triangle) + ": ";
+    const auto offsets = signedOffsets(normals, probe.triangle, probe.x, probe.y);
+    const auto above = offsets[0] > 0.0 || offsets[1] > 0.0 || offsets[2] > 0.0;
+    const auto below = offsets[0] < 0.0 || offsets[1] < 0.0 || offsets[2] < 0.0;
     check(above && below, name + "a tangent plane lies above the hit and another below");
-    auto const built = buildMesh(square(), vertexNormals(normals));
-    auto const hit = castAt(built, probe.x, probe.y);
+    const auto built = buildMesh(square(), vertexNormals(normals));
+    const auto hit = castAt(built, probe.x, probe.y);
     check(hit.has_value() && hit->shadowOrigin.has_value(), name + "the hit carries a shadow origin");
     if (hit && hit->shadowOrigin) {
       check(near(*hit->shadowOrigin, expectedShadowOrigin(normals, probe.triangle, probe.x, probe.y)),
@@ -556,8 +556,8 @@ void testMixedCurvatureLiftsOnlyAbovePlanes() {
 }
 
 void testNoShadowOriginWithoutAShadingNormal() {
-  auto const plain = buildMesh(square(), std::nullopt);
-  auto const plainHit = castAt(plain, kInteriorXFirst, kInteriorYFirst);
+  const auto plain = buildMesh(square(), std::nullopt);
+  const auto plainHit = castAt(plain, kInteriorXFirst, kInteriorYFirst);
   check(plainHit.has_value(), "no N: the ray hits");
   if (plainHit) {
     check(!plainHit->shadowOrigin.has_value(), "no N: the hit carries no shadow origin");
@@ -565,8 +565,8 @@ void testNoShadowOriginWithoutAShadingNormal() {
 
   std::array<Vec3, 4> const cancelling = {Vec3{0.0, 0.0, 1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0},
                                           Vec3{0.0, 0.0, -1.0}};
-  auto const cancelled = buildMesh(square(), vertexNormals(cancelling));
-  auto const cancelledHit = castAt(cancelled, kInteriorXFirst, kInteriorYFirst);
+  const auto cancelled = buildMesh(square(), vertexNormals(cancelling));
+  const auto cancelledHit = castAt(cancelled, kInteriorXFirst, kInteriorYFirst);
   check(cancelledHit.has_value(), "cancelling normals: the ray hits");
   if (cancelledHit) {
     check(!cancelledHit->shadowOrigin.has_value(), "cancelling normals: the hit carries no shadow origin");
@@ -574,12 +574,12 @@ void testNoShadowOriginWithoutAShadingNormal() {
 }
 
 void testSurfacePointCarriesTheShadowOrigin() {
-  auto const ray = rayThrough(kInteriorXFirst, kInteriorYFirst);
-  auto const dome = buildMesh(square(), vertexNormals(domeNormals()));
-  auto const domeHit = castAt(dome, kInteriorXFirst, kInteriorYFirst);
+  const auto ray = rayThrough(kInteriorXFirst, kInteriorYFirst);
+  const auto dome = buildMesh(square(), vertexNormals(domeNormals()));
+  const auto domeHit = castAt(dome, kInteriorXFirst, kInteriorYFirst);
   check(domeHit.has_value() && domeHit->shadowOrigin.has_value(), "carried: the dome hit carries a shadow origin");
   if (domeHit && domeHit->shadowOrigin) {
-    auto const point = gman::hitSurfacePoint(ray, *domeHit);
+    const auto point = gman::hitSurfacePoint(ray, *domeHit);
     check(point.shadowOrigin.has_value(), "carried: the surface point carries a shadow origin");
     if (point.shadowOrigin) {
       check(near(*point.shadowOrigin,
@@ -588,8 +588,8 @@ void testSurfacePointCarriesTheShadowOrigin() {
     }
   }
 
-  auto const plain = buildMesh(square(), std::nullopt);
-  auto const plainHit = castAt(plain, kInteriorXFirst, kInteriorYFirst);
+  const auto plain = buildMesh(square(), std::nullopt);
+  const auto plainHit = castAt(plain, kInteriorXFirst, kInteriorYFirst);
   check(plainHit.has_value(), "carried: the plain ray hits");
   if (plainHit) {
     check(!gman::hitSurfacePoint(ray, *plainHit).shadowOrigin.has_value(),
@@ -603,7 +603,7 @@ void testNonFiniteLiftLeavesNoShadowOrigin() {
   std::vector<GMANPoint> outer;
   std::vector<std::pair<RtFloat, RtFloat>> texCoords;
   std::vector<GMANVector> normals;
-  auto const unitNormals = domeNormals();
+  const auto unitNormals = domeNormals();
   for (std::size_t i = 0; i < kCorners.size(); ++i) {
     outer.emplace_back((RtFloat)(extent * kCorners[i][0]), (RtFloat)(extent * kCorners[i][1]), 0.0f);
     texCoords.emplace_back((RtFloat)kCorners[i][0], (RtFloat)kCorners[i][1]);
@@ -612,7 +612,7 @@ void testNonFiniteLiftLeavesNoShadowOrigin() {
   }
   GMANRayPolygon const polygon(outer, {}, texCoords, normals);
   GMANHit hit;
-  auto const found = polygon.intersect(rayThrough(extent * kInteriorXFirst, extent * kInteriorYFirst), hit);
+  const auto found = polygon.intersect(rayThrough(extent * kInteriorXFirst, extent * kInteriorYFirst), hit);
   check(found, "non-finite lift: the ray hits");
   if (!found) {
     return;
@@ -626,9 +626,9 @@ void testSingularTransformShadesFlat() {
   matrix = matrix * gman::scale<RtFloat>(1.0f, 1.0f, 0.0f);
   auto transform = makeTransform(matrix);
   Built built;
-  auto const log = capturedWarnings("raypolygonvertexnormals_singular.log",
+  const auto log = capturedWarnings("raypolygonvertexnormals_singular.log",
                                     [&] { built = buildMesh(square(), vertexNormals(tiltedNormals()), transform); });
-  auto const hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
+  const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
   check(hit.has_value(), "singular transform: the ray hits");
   if (hit) {
     check(!hit->shadingNormal.has_value(), "singular transform: the hit carries no shading normal");

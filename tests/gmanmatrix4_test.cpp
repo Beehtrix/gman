@@ -134,7 +134,7 @@ void testInvertConcat() {
 
   // A singular matrix (zero scale collapses a whole axis) has no inverse
   // rather than a garbage one.
-  auto const singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
+  const auto singular = gman::scale<RtFloat>(1.0, 0.0, 1.0);
   check(!singular.inverted().has_value(), "invert: a singular matrix has no inverse instead of dividing by zero");
 }
 
