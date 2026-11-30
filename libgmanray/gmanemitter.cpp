@@ -263,10 +263,6 @@ std::optional<WideVector> unitVector(WideVector const& v) {
   return heading->direction;
 }
 
-// x, or 0 for a negative x, as a square root's argument rounding may push
-// below 0; not a number when x is not.
-WideReal nonNegative(WideReal x) { return (x < 0.0) ? 0.0 : x; }
-
 // The angle between unit vectors u and v, accurate near 0 and near pi; not a
 // number when either is not.
 WideReal angleBetween(WideVector const& u, WideVector const& v) {
@@ -345,7 +341,7 @@ std::optional<WideVector> sphericalTriangleDirection(SphericalTriangle const& tr
   if (!awayFromB) {
     return std::nullopt;
   }
-  const auto sinZ = std::sqrt(nonNegative(oneMinusZ * (2.0 - oneMinusZ)));
+  const auto sinZ = std::sqrt(GMANMax(oneMinusZ * (2.0 - oneMinusZ), WideReal{0.0}));
   return triangle.b * (1.0 - oneMinusZ) + *awayFromB * sinZ;
 }
 
@@ -866,7 +862,7 @@ WideVector conePoint(SphereCone const& cone, WideReal radius, WideReal u1, WideR
   const auto oneMinusCosTheta = u1 * cone.oneMinusCos;
   const auto cosTheta = 1.0 - oneMinusCosTheta;
   const auto sinSquared = oneMinusCosTheta * (2.0 - oneMinusCosTheta);
-  const auto reach = std::sqrt(nonNegative(radius * radius - cone.distance * cone.distance * sinSquared));
+  const auto reach = std::sqrt(GMANMax(radius * radius - cone.distance * cone.distance * sinSquared, WideReal{0.0}));
   const auto cosAlpha = std::clamp((cone.distance * sinSquared + cosTheta * reach) / radius, -1.0, 1.0);
   const auto sinAlpha = std::sqrt((1.0 - cosAlpha) * (1.0 + cosAlpha));
   auto const& e = cone.outward;
