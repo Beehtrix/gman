@@ -148,10 +148,11 @@ private:
     RtFloat nearest;
   };
 
-  // Kept fragments by sampleIndex; a sample that kept none has no entry.
   std::unordered_map<int, std::vector<Fragment>> fragments;
 
   std::unordered_map<int, Composited> compositeFragments() const;
+  Composited resolvedSampleAt(int idx, std::unordered_map<int, Composited> const& composited) const;
+  void foldFragmentDepths(std::unordered_map<int, Composited> const& composited);
 
   inline int sampleIndex(int sx, int sy) const { return sy * sampleWidth + sx; }
   inline int pixelIndex(int x, int y) const { return y * width + x; }

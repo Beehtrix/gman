@@ -174,6 +174,22 @@ std::unordered_map<int, GMANSampleBuffer::Composited> GMANSampleBuffer::composit
   return composited;
 }
 
+GMANSampleBuffer::Composited
+GMANSampleBuffer::resolvedSampleAt(int idx, std::unordered_map<int, Composited> const& composited) const {
+  const auto folded = composited.find(idx);
+  if (folded != composited.end()) {
+    return folded->second;
+  }
+  return {sampleColor[idx], sampleAlpha[idx], sampleDepth[idx]};
+}
+
+void GMANSampleBuffer::foldFragmentDepths(std::unordered_map<int, Composited> const& composited) {
+  for (auto const& [idx, sample] : composited) {
+    auto& depth = resolvedDepth[pixelIndex((idx % sampleWidth) / xsamples, (idx / sampleWidth) / ysamples)];
+    depth = GMANMin(depth, sample.nearest);
+  }
+}
+
 RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filterfunc, RtFloat xwidth,
                                  RtFloat ywidth) {
   const RtFloat xhalf = xwidth / 2.0;
@@ -228,17 +244,11 @@ RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filt
           const RtFloat filtered = filterfunc(dx, dy, xwidth, ywidth);
           const RtFloat weight = std::isfinite(filtered) ? filtered : 0.0f;
           const int idx = sampleIndex(gx, gy);
-          GMANColor weighted = sampleColor[idx];
-          GMANAlpha weightedAlpha = sampleAlpha[idx];
-          const auto folded = composited.find(idx);
-          if (folded != composited.end()) {
-            weighted = folded->second.colour;
-            weightedAlpha = folded->second.alpha;
-          }
-          weighted.scale(weight);
-          sum += weighted;
-          weightedAlpha.scale(weight);
-          alphaSum += weightedAlpha;
+          auto weighted = resolvedSampleAt(idx, composited);
+          weighted.colour.scale(weight);
+          sum += weighted.colour;
+          weighted.alpha.scale(weight);
+          alphaSum += weighted.alpha;
           weightSum += weight;
         }
       }
@@ -275,10 +285,7 @@ RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filt
     }
   }
 
-  for (auto const& [idx, sample] : composited) {
-    RtFloat& depth = resolvedDepth[pixelIndex((idx % sampleWidth) / xsamples, (idx / sampleWidth) / ysamples)];
-    depth = GMANMin(depth, sample.nearest);
-  }
+  foldFragmentDepths(composited);
 }
 
 RtFloat GMANSampleBuffer::getResolvedDepth(int x, int y) const { return resolvedDepth[pixelIndex(x, y)]; }
