@@ -30,6 +30,7 @@
 #include "gmanattributes.h"
 #include "gmanbody.h"
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmanface.h"
 #include "gmanframebuffer.h"
 #include "gmanlog.h"
@@ -50,17 +51,6 @@
 #include "gmanworld.h"
 #include "gmanzbufferrenderer.h"
 #include "ri.h"
-
-namespace {
-
-constexpr GMANColorSample kFullCoverage = 1.0;
-
-bool partlyOpaque(GMANAlpha const& clampedAlpha) {
-  return clampedAlpha.getRed() < kFullCoverage || clampedAlpha.getGreen() < kFullCoverage ||
-         clampedAlpha.getBlue() < kFullCoverage;
-}
-
-} // namespace
 
 // A pending area light is tagged only when RiIlluminate leaves it on
 // (gman::appearanceOf's own rule); attr is always the current GMANAttributes
@@ -536,7 +526,7 @@ void GMANZBufferRenderer::drawEdgeList(void) {
           // fragment is not written at the span's closing column ex, so
           // facets that share an edge write its column once, from the facet
           // on its right.
-          if (x < ex || !partlyOpaque(clampedAlpha)) {
+          if (x < ex || !gman::partlyOpaque(clampedAlpha)) {
             sampleBuffer->addFragment(x, y, iz, ic, clampedAlpha);
           }
         }

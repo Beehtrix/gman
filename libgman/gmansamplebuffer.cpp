@@ -69,10 +69,6 @@ GMANAlpha clampedCoverage(GMANAlpha const& alpha) {
   return GMANAlpha(clampedChannel(alpha.getRed()), clampedChannel(alpha.getGreen()), clampedChannel(alpha.getBlue()));
 }
 
-bool opaque(GMANAlpha const& clamped) {
-  return !(clamped.getRed() < kFullCoverage || clamped.getGreen() < kFullCoverage || clamped.getBlue() < kFullCoverage);
-}
-
 GMANColor asColour(GMANAlpha const& alpha) { return GMANColor(alpha.getRed(), alpha.getGreen(), alpha.getBlue()); }
 
 GMANAlpha asAlpha(GMANColor const& colour) { return GMANAlpha(colour.getRed(), colour.getGreen(), colour.getBlue()); }
@@ -148,7 +144,7 @@ bool GMANSampleBuffer::addFragment(int sx, int sy, RtFloat depth, GMANColor cons
 
   const auto coverage = clampedCoverage(alpha);
   const auto colour = gman::finiteChannels(color);
-  if (!opaque(coverage)) {
+  if (gman::partlyOpaque(coverage)) {
     fragments[idx].push_back({depth, colour, coverage});
     return true;
   }

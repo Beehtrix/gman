@@ -24,6 +24,7 @@
 #include "gmancolor.h"
 #include "gmancomposite.h"
 #include "gmanmath.h"
+#include "gmantypes.h"
 #include "ri.h"
 
 namespace {
@@ -31,6 +32,8 @@ namespace {
 // A transmission below this in every channel is invisible in an 8-bit
 // image.
 constexpr RtFloat kTransmissionCutoff = (RtFloat)(1.0 / 255.0);
+
+constexpr GMANColorSample kFullCoverage = 1.0;
 
 GMANColor coverageOf(GMANColor const& opacity) {
   auto const channel = [](GMANColor::ColorSampleType v) {
@@ -42,6 +45,10 @@ GMANColor coverageOf(GMANColor const& opacity) {
 } // namespace
 
 namespace gman {
+
+bool partlyOpaque(GMANAlpha const& alpha) {
+  return alpha.getRed() < kFullCoverage || alpha.getGreen() < kFullCoverage || alpha.getBlue() < kFullCoverage;
+}
 
 bool transmissionNegligible(GMANColor const& transmission) {
   return transmission.getRed() < kTransmissionCutoff && transmission.getGreen() < kTransmissionCutoff &&

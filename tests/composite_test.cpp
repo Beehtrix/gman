@@ -29,6 +29,7 @@
  * it.
  */
 
+#include <cmath>
 #include <limits>
 #include <string>
 
@@ -87,11 +88,27 @@ void testChannelwiseDifference() {
         "the difference of two colours subtracts the right from the left in each channel: " + describe(difference));
 }
 
+void testPartlyOpaque() {
+  check(!gman::partlyOpaque(GMANAlpha(1.0f, 1.0f, 1.0f)), "an alpha of 1 in every channel is not partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(0.5f, 1.0f, 1.0f)), "a red alpha of 0.5 is partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(1.0f, 0.5f, 1.0f)), "a green alpha of 0.5 is partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(1.0f, 1.0f, 0.5f)), "a blue alpha of 0.5 is partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(0.0f, 0.0f, 0.0f)), "an alpha of 0 in every channel is partly opaque");
+  const auto belowOne = std::nextafter(1.0f, 0.0f);
+  check(gman::partlyOpaque(GMANAlpha(1.0f, 1.0f, belowOne)), "the largest value below 1 is partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(-0.5f, 1.0f, 1.0f)), "a negative alpha is partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(1.0f, -kInfinity, 1.0f)), "an alpha of -infinity is partly opaque");
+  check(!gman::partlyOpaque(GMANAlpha(2.0f, kInfinity, 1.0f)), "an alpha above 1 is not partly opaque");
+  check(!gman::partlyOpaque(GMANAlpha(kNaN, kNaN, kNaN)), "a NaN alpha reads as 1 and is not partly opaque");
+  check(gman::partlyOpaque(GMANAlpha(kNaN, 0.5f, 1.0f)), "a NaN channel leaves a partial channel partly opaque");
+}
+
 } // namespace
 
 int main() {
   testComposeBehindClampsOpacity();
   testChannelwiseProduct();
   testChannelwiseDifference();
+  testPartlyOpaque();
   return checkSummary("the composite step and the colour operators hold");
 }

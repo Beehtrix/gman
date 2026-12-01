@@ -31,6 +31,11 @@ namespace gman {
 // True once transmission is invisible in an 8-bit image on every channel.
 GMAN_EXPORT bool transmissionNegligible(GMANColor const& transmission);
 
+// True when any channel of alpha reads below 1, so the surface it covers
+// leaves something behind it visible in that channel. A NaN channel reads as
+// 1, as the fold reads it, and a channel above 1 is not below 1.
+GMAN_EXPORT bool partlyOpaque(GMANAlpha const& alpha);
+
 // What a front-to-back composite has accumulated: colour is the light the
 // layers so far add, each through the transmission left before it, and
 // transmission is what still reaches past the last layer, per channel. A
