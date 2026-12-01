@@ -448,15 +448,7 @@ GMANVertex* newShadedVertex(GMANPoint const& location, GMANNormal const& shading
 // against a diced triangle's own three corners -- P, u, v, s and t each the
 // same affine combination of those three corners' own values. The shading
 // normal is the normalised blend of cornerNormals by the same weights, or the
-// face's own normal when cornerNormals is empty or the blend fails. A vertex
-// on a triangle's edge comes from dicedEdgeVertex instead: the k-th of m
-// division points of the edge between two vertices, counted from the one that
-// sorts first by camera-space (x, y, z), each of P, u, v, s, t and the
-// shading-normal blend the affine combination of those two vertices' own
-// values at weights (m - k) / m and k / m. That one function computes every
-// edge vertex, with std::fma fixing each sum's rounding, so two triangles that
-// share an edge get bit-identical vertices on it whatever the compiler's
-// contraction setting.
+// face's own normal when cornerNormals is empty or the blend fails.
 GMANVertex* dicedGridVertex(GMANPoint const& p0, GMANPoint const& p1, GMANPoint const& p2,
                             PolygonVertexTexCoord const& tc0, PolygonVertexTexCoord const& tc1,
                             PolygonVertexTexCoord const& tc2, RtFloat w0, RtFloat w1, RtFloat w2,
@@ -479,6 +471,13 @@ RtFloat edgeBlend(RtFloat lo, RtFloat hi, RtFloat loWeight, RtFloat hiWeight) {
   return std::fma(hi, hiWeight, lo * loWeight);
 }
 
+// One new, freshly shaded vertex: the k-th of m division points of the edge
+// between the vertices lo and hi, which the caller orders by camera-space
+// (x, y, z), lo first. P, u, v, s, t and the shading-normal blend are each the
+// affine combination of those two vertices' own values at weights (m - k) / m
+// and k / m. This one function computes every edge vertex, with std::fma
+// fixing each sum's rounding, so two triangles that share an edge get
+// bit-identical vertices on it whatever the compiler's contraction setting.
 GMANVertex* dicedEdgeVertex(RtInt lo, RtInt hi, RtInt k, RtInt m, std::vector<GMANPoint> const& vertexLocations,
                             std::vector<PolygonVertexTexCoord> const& texCoords,
                             std::vector<GMANVector> const& vertexNormals, GMANNormal const& normal,
@@ -593,6 +592,69 @@ RtInt diceFacetCount(std::array<RtInt, 3> const& counts) {
   return inner * inner + 3 * inner + boundary;
 }
 
+// Three equal counts n: the barycentric grid, its boundary slots the edges'
+// own vertices and every other slot an interior vertex at weights (a/n, b/n).
+void addEqualCountFacets(std::array<VertexRow, 3> const& edges, RtInt n, auto const& interiorVertex,
+                         FacetSink const& sink) {
+  auto grid = std::vector<GMANVertex*>((n + 1) * (n + 2) / 2);
+  for (auto a = 0; a <= n; a++) {
+    for (auto b = 0; b <= n - a; b++) {
+      auto& slot = grid[dicedGridIndex(a, b, n)];
+      if (b == 0) {
+        slot = edges[0][a];
+      } else if (a == 0) {
+        slot = edges[2][n - b];
+      } else if (a + b == n) {
+        slot = edges[1][b];
+      } else {
+        slot = interiorVertex(a, b, n);
+      }
+    }
+  }
+  addGridFacets(grid, n, sink);
+}
+
+// Largest count 2: the boundary ring fanned from the midpoint of a divided
+// edge, its vertex count less two facets.
+void addFannedFacets(std::array<VertexRow, 3> const& edges, std::array<RtInt, 3> const& counts, FacetSink const& sink) {
+  auto ring = VertexRow();
+  for (auto const& edge : edges) {
+    ring.insert(ring.end(), edge.begin(), edge.end() - 1);
+  }
+  const auto divided = std::find(counts.begin(), counts.end(), 2) - counts.begin();
+  std::rotate(ring.begin(), std::find(ring.begin(), ring.end(), edges[divided][1]), ring.end());
+  for (auto t = std::size_t{1}; t + 1 < ring.size(); t++) {
+    sink.add(ring[0], ring[t], ring[t + 1]);
+  }
+}
+
+// Largest count n of 3 or more: the vertices of the grid's lattice off the
+// boundary ring form an inner grid of n - 3 divisions, and a band on each side
+// of the triangle is stitched from its boundary row to the inner grid's
+// parallel one (stitchBand): (n-3)^2 facets inside plus one per step of either
+// row of each band.
+void addStitchedFacets(std::array<VertexRow, 3> const& edges, RtInt n, auto const& interiorVertex,
+                       FacetSink const& sink) {
+  const auto inner = n - 3;
+  auto grid = std::vector<GMANVertex*>((inner + 1) * (inner + 2) / 2);
+  for (auto a = 0; a <= inner; a++) {
+    for (auto b = 0; b <= inner - a; b++) {
+      grid[dicedGridIndex(a, b, inner)] = interiorVertex(a + 1, b + 1, n);
+    }
+  }
+  addGridFacets(grid, inner, sink);
+
+  auto innerEdges = std::array<VertexRow, 3>{VertexRow(inner + 1), VertexRow(inner + 1), VertexRow(inner + 1)};
+  for (auto k = 0; k <= inner; k++) {
+    innerEdges[0][k] = grid[dicedGridIndex(k, 0, inner)];
+    innerEdges[1][k] = grid[dicedGridIndex(inner - k, k, inner)];
+    innerEdges[2][k] = grid[dicedGridIndex(0, inner - k, inner)];
+  }
+  for (auto e = 0; e < 3; e++) {
+    stitchBand(edges[e], innerEdges[e], sink);
+  }
+}
+
 // Dices one ear-clipped triangle (corners i0, i1, i2, indexing
 // vertexLocations/texCoords/vertexNormals/vertices) into facets, counts the
 // divisions of its edges i0-i1, i1-i2 and i2-i0, appending every newly shaded
@@ -602,16 +664,11 @@ RtInt diceFacetCount(std::array<RtInt, 3> const& counts) {
 // walks it. The triangle's own three corners reuse their GMANVertex objects;
 // every other vertex is the triangle's own, even along a common diagonal.
 //
-// Three equal counts n keep the barycentric grid: n*n facets, an interior
-// vertex at weights (a/n, b/n). Unequal counts, n the largest, emit at most
-// n*n facets, every one wound as the grid's are and every facet edge either on
-// the triangle's boundary or shared with exactly one other facet. From n = 3
-// on, the vertices of the grid's lattice off the boundary ring form an inner
-// grid of n - 3 divisions, and a band on each side of the triangle is stitched
-// from its boundary row to the inner grid's parallel one (stitchBand): (n-3)^2
-// facets inside plus one per step of either row of each band. With n = 2 the
-// boundary ring is fanned from the midpoint of a divided edge, its vertex
-// count less two facets.
+// Three equal counts n keep the barycentric grid (addEqualCountFacets): n*n
+// facets. Unequal counts, n the largest, emit at most n*n facets, every one
+// wound as the grid's are and every facet edge either on the triangle's
+// boundary or shared with exactly one other facet: stitched bands for n of 3
+// or more (addStitchedFacets), a fan for n of 2 (addFannedFacets).
 void dicePolygonTriangle(RtInt i0, RtInt i1, RtInt i2, std::vector<GMANPoint> const& vertexLocations,
                          std::vector<PolygonVertexTexCoord> const& texCoords,
                          std::vector<GMANVector> const& vertexNormals, GMANNormal const& normal,
@@ -640,7 +697,7 @@ void dicePolygonTriangle(RtInt i0, RtInt i1, RtInt i2, std::vector<GMANPoint> co
     return vertex;
   };
 
-  const std::array<std::array<RtInt, 2>, 3> ends = {{{i0, i1}, {i1, i2}, {i2, i0}}};
+  const auto ends = std::array<std::array<RtInt, 2>, 3>{{{i0, i1}, {i1, i2}, {i2, i0}}};
   auto edges = std::array<VertexRow, 3>();
   for (auto e = 0; e < 3; e++) {
     edges[e] = diceEdge(ends[e][0], ends[e][1], counts[e], vertexLocations, texCoords, vertexNormals, normal, normalVec,
@@ -649,58 +706,15 @@ void dicePolygonTriangle(RtInt i0, RtInt i1, RtInt i2, std::vector<GMANPoint> co
 
   const auto sink = FacetSink{faceList, surface, sides, orientation};
   const auto n = longestCount(counts);
-
   if (equalCounts(counts)) {
-    auto grid = std::vector<GMANVertex*>((n + 1) * (n + 2) / 2);
-    for (auto a = 0; a <= n; a++) {
-      for (auto b = 0; b <= n - a; b++) {
-        auto& slot = grid[dicedGridIndex(a, b, n)];
-        if (b == 0) {
-          slot = edges[0][a];
-        } else if (a == 0) {
-          slot = edges[2][n - b];
-        } else if (a + b == n) {
-          slot = edges[1][b];
-        } else {
-          slot = interiorVertex(a, b, n);
-        }
-      }
-    }
-    addGridFacets(grid, n, sink);
+    addEqualCountFacets(edges, n, interiorVertex, sink);
     return;
   }
-
   if (n == 2) {
-    auto ring = VertexRow();
-    for (auto const& edge : edges) {
-      ring.insert(ring.end(), edge.begin(), edge.end() - 1);
-    }
-    const auto divided = std::find(counts.begin(), counts.end(), 2) - counts.begin();
-    std::rotate(ring.begin(), std::find(ring.begin(), ring.end(), edges[divided][1]), ring.end());
-    for (std::size_t t = 1; t + 1 < ring.size(); t++) {
-      sink.add(ring[0], ring[t], ring[t + 1]);
-    }
+    addFannedFacets(edges, counts, sink);
     return;
   }
-
-  const auto inner = n - 3;
-  auto grid = std::vector<GMANVertex*>((inner + 1) * (inner + 2) / 2);
-  for (auto a = 0; a <= inner; a++) {
-    for (auto b = 0; b <= inner - a; b++) {
-      grid[dicedGridIndex(a, b, inner)] = interiorVertex(a + 1, b + 1, n);
-    }
-  }
-  addGridFacets(grid, inner, sink);
-
-  auto innerEdges = std::array<VertexRow, 3>{VertexRow(inner + 1), VertexRow(inner + 1), VertexRow(inner + 1)};
-  for (auto k = 0; k <= inner; k++) {
-    innerEdges[0][k] = grid[dicedGridIndex(k, 0, inner)];
-    innerEdges[1][k] = grid[dicedGridIndex(inner - k, k, inner)];
-    innerEdges[2][k] = grid[dicedGridIndex(0, inner - k, inner)];
-  }
-  for (auto e = 0; e < 3; e++) {
-    stitchBand(edges[e], innerEdges[e], sink);
-  }
+  addStitchedFacets(edges, n, interiorVertex, sink);
 }
 
 // One polygon face's own body and vertex chain, handed on as buildFace's
