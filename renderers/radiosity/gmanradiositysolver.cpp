@@ -31,7 +31,6 @@
 
 #include "gmanbbox.h"
 #include "gmancolor.h"
-#include "gmancomposite.h"
 #include "gmanerror.h"
 #include "gmanlightsourcemgr.h"
 #include "gmanmath.h"
@@ -178,7 +177,7 @@ double initializeUnshot(std::vector<GMANColor> const& reflectance, std::vector<G
                         std::vector<RtFloat> const& areas, std::vector<GMANColor>& unshot) {
   double directPower = 0;
   for (std::size_t side = 0; side < unshot.size(); ++side) {
-    unshot[side] = gman::multiplyChannels(reflectance[side / 2], direct[side]);
+    unshot[side] = reflectance[side / 2] * direct[side];
     directPower += maxChannel(unshot[side]) * areas[side / 2];
   }
   return directPower;
@@ -423,9 +422,9 @@ void GMANRadiositySolver::fireShot(GMANRadiosityMesh const& mesh, GMANRayOcclude
         std::array<GMANColor, 2> const factors =
             gman::radiosityFormFactors(occluder, receivers[receiver], shooterSamples, shootingSide);
         for (std::size_t arrival = 0; arrival < 2; ++arrival) {
-          GMANColor const gained = gman::multiplyChannels(shot, factors[arrival]);
+          GMANColor const gained = shot * factors[arrival];
           solution.irradiance[2 * receiver + arrival] += gained;
-          unshot[2 * receiver + arrival] += gman::multiplyChannels(reflectance[receiver], gained);
+          unshot[2 * receiver + arrival] += reflectance[receiver] * gained;
         }
       },
       workers);

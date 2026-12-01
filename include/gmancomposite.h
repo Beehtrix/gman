@@ -28,14 +28,6 @@
 
 namespace gman {
 
-// 1 - c per channel: what a surface of opacity c leaves for whatever lies
-// behind it.
-GMAN_EXPORT GMANColor oneMinus(GMANColor const& c);
-
-// Channel-wise product: how an attenuation composes with a colour or with
-// another attenuation.
-GMAN_EXPORT GMANColor multiplyChannels(GMANColor const& a, GMANColor const& b);
-
 // True once transmission is invisible in an 8-bit image on every channel.
 GMAN_EXPORT bool transmissionNegligible(GMANColor const& transmission);
 

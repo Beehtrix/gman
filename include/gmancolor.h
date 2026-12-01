@@ -181,5 +181,17 @@ public:
                                        (GMANColorSample)bval / GMAN_BYTEMAX) {}
 };
 
+// Channel-wise product: how an attenuation composes with a colour or with
+// another attenuation.
+inline GMANColor operator*(GMANColor const& a, GMANColor const& b) {
+  return GMANColor(a.getRed() * b.getRed(), a.getGreen() * b.getGreen(), a.getBlue() * b.getBlue());
+}
+
+// Channel-wise difference. GMANColor(1) - c is what a surface of opacity c
+// leaves for whatever lies behind it.
+inline GMANColor operator-(GMANColor const& a, GMANColor const& b) {
+  return GMANColor(a.getRed() - b.getRed(), a.getGreen() - b.getGreen(), a.getBlue() - b.getBlue());
+}
+
 typedef GMANCombineBase<GMANColor, GMANAlpha> GMANCombine;
 typedef GMANCombineBase<GMANAlpha, GMANAlpha> GMANAlphaCombine;

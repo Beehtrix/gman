@@ -165,7 +165,7 @@ void testNullShaderFactorIsOneMinusOs() {
 
   gman::BlockerTransmittance const result = blocker.transmittance();
   check(colorExactly(result.coverage, appearance.Os), "b: a null shader's coverage is Appearance::Os");
-  check(colorExactly(result.transmittance, gman::oneMinus(appearance.Os)), "b: a null shader's factor is 1 - Os");
+  check(colorExactly(result.transmittance, GMANColor(1) - appearance.Os), "b: a null shader's factor is 1 - Os");
 }
 
 void testNaNAndOutOfRangeOpacityClamp() {

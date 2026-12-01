@@ -222,7 +222,7 @@ GMANColor GMANRayTracer::trace(GMANPoint const& P, GMANVector const& R, GMANVect
                             areaSample);
   const auto composited = child.compositeLayers(ray, hit, *hitPrimitive);
   GMANColor result = composited.colour;
-  result += gman::multiplyChannels(composited.transmission, background);
+  result += composited.transmission * background;
   return result;
 }
 
@@ -352,9 +352,9 @@ void GMANRaytraceRenderer::shadeSample(GMANViewingSystem* viewingSys, GMANMatrix
 
   const auto composited = tracer.compositeLayers(ray, hit.hit, *hit.primitive);
   GMANColor accumulated = composited.colour;
-  const auto coverage = gman::oneMinus(composited.transmission);
+  const auto coverage = GMANColor(1) - composited.transmission;
   GMANAlpha const alpha(coverage.getRed(), coverage.getGreen(), coverage.getBlue());
-  accumulated += gman::multiplyChannels(composited.transmission, background);
+  accumulated += composited.transmission * background;
   sampleBuffer->zTestAndSet(sampleX, sampleY, sampleDepth, accumulated, alpha);
 }
 

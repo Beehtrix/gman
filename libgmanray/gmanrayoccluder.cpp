@@ -114,8 +114,8 @@ BlockerTransmittance blockerTransmittance(GMANRay const& shadowRay, GMANHit cons
   result.coverage = clampCoverage(opacity(appearance, point, cameraToWorld, textureCache));
   BSDF const closure = bsdf(appearance, point, cameraToWorld, textureCache);
   GMANColor const t = closure.shadowTransmittance(shadowRay.getDirection());
-  result.transmittance = oneMinus(result.coverage);
-  result.transmittance += multiplyChannels(result.coverage, t);
+  result.transmittance = GMANColor(1) - result.coverage;
+  result.transmittance += result.coverage * t;
   result.transmittance =
       GMANColor(blockedIfNotFinite(result.transmittance.getRed()), blockedIfNotFinite(result.transmittance.getGreen()),
                 blockedIfNotFinite(result.transmittance.getBlue()));
@@ -156,8 +156,8 @@ ShadowWalkResult shadowWalk(GMANRayBVH const& bvh, GMANPoint origin, GMANVector 
     if (!passesTerminator) {
       BlockerTransmittance const blocker =
           blockerTransmittance(shadowRay, hit, hitPrimitive->getAppearance(), cameraToWorld, textureCache);
-      result.v = multiplyChannels(result.v, blocker.transmittance);
-      result.p = multiplyChannels(result.p, oneMinus(blocker.coverage));
+      result.v = result.v * blocker.transmittance;
+      result.p = result.p * (GMANColor(1) - blocker.coverage);
       if (colorBlack(result.v)) {
         return result;
       }
@@ -211,7 +211,7 @@ GMANColor GMANRayOccluder::transmissionFromTerminator(GMANLight const& /*light*/
 GMANColor GMANRayOccluder::blockerFactor(GMANRay const& shadowRay, GMANHit const& hit,
                                          GMANRayPrimitive const& blocker) const {
   if (textureCache == nullptr) {
-    return gman::oneMinus(blocker.getAppearance().Os);
+    return GMANColor(1) - blocker.getAppearance().Os;
   }
   return gman::blockerTransmittance(shadowRay, hit, blocker.getAppearance(), cameraToWorld, textureCache).transmittance;
 }
@@ -250,7 +250,7 @@ GMANColor GMANRayOccluder::walk(GMANPoint const& P, GMANVector const& towardLigh
     bool const passesTerminator = layer == 0 && terminatorOrigin != nullptr &&
                                   gman::passesTerminatorExit(hit, *hitPrimitive, towardLight, *terminatorOrigin);
     if (!passesTerminator) {
-      transmission = gman::multiplyChannels(transmission, blockerFactor(shadowRay, hit, *hitPrimitive));
+      transmission = transmission * blockerFactor(shadowRay, hit, *hitPrimitive);
       if (gman::transmissionNegligible(transmission)) {
         return GMANColor(0.0f, 0.0f, 0.0f);
       }

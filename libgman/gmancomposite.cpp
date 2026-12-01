@@ -43,12 +43,6 @@ GMANColor coverageOf(GMANColor const& opacity) {
 
 namespace gman {
 
-GMANColor multiplyChannels(GMANColor const& a, GMANColor const& b) {
-  return GMANColor(a.getRed() * b.getRed(), a.getGreen() * b.getGreen(), a.getBlue() * b.getBlue());
-}
-
-GMANColor oneMinus(GMANColor const& c) { return GMANColor(1.0f - c.getRed(), 1.0f - c.getGreen(), 1.0f - c.getBlue()); }
-
 bool transmissionNegligible(GMANColor const& transmission) {
   return transmission.getRed() < kTransmissionCutoff && transmission.getGreen() < kTransmissionCutoff &&
          transmission.getBlue() < kTransmissionCutoff;
@@ -56,8 +50,8 @@ bool transmissionNegligible(GMANColor const& transmission) {
 
 Composite composeBehind(Composite const& running, GMANColor const& Ci, GMANColor const& Oi) {
   auto result = running;
-  result.colour += multiplyChannels(running.transmission, Ci);
-  result.transmission = multiplyChannels(running.transmission, oneMinus(coverageOf(Oi)));
+  result.colour += running.transmission * Ci;
+  result.transmission = running.transmission * (GMANColor(1) - coverageOf(Oi));
   return result;
 }
 

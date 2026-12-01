@@ -38,7 +38,6 @@
 #include "gmanattributes.h"
 #include "gmanbsdf.h"
 #include "gmancolor.h"
-#include "gmancomposite.h"
 #include "gmandenoise.h"
 #include "gmanemitter.h"
 #include "gmanframebuffer.h"
@@ -225,7 +224,7 @@ void recordGuides(PathResult& result, gman::Appearance const& appearance, gman::
 // of more than kMaxCompositeLayers such vertices has ended the path.
 bool passThrough(GMANHit const& hit, gman::SurfacePoint const& point, GMANColor const& os, RtFloat qPass,
                  RtFloat surfaceMagnitude, GMANColor& beta, int& passThroughRun, GMANRay& ray) {
-  beta = gman::multiplyChannels(beta, divideColor(gman::oneMinus(os), qPass));
+  beta = beta * divideColor(GMANColor(1) - os, qPass);
   ++passThroughRun;
   if (passThroughRun > gman::kMaxCompositeLayers) {
     return false;
@@ -312,14 +311,14 @@ GMANColor weightedShadowedTerm(GMANColor const& betaF, RtFloat cosTerm, RtFloat 
                                GMANColor const& cl, gman::ShadowWalkResult const& walk) {
   if (weight == 1.0f || colorsBitwiseEqual(walk.v, walk.p)) {
     GMANColor term = scaleColor(betaF, weight * cosTerm / pLight);
-    term = gman::multiplyChannels(term, cl);
-    return gman::multiplyChannels(term, walk.v);
+    term = term * cl;
+    return term * walk.v;
   }
 
-  GMANColor const term = gman::multiplyChannels(scaleColor(betaF, cosTerm / pLight), cl);
+  GMANColor const term = scaleColor(betaF, cosTerm / pLight) * cl;
   GMANColor combined = subtractColor(walk.v, walk.p);
   combined += scaleColor(walk.p, weight);
-  return gman::multiplyChannels(term, combined);
+  return term * combined;
 }
 
 // Next-event estimation at a scattering vertex: chooses one emitter through
@@ -377,7 +376,7 @@ GMANColor nextEventEstimation(GMANRayBVH const& bvh, std::vector<gman::Emitter> 
       gman::shadowWalk(bvh, origin, walkStart.wi, walkStart.distance, es.isDelta, es.shadowTarget, cameraToWorld,
                        textureCache, startsInsideFacets ? point.primitive : nullptr);
 
-  return weightedShadowedTerm(gman::multiplyChannels(beta, f), cosTerm, pLight, weight, es.Cl, walk);
+  return weightedShadowedTerm(beta * f, cosTerm, pLight, weight, es.Cl, walk);
 }
 
 // The BSDF draw that carries a path onward: its direction, its own
@@ -410,7 +409,7 @@ std::optional<BSDFStepDraw> bsdfStepAndRoulette(gman::BSDF const& closure, GMANV
 
   RtFloat const cosI = std::fabs(closure.shadingNormal().dot(sample.wi));
   GMANColor const f = scaleColor(sample.f, gman::bumpShadowing(point.N, closure.shadingNormal(), sample.wi));
-  beta = gman::multiplyChannels(beta, scaleColor(f, cosI / sample.pdf));
+  beta = beta * scaleColor(f, cosI / sample.pdf);
   if (!colorFinite(beta)) {
     finite = false;
     return std::nullopt;
@@ -536,12 +535,12 @@ bool tracePathVertex(GMANRayBVH const& bvh, std::vector<gman::Emitter> const& em
     recordGuides(state.result, appearance, point, cameraToWorld, textureCache);
   }
 
-  state.result.L += gman::multiplyChannels(
-      state.beta, emitterHitLe(emitters, hitPrimitive, appearance, hit, point, state.eligibility, misEnabled,
-                               state.departureP, state.departurePrimitive, state.departurePdf, state.lightWeight));
+  state.result.L +=
+      state.beta * emitterHitLe(emitters, hitPrimitive, appearance, hit, point, state.eligibility, misEnabled,
+                                state.departureP, state.departurePrimitive, state.departurePdf, state.lightWeight);
 
   GMANColor const os = gman::clampCoverage(gman::opacity(appearance, point, cameraToWorld, textureCache));
-  RtFloat const qPass = meanChannel(gman::oneMinus(os));
+  RtFloat const qPass = meanChannel(GMANColor(1) - os);
   RtFloat const coverageU = gman::sample1D(seed, sx, sy, i, N, 1u + 5u * k);
   if (coverageU < qPass) {
     return passThrough(hit, point, os, qPass, surfaceMagnitude, state.beta, state.passThroughRun, state.ray);
@@ -550,7 +549,7 @@ bool tracePathVertex(GMANRayBVH const& bvh, std::vector<gman::Emitter> const& em
   // Coverage: scatter.
   state.passThroughRun = 0;
   state.hasScattered = true;
-  state.beta = gman::multiplyChannels(state.beta, divideColor(os, (RtFloat)1.0 - qPass));
+  state.beta = state.beta * divideColor(os, (RtFloat)1.0 - qPass);
   gman::BSDF const closure = gman::bsdf(appearance, point, cameraToWorld, textureCache);
   GMANVector const wo = -point.I;
   state.result.L +=
@@ -595,7 +594,7 @@ PathResult tracePath(GMANRayBVH const& bvh, std::vector<gman::Emitter> const& em
       state.result.firstHitZ = hit.point.getZ();
     }
     if (!hitFound) {
-      state.result.L += gman::multiplyChannels(state.beta, background);
+      state.result.L += state.beta * background;
       escaped = true;
       break;
     }
@@ -606,7 +605,7 @@ PathResult tracePath(GMANRayBVH const& bvh, std::vector<gman::Emitter> const& em
   }
   // 1 - beta only for a path escaping before its first scattering vertex;
   // any other ending, the pass-through cap included, reads fully covered.
-  state.result.alphaHat = (escaped && !state.hasScattered) ? gman::oneMinus(state.beta) : kWhite;
+  state.result.alphaHat = (escaped && !state.hasScattered) ? GMANColor(1) - state.beta : kWhite;
   // finite also fails here when L or alphaHat itself went non-finite, not
   // only when the BSDF step already cleared it.
   state.result.finite = state.result.finite && colorFinite(state.result.L) && colorFinite(state.result.alphaHat);

@@ -25,7 +25,8 @@
  * The front-to-back composite step of libgman: composeBehind clamps each
  * channel of the layer's opacity to [0, 1] before it shrinks the transmission,
  * and the transmission and colour it returns are exactly what that clamp
- * leaves.
+ * leaves. GMANColor's channel-wise product and difference are checked beside
+ * it.
  */
 
 #include <limits>
@@ -68,9 +69,29 @@ void testComposeBehindClampsOpacity() {
                      "an Oi inside [0, 1] is used as given");
 }
 
+void testChannelwiseProduct() {
+  const auto a = GMANColor(0.5f, 0.25f, 2.0f);
+  const auto b = GMANColor(0.5f, 8.0f, 0.375f);
+  const auto expected = GMANColor(0.25f, 2.0f, 0.75f);
+  check(identical(a * b, expected), "the product of two colours multiplies each channel: " + describe(a * b));
+  check(identical(b * a, expected), "the product of two colours commutes: " + describe(b * a));
+}
+
+void testChannelwiseDifference() {
+  const auto opacity = GMANColor(0.25f, 0.5f, 1.0f);
+  const auto remainder = GMANColor(1) - opacity;
+  check(identical(remainder, GMANColor(0.75f, 0.5f, 0.0f)),
+        "GMANColor(1) minus a colour leaves 1 - c per channel: " + describe(remainder));
+  const auto difference = GMANColor(3.0f, 2.0f, 1.0f) - GMANColor(1.0f, 0.5f, 0.25f);
+  check(identical(difference, GMANColor(2.0f, 1.5f, 0.75f)),
+        "the difference of two colours subtracts the right from the left in each channel: " + describe(difference));
+}
+
 } // namespace
 
 int main() {
   testComposeBehindClampsOpacity();
-  return checkSummary("composeBehind clamps each channel of the opacity");
+  testChannelwiseProduct();
+  testChannelwiseDifference();
+  return checkSummary("the composite step and the colour operators hold");
 }
