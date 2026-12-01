@@ -191,6 +191,7 @@ add_library(gman SHARED
   libgman/gmanbsdf.cpp
   libgman/gmancapi.cpp
   libgman/gmancolorsamples.cpp
+  libgman/gmancomposite.cpp
   libgman/gmancontext.cpp
   libgman/gmandefaults.cpp
   libgman/gmandictionary.cpp

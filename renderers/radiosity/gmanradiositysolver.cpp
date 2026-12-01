@@ -31,6 +31,7 @@
 
 #include "gmanbbox.h"
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmanerror.h"
 #include "gmanlightsourcemgr.h"
 #include "gmanmath.h"

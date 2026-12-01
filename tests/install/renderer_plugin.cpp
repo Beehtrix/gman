@@ -35,7 +35,7 @@
 
 namespace {
 
-class InvertingRenderer : public GMANRenderer {
+class ClampingRenderer : public GMANRenderer {
 public:
   RtVoid illuminance(RtInt /*i*/, GMANPoint const& /*p*/, GMANVector const& /*axis*/, RtFloat /*angle*/) override {}
   RtVoid illuminate(RtInt /*i*/, GMANPoint const& /*p*/, GMANVector const& /*axis*/, RtFloat /*angle*/) override {}
@@ -45,8 +45,8 @@ public:
 
   RtVoid render(GMANWorld const& /*world*/, GMANFrameBuffer* frameBuffer, GMANViewingSystem* /*viewingSys*/,
                 GMANOptions const& /*options*/, GMANAttributes const& /*attributes*/) override {
-    frameBuffer->setPixel(0, 0, gman::oneMinus(frameBuffer->getPixel(0, 0)));
-    logWrite(LOGLVL_DEBUG, "inverted the first pixel");
+    frameBuffer->setPixel(0, 0, gman::clampCoverage(frameBuffer->getPixel(0, 0)));
+    logWrite(LOGLVL_DEBUG, "clamped the first pixel");
   }
 
   GMANPrimitiveFactory* getPrimitiveFactory(RtVoid) override { return &primitiveFactory; }
@@ -56,12 +56,12 @@ private:
 };
 
 GMANLoadableObjectInfo loadableInfo = {
-    "Inverting renderer",
+    "Clamping renderer",
     "install test",
     "A renderer built against an installed gman.",
 };
 
-InvertingRenderer renderer;
+ClampingRenderer renderer;
 
 } // namespace
 

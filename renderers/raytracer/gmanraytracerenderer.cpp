@@ -35,6 +35,7 @@
 
 #include "gmanbbox.h"
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmanemitter.h"
 #include "gmanframebuffer.h"
 #include "gmanindirectpass.h"
@@ -94,16 +95,6 @@ struct PassIrradiance {
     }
   }
 };
-
-GMANColor coverageOf(GMANColor const& opacity) {
-  auto const channel = [](GMANColor::ColorSampleType v) {
-    if (std::isfinite(v)) {
-      return v;
-    }
-    return GMANMax<GMANColor::ColorSampleType>(GMANMin<GMANColor::ColorSampleType>(v, 1.0), 0.0);
-  };
-  return GMANColor(channel(opacity.getRed()), channel(opacity.getGreen()), channel(opacity.getBlue()));
-}
 
 bool colorBlack(GMANColor const& c) { return c.getRed() == 0.0f && c.getGreen() == 0.0f && c.getBlue() == 0.0f; }
 
@@ -284,17 +275,15 @@ gman::Shading GMANRayTracer::shadeHit(GMANRayPrimitive const& hitPrimitive, GMAN
 
 GMANRayTracer::Composited GMANRayTracer::compositeLayers(GMANRay const& ray, GMANHit const& hit,
                                                          GMANRayPrimitive const& hitPrimitive) const {
-  GMANColor colour(0.0f, 0.0f, 0.0f);
-  GMANColor transmission(1.0f, 1.0f, 1.0f);
+  gman::Composite running;
   GMANRay layerRay = ray;
   GMANHit layerHit = hit;
   GMANRayPrimitive const* layerPrimitive = &hitPrimitive;
 
   for (int layer = 0; layer < gman::kMaxCompositeLayers && layerPrimitive != nullptr; ++layer) {
     const auto shading = shadeHit(*layerPrimitive, layerRay, layerHit);
-    colour += gman::multiplyChannels(transmission, shading.Ci);
-    transmission = gman::multiplyChannels(transmission, gman::oneMinus(coverageOf(shading.Oi)));
-    if (gman::transmissionNegligible(transmission)) {
+    running = gman::composeBehind(running, shading.Ci, shading.Oi);
+    if (gman::transmissionNegligible(running.transmission)) {
       break;
     }
 
@@ -313,7 +302,7 @@ GMANRayTracer::Composited GMANRayTracer::compositeLayers(GMANRay const& ray, GMA
       break;
     }
   }
-  return Composited{colour, transmission};
+  return Composited{running.colour, running.transmission};
 }
 
 /*

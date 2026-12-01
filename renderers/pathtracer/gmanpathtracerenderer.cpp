@@ -38,6 +38,7 @@
 #include "gmanattributes.h"
 #include "gmanbsdf.h"
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmandenoise.h"
 #include "gmanemitter.h"
 #include "gmanframebuffer.h"

@@ -27,6 +27,7 @@
 #include "gmanbbox.h"
 #include "gmanbsdf.h"
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmanlightsourcemgr.h"
 #include "gmanmath.h"
 #include "gmanmatrix4.h"
@@ -65,10 +66,6 @@ constexpr RtFloat kSelfShadowOffsetScale = (RtFloat)16.0 * kUnitRoundoff;
 constexpr RtFloat kSelfShadowOffsetCeiling = (RtFloat)3.0e-5;
 constexpr RtFloat kSelfShadowOffsetFloor = (RtFloat)1.0e-9;
 
-// A transmission below this in every channel is invisible in an 8-bit
-// image.
-constexpr RtFloat kTransmissionCutoff = (RtFloat)(1.0 / 255.0);
-
 // The self-shadow offset's own magnitude at hitPoint (see
 // kSelfShadowOffsetScale/kSelfShadowOffsetFloor); gman::offsetOrigin below
 // scales Ng by this and orients the result, and transmission's own loop
@@ -103,17 +100,6 @@ GMANPoint offsetOrigin(GMANPoint const& hitPoint, GMANVector const& Ng, GMANVect
   RtFloat const offset = (Ng.dot(reference) < (RtFloat)0.0) ? -magnitude : magnitude;
   return GMANPoint(hitPoint.getX() + Ng.getX() * offset, hitPoint.getY() + Ng.getY() * offset,
                    hitPoint.getZ() + Ng.getZ() * offset);
-}
-
-GMANColor multiplyChannels(GMANColor const& a, GMANColor const& b) {
-  return GMANColor(a.getRed() * b.getRed(), a.getGreen() * b.getGreen(), a.getBlue() * b.getBlue());
-}
-
-GMANColor oneMinus(GMANColor const& c) { return GMANColor(1.0f - c.getRed(), 1.0f - c.getGreen(), 1.0f - c.getBlue()); }
-
-bool transmissionNegligible(GMANColor const& transmission) {
-  return transmission.getRed() < kTransmissionCutoff && transmission.getGreen() < kTransmissionCutoff &&
-         transmission.getBlue() < kTransmissionCutoff;
 }
 
 GMANColor clampCoverage(GMANColor const& os) {

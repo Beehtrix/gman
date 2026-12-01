@@ -22,7 +22,7 @@
  * Proves the three installed libraries work together from one program that
  * links gman::gman, gman::gman_ray and gman::gman_raster. It renders a
  * lit sphere to consumer_all.tif in its working directory through the C
- * interface, calls gman::oneMinus from libgman_ray and calls
+ * interface, calls gman::clampCoverage from libgman_ray and calls
  * GMANRasterPrimitiveFactory from libgman_raster. It returns 1 when the
  * render leaves an error in RiLastError or either call answers wrongly.
  */
@@ -62,10 +62,10 @@ bool rendersWithoutError() {
   return RiLastError == RIE_NOERROR;
 }
 
-bool oneMinusInvertsOpacity() {
-  const auto opacity = GMANColor(0.25f, 0.5f, 1.0f);
-  const auto transmission = gman::oneMinus(opacity);
-  return transmission.getRed() == 0.75f && transmission.getGreen() == 0.5f && transmission.getBlue() == 0.0f;
+bool clampCoverageBoundsOpacity() {
+  const auto opacity = GMANColor(1.25f, -0.5f, 0.5f);
+  const auto coverage = gman::clampCoverage(opacity);
+  return coverage.getRed() == 1.0f && coverage.getGreen() == 0.0f && coverage.getBlue() == 0.5f;
 }
 
 bool rasterManagerAnswers() {
@@ -84,7 +84,7 @@ bool rasterManagerAnswers() {
 } // namespace
 
 int main() {
-  if (!rendersWithoutError() || !oneMinusInvertsOpacity() || !rasterManagerAnswers()) {
+  if (!rendersWithoutError() || !clampCoverageBoundsOpacity() || !rasterManagerAnswers()) {
     return 1;
   }
   return 0;

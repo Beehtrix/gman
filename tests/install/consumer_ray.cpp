@@ -21,7 +21,7 @@
 /*
  * Proves an installed gman_ray links from its own CMake package with no
  * other gman target on the link line: <gman/gmanrayoccluder.h> resolves
- * through gman::gman_ray's include path, and gman::oneMinus, defined in
+ * through gman::gman_ray's include path, and gman::clampCoverage, defined in
  * libgman_ray, returns a GMANColor of libgman's. The include directory,
  * the core link and the C++ standard all reach this program through
  * gman::gman_ray's public dependency on gman::gman.
@@ -31,9 +31,9 @@
 #include <gman/gmanrayoccluder.h>
 
 int main() {
-  GMANColor const opacity(0.25f, 0.5f, 1.0f);
-  GMANColor const transmission = gman::oneMinus(opacity);
-  if (transmission.getRed() != 0.75f || transmission.getGreen() != 0.5f || transmission.getBlue() != 0.0f) {
+  GMANColor const opacity(1.25f, -0.5f, 0.5f);
+  GMANColor const coverage = gman::clampCoverage(opacity);
+  if (coverage.getRed() != 1.0f || coverage.getGreen() != 0.0f || coverage.getBlue() != 0.5f) {
     return 1;
   }
   return 0;

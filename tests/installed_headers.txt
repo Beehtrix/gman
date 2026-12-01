@@ -9,6 +9,7 @@ gmanbsdf.h
 gmanclipedge.h
 gmancolor.h
 gmancolorsamples.h
+gmancomposite.h
 gmandefaults.h
 gmandictionary.h
 gmandisplacementshader.h

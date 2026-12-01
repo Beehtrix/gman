@@ -35,6 +35,7 @@
 #include "check.h"
 #include "gmanbsdf.h"
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmanmatrix4.h"
 #include "gmanowned.h"
 #include "gmanparameterlist.h"

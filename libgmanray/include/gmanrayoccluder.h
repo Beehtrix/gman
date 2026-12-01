@@ -60,17 +60,6 @@ inline constexpr int kMaxCompositeLayers = 16;
 GMANRAY_EXPORT GMANPoint offsetOrigin(GMANPoint const& hitPoint, GMANVector const& Ng, GMANVector const& reference,
                                       RtFloat surfaceMagnitude);
 
-// 1 - c per channel: what a surface of opacity c leaves for whatever lies
-// behind it.
-GMANRAY_EXPORT GMANColor oneMinus(GMANColor const& c);
-
-// Channel-wise product: how an attenuation composes with a colour or with
-// another attenuation.
-GMANRAY_EXPORT GMANColor multiplyChannels(GMANColor const& a, GMANColor const& b);
-
-// True once transmission is invisible in an 8-bit image on every channel.
-GMANRAY_EXPORT bool transmissionNegligible(GMANColor const& transmission);
-
 // Each channel of os clamped to [0, 1], a NaN channel read as 1, RISpec's
 // default Opacity, so a NaN leaves a surface opaque: GMANMin and GMANMax
 // drop a NaN operand, so GMANMin(NaN, 1) is 1 and GMANMax then leaves it at
