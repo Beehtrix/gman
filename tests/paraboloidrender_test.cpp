@@ -29,6 +29,7 @@
  */
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -44,7 +45,7 @@ namespace {
 
 constexpr int kPixelsPerUnit = 50;
 constexpr int kTolerancePixels = 3;
-constexpr uint32_t kAlphaThreshold = 127;
+constexpr std::uint32_t kAlphaThreshold = 127;
 constexpr RtFloat kRmax = 1.0f;
 constexpr RtFloat kZmin = 0.5f;
 constexpr RtFloat kZmax = 2.0f;
@@ -79,9 +80,9 @@ bool printsNoRadiosityWarning(std::string const& output) {
          output.find("Radiosity:") == std::string::npos;
 }
 
-int silhouetteHeight(GmanImage const& image, uint32_t column) {
+int silhouetteHeight(GmanImage const& image, std::uint32_t column) {
   auto height = 0;
-  for (uint32_t y = 0; y < image.height; ++y) {
+  for (std::uint32_t y = 0; y < image.height; ++y) {
     if (TIFFGetA(image.at(column, y)) > kAlphaThreshold)
       ++height;
   }
@@ -103,13 +104,13 @@ int main(int argc, char* argv[]) {
     std::fprintf(stderr, "usage: %s <gman-binary> <rib-dir> <renderer> [radiosity]\n", argv[0]);
     return 2;
   }
-  std::string const gman = argv[1];
-  std::string const ribDir = argv[2];
-  std::string const renderer = argv[3];
+  const auto gman = std::string(argv[1]);
+  const auto ribDir = std::string(argv[2]);
+  const auto renderer = std::string(argv[3]);
   const auto radiosity = argc > 4 && std::string(argv[4]) == "radiosity";
 
   std::remove(kImage);
-  std::string rib = ribDir + "/" + kFixture;
+  auto rib = ribDir + "/" + kFixture;
   if (radiosity) {
     check(withRadiosityOption(rib, kRadiosityFixture), "the radiosity variant of the fixture is written");
     rib = kRadiosityFixture;
@@ -127,7 +128,7 @@ int main(int argc, char* argv[]) {
 
   auto first = image.width;
   auto last = 0u;
-  for (uint32_t x = 0; x < image.width; ++x) {
+  for (std::uint32_t x = 0; x < image.width; ++x) {
     if (silhouetteHeight(image, x) == 0)
       continue;
     if (first == image.width)

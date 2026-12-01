@@ -88,7 +88,7 @@ void checkPoint(std::string const& label, GMANPoint const& p, double x, double y
 
 void checkEnds(Shape const& shape, double vLower, double radiusLower, double zLower, double radiusUpper) {
   const auto paraboloid = build(shape);
-  const std::string name = shape.name;
+  const auto name = std::string(shape.name);
   for (const auto u : {0.0, 0.25}) {
     const auto lower = paraboloid.getLocation(u, vLower);
     checkPoint(name + " v=" + std::to_string(vLower) + " u=" + std::to_string(u), lower,
@@ -122,8 +122,8 @@ void testApexAtLowerEnd() {
   for (const auto u : {0.0, 0.25}) {
     checkPoint("apex 1 0 2 360 v=0", paraboloid.getLocation(u, 0.0), 0.0, 0.0, 0.0);
     const auto middle = paraboloid.getLocation(u, 0.5);
-    checkPoint("1 0 2 360 v=0.5", middle, std::sqrt(0.5) * std::cos(specTheta(u)),
-               std::sqrt(0.5) * std::sin(specTheta(u)), 1.0);
+    checkPoint("1 0 2 360 v=0.5", middle, (1.0 / std::numbers::sqrt2) * std::cos(specTheta(u)),
+               (1.0 / std::numbers::sqrt2) * std::sin(specTheta(u)), 1.0);
     const auto top = paraboloid.getLocation(u, 1.0);
     checkPoint("1 0 2 360 v=1", top, std::cos(specTheta(u)), std::sin(specTheta(u)), 2.0);
   }
