@@ -50,11 +50,13 @@ struct GMAN_EXPORT Composite {
 
 // running after one more layer lies behind every layer it holds: colour gains
 // the layer's Ci through the transmission left, then transmission shrinks by
-// the layer's own opacity Oi, each channel clamped to [0, 1] with a NaN read
-// as 1, so a NaN leaves the layer opaque. Ci already carries its Oi, so no
-// second Oi multiplies the running colour. The caller decides when to stop,
-// by transmissionNegligible; the background is in neither field, and a caller
-// adds it through the transmission left.
+// the layer's own opacity Oi. Each channel of Oi is clamped to [0, 1] first:
+// a NaN and +infinity read as 1, so the layer is opaque in that channel,
+// -infinity reads as 0, and a finite value outside the range reads as the
+// nearer bound. Ci already carries its Oi, so no second Oi multiplies the
+// running colour. The caller decides when to stop, by transmissionNegligible;
+// the background is in neither field, and a caller adds it through the
+// transmission left.
 GMAN_EXPORT Composite composeBehind(Composite const& running, GMANColor const& Ci, GMANColor const& Oi);
 
 } // namespace gman

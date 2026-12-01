@@ -1844,6 +1844,16 @@ set_tests_properties(samplebuffercomposite PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+# gman::composeBehind and the colour helpers beside it, tested directly. See tests/composite_test.cpp.
+add_executable(gman_composite composite_test.cpp)
+target_link_libraries(gman_composite PRIVATE gman gman_internal_headers)
+
+add_test(NAME composite COMMAND gman_composite)
+set_tests_properties(composite PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS unit
+  TIMEOUT 30)
+
 # RiFormat ignores a NaN or infinite pixel aspect ratio. See
 # tests/formatnonfinite_test.cpp.
 add_executable(gman_formatnonfinite formatnonfinite_test.cpp)

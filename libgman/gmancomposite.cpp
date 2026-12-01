@@ -21,8 +21,6 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
-#include <cmath>
-
 #include "gmancolor.h"
 #include "gmancomposite.h"
 #include "gmanmath.h"
@@ -36,9 +34,6 @@ constexpr RtFloat kTransmissionCutoff = (RtFloat)(1.0 / 255.0);
 
 GMANColor coverageOf(GMANColor const& opacity) {
   auto const channel = [](GMANColor::ColorSampleType v) {
-    if (std::isfinite(v)) {
-      return v;
-    }
     return GMANMax<GMANColor::ColorSampleType>(GMANMin<GMANColor::ColorSampleType>(v, 1.0), 0.0);
   };
   return GMANColor(channel(opacity.getRed()), channel(opacity.getGreen()), channel(opacity.getBlue()));

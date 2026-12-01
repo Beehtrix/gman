@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+
+/* This is part of GMAN, a RenderMan-compatible renderer.
+ *
+ * Copyright (c) 2026 John Cairns <john@2ad.com>
+ */
+
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
+ */
+
+/*
+ * The front-to-back composite step of libgman: composeBehind clamps each
+ * channel of the layer's opacity to [0, 1] before it shrinks the transmission,
+ * and the transmission and colour it returns are exactly what that clamp
+ * leaves.
+ */
+
+#include <limits>
+#include <string>
+
+#include "check.h"
+#include "gmancolor.h"
+#include "gmancomposite.h"
+#include "ri.h"
+
+namespace {
+
+constexpr RtFloat kNaN = std::numeric_limits<RtFloat>::quiet_NaN();
+constexpr RtFloat kInfinity = std::numeric_limits<RtFloat>::infinity();
+
+bool identical(GMANColor const& a, GMANColor const& b) {
+  return a.getRed() == b.getRed() && a.getGreen() == b.getGreen() && a.getBlue() == b.getBlue();
+}
+
+std::string describe(GMANColor const& c) {
+  return "(" + std::to_string(c.getRed()) + ", " + std::to_string(c.getGreen()) + ", " + std::to_string(c.getBlue()) +
+         ")";
+}
+
+void checkComposeBehind(GMANColor const& Oi, GMANColor const& transmission, std::string const& label) {
+  const auto Ci = GMANColor(0.1f, 0.2f, 0.3f);
+  const auto composite = gman::composeBehind(gman::Composite{}, Ci, Oi);
+  check(identical(composite.transmission, transmission),
+        label + ": transmission " + describe(composite.transmission) + " is " + describe(transmission));
+  check(identical(composite.colour, Ci), label + ": colour is the layer's Ci through full transmission");
+}
+
+void testComposeBehindClampsOpacity() {
+  checkComposeBehind(GMANColor(1.5f, -0.5f, 0.25f), GMANColor(0.0f, 1.0f, 0.75f),
+                     "a finite Oi above 1 reads 1 and one below 0 reads 0");
+  checkComposeBehind(GMANColor(kNaN, kNaN, kNaN), GMANColor(0.0f, 0.0f, 0.0f), "a NaN Oi reads 1");
+  checkComposeBehind(GMANColor(kInfinity, -kInfinity, 0.5f), GMANColor(0.0f, 1.0f, 0.5f),
+                     "+infinity reads 1 and -infinity reads 0");
+  checkComposeBehind(GMANColor(0.0f, 0.25f, 1.0f), GMANColor(1.0f, 0.75f, 0.0f),
+                     "an Oi inside [0, 1] is used as given");
+}
+
+} // namespace
+
+int main() {
+  testComposeBehindClampsOpacity();
+  return checkSummary("composeBehind clamps each channel of the opacity");
+}
