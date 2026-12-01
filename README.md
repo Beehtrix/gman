@@ -395,7 +395,7 @@ programs first: a competing build slows a run by a third.
 
 | Machine | Cores | Threads | Renders a minute |
 |---|---|---|---|
-| Apple M5 Max | 12 performance + 6 efficiency | 18 | 32 |
+| Apple M5 Max | 12 performance + 6 efficiency | 18 | 36 |
 | Apple M3 Max | 12 performance + 4 efficiency | 16 | 28 |
 | AMD EPYC 9R45 | 16 | 16 | 22 |
 
