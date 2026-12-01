@@ -54,13 +54,6 @@ template <typename T> void testComponentConstructor() {
   expectExact(label<T>("Point(x, y, z)"), p, {1, 2, 3});
 }
 
-template <typename T> void testDefaultedArguments() {
-  const auto onlyX = gman::Point<T>(1);
-  const auto xAndY = gman::Point<T>(1, 2);
-  expectExact(label<T>("Point(x) defaults y and z to 0"), onlyX, {1, 0, 0});
-  expectExact(label<T>("Point(x, y) defaults z to 0"), xAndY, {1, 2, 0});
-}
-
 template <typename T> void testPointerConstructorFromRtFloat() {
   constexpr RtFloat parts[3] = {4.5, 5.25, 6.125};
   const auto v = gman::Point<T>(parts);
@@ -121,24 +114,6 @@ template <typename T> void testGetters() {
   expectExact(label<T>("getZ"), p.getZ(), 3);
 }
 
-template <typename T> void testSetX() {
-  auto p = gman::Point<T>(1, 2, 3);
-  p.setX(10);
-  expectExact(label<T>("setX"), p, {10, 2, 3});
-}
-
-template <typename T> void testSetY() {
-  auto p = gman::Point<T>(1, 2, 3);
-  p.setY(10);
-  expectExact(label<T>("setY"), p, {1, 10, 3});
-}
-
-template <typename T> void testSetZ() {
-  auto p = gman::Point<T>(1, 2, 3);
-  p.setZ(10);
-  expectExact(label<T>("setZ"), p, {1, 2, 10});
-}
-
 template <typename T> void testIndexRead() {
   const auto p = gman::Point<T>(1, 2, 3);
   expectExact(label<T>("operator[](0)"), p[0], 1);
@@ -151,13 +126,6 @@ template <typename T> void testIndexReadOnNonConstPoint() {
   expectExact(label<T>("operator[](0) on a non-const Point"), p[0], 1);
   expectExact(label<T>("operator[](1) on a non-const Point"), p[1], 2);
   expectExact(label<T>("operator[](2) on a non-const Point"), p[2], 3);
-}
-
-template <typename T> void testAssignScalar() {
-  auto p = gman::Point<T>(1, 2, 3);
-  auto const& result = (p = T(7));
-  expectExact(label<T>("operator=(T)"), p, {7, 7, 7});
-  expectBool(label<T>("operator=(T) returns *this"), &result == &p, true);
 }
 
 template <typename T> void testEqualityHolds() {
@@ -182,13 +150,6 @@ template <typename T> void testInequalityHoldsWhenAComponentDiffers() {
   expectBool(label<T>("operator!= differing in z"), p != gman::Point<T>(1, 2, 9), true);
 }
 
-template <typename T> void testAddAssign() {
-  auto p = gman::Point<T>(1, 2, 3);
-  auto const& result = (p += gman::Point<T>(10, 20, 40));
-  expectExact(label<T>("operator+=(Point)"), p, {11, 22, 43});
-  expectBool(label<T>("operator+=(Point) returns *this"), &result == &p, true);
-}
-
 template <typename T> void testAddition() {
   const auto sum = gman::Point<T>(1, 2, 3) + gman::Point<T>(10, 20, 40);
   expectExact(label<T>("operator+(Point)"), sum, {11, 22, 43});
@@ -202,13 +163,6 @@ template <typename T> void testAdditionLeavesItsOperands() {
   expectExact(label<T>("operator+(Point) leaves the right operand"), b, {10, 20, 40});
 }
 
-template <typename T> void testMultiplyAssignScalar() {
-  auto p = gman::Point<T>(1, 2, 3);
-  auto const& result = (p *= T(4));
-  expectExact(label<T>("operator*=(T)"), p, {4, 8, 12});
-  expectBool(label<T>("operator*=(T) returns *this"), &result == &p, true);
-}
-
 template <typename T> void testMultiplyScalar() {
   const auto scaled = gman::Point<T>(1, 2, 3) * T(4);
   expectExact(label<T>("operator*(T)"), scaled, {4, 8, 12});
@@ -220,11 +174,15 @@ template <typename T> void testMultiplyScalarLeavesItsOperand() {
   expectExact(label<T>("operator*(T) leaves its operand"), p, {1, 2, 3});
 }
 
-template <typename T> void testMatrixMultiplyAssign() {
-  auto p = gman::Point<T>(1, 2, 3);
-  auto const& result = (p *= sequentialMatrix<T>());
-  expectExact(label<T>("operator*=(Matrix4) applies the matrix to a column"), p, {18, 46, 74});
-  expectBool(label<T>("operator*=(Matrix4) returns *this"), &result == &p, true);
+template <typename T> void testMatrixMultiply() {
+  const auto p = gman::Point<T>(1, 2, 3);
+  expectExact(label<T>("operator*(Matrix4) applies the matrix to a column"), p * sequentialMatrix<T>(), {18, 46, 74});
+}
+
+template <typename T> void testMatrixMultiplyLeavesItsOperand() {
+  const auto p = gman::Point<T>(1, 2, 3);
+  static_cast<void>(p * sequentialMatrix<T>());
+  expectExact(label<T>("operator*(Matrix4) leaves its operand"), p, {1, 2, 3});
 }
 
 template <typename T> gman::Point<T> firstWitness() {
@@ -240,33 +198,19 @@ template <typename T> void testAdditionRoundsAtItsOwnPrecision() {
               {T(8) / 15, T(20) / 91, T(28) / 187}, 2);
 }
 
-template <typename T> void testAddAssignRoundsAtItsOwnPrecision() {
-  auto p = firstWitness<T>();
-  p += secondWitness<T>();
-  expectClose(label<T>("operator+=(Point) of non-dyadic components"), p, {T(8) / 15, T(20) / 91, T(28) / 187}, 2);
-}
-
 template <typename T> void testMultiplyScalarRoundsAtItsOwnPrecision() {
   expectClose(label<T>("operator*(T) of non-dyadic components"), firstWitness<T>() * reciprocal<T, 19>,
               {T(1) / 57, T(1) / 133, T(1) / 209}, 2);
 }
 
-template <typename T> void testMultiplyAssignScalarRoundsAtItsOwnPrecision() {
-  auto p = firstWitness<T>();
-  p *= reciprocal<T, 19>;
-  expectClose(label<T>("operator*=(T) of non-dyadic components"), p, {T(1) / 57, T(1) / 133, T(1) / 209}, 2);
-}
-
-template <typename T> void testMatrixMultiplyAssignRoundsAtItsOwnPrecision() {
-  auto p = firstWitness<T>();
-  p *= columnWitnessMatrix<T>();
-  expectClose(label<T>("operator*=(Matrix4) of non-dyadic entries"), p, {T(14) / 45, T(62) / 637, T(138) / 2057}, 4);
+template <typename T> void testMatrixMultiplyRoundsAtItsOwnPrecision() {
+  expectClose(label<T>("operator*(Matrix4) of non-dyadic entries"), firstWitness<T>() * columnWitnessMatrix<T>(),
+              {T(14) / 45, T(62) / 637, T(138) / 2057}, 4);
 }
 
 template <typename T> void runAll() {
   testDefaultConstructor<T>();
   testComponentConstructor<T>();
-  testDefaultedArguments<T>();
   testPointerConstructorFromRtFloat<T>();
   testPointerConstructorFromPartnerReal<T>();
   testConvertingConstructor<T>();
@@ -276,28 +220,21 @@ template <typename T> void runAll() {
   testCopyConstructViaStdMove<T>();
   testCopyAssignViaStdMove<T>();
   testGetters<T>();
-  testSetX<T>();
-  testSetY<T>();
-  testSetZ<T>();
   testIndexRead<T>();
   testIndexReadOnNonConstPoint<T>();
-  testAssignScalar<T>();
   testEqualityHolds<T>();
   testEqualityFailsWhenAComponentDiffers<T>();
   testInequalityFailsForEqualPoints<T>();
   testInequalityHoldsWhenAComponentDiffers<T>();
-  testAddAssign<T>();
   testAddition<T>();
   testAdditionLeavesItsOperands<T>();
-  testMultiplyAssignScalar<T>();
   testMultiplyScalar<T>();
   testMultiplyScalarLeavesItsOperand<T>();
-  testMatrixMultiplyAssign<T>();
+  testMatrixMultiply<T>();
+  testMatrixMultiplyLeavesItsOperand<T>();
   testAdditionRoundsAtItsOwnPrecision<T>();
-  testAddAssignRoundsAtItsOwnPrecision<T>();
   testMultiplyScalarRoundsAtItsOwnPrecision<T>();
-  testMultiplyAssignScalarRoundsAtItsOwnPrecision<T>();
-  testMatrixMultiplyAssignRoundsAtItsOwnPrecision<T>();
+  testMatrixMultiplyRoundsAtItsOwnPrecision<T>();
 }
 
 } // namespace

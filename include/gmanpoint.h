@@ -60,7 +60,9 @@ protected:
 
 public:
   //! Constructor
-  Point(T xv = 0.0, T yv = 0.0, T zv = 0.0) : x(xv), y(yv), z(zv) {}
+  Point() : x(0.0), y(0.0), z(0.0) {}
+
+  Point(T xv, T yv, T zv) : x(xv), y(yv), z(zv) {}
 
   template <typename U>
     requires std::is_arithmetic_v<U>
@@ -76,15 +78,12 @@ public:
   ~Point() {}
 
   // X
-  void setX(T xv) { x = xv; };
   T getX() const { return x; };
 
   // Y
-  void setY(T yv) { y = yv; };
   T getY() const { return y; };
 
   // Z
-  void setZ(T zv) { z = zv; };
   T getZ() const { return z; };
 
   Point withX(T xv) const { return Point(xv, y, z); }
@@ -101,42 +100,14 @@ public:
     return z;
   }
 
-  Point& operator=(T f) {
-    x = f;
-    y = f;
-    z = f;
-    return *this;
-  }
-
   bool operator==(Point const& v) const;
   bool operator!=(Point const& v) const;
-
-  // geometric addition of two points
-  Point& operator+=(Point const& p) {
-    x += p.x;
-    y += p.y;
-    z += p.z;
-
-    return *this;
-  }
-
-  // scale point by a constant
-  Point& operator*=(T f) {
-    x *= f;
-    y *= f;
-    z *= f;
-
-    return *this;
-  }
 
   // geometric addition of two points
   Point operator+(Point const& p) const { return Point(x + p.x, y + p.y, z + p.z); }
 
   // scale point by a constant
   Point operator*(T f) const { return Point(x * f, y * f, z * f); }
-
-  // transform THIS point using matrix
-  Point& operator*=(Matrix4<T> const& m);
 
   /// The point transformed by m: the matrix times the column (x, y, z, 1), translation from column 3.
   Point operator*(Matrix4<T> const& m) const;

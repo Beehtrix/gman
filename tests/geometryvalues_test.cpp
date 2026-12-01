@@ -26,6 +26,10 @@
  * arithmetic of Vector4 applies to a const value. One named check per case,
  * type and instance.
  *
+ * Point, Vector, Normal and Vector4 have no setter, no compound assignment, no
+ * assignment from a scalar and, for the vectors, no write through operator[];
+ * a scalar does not convert to a Point; and Vector4 reaches Vector::cross.
+ *
  * The three HPoint checks are a characterization guard of the results that
  * HPoint::operator+= and operator*= give today for a w other than 1: both
  * normalise w first. They are defective, and the unit that gives HPoint its
@@ -36,6 +40,7 @@
 #include <cstddef>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "check.h"
@@ -178,7 +183,56 @@ template <typename T> void checkHPointKeptOperators() {
   expectExact(member<T>("HPoint", "operator*(T) leaves its operand"), source, {2, 4, 6, 2});
 }
 
+template <typename G, typename Operand>
+concept CompoundAssignable = requires(G& g, Operand o) { g += o; } || requires(G& g, Operand o) { g -= o; } ||
+                             requires(G& g, Operand o) { g *= o; } || requires(G& g, Operand o) { g /= o; };
+
+template <typename G>
+concept HasSetter = requires(G& g, ScalarOf<G> v) { g.setX(v); } || requires(G& g, ScalarOf<G> v) { g.setY(v); } ||
+                    requires(G& g, ScalarOf<G> v) { g.setZ(v); } || requires(G& g, ScalarOf<G> v) { g.setW(v); };
+
+template <typename G> void checkImmutable(std::string const& type) {
+  using T = ScalarOf<G>;
+  static_assert(!HasSetter<G>);
+  static_assert(!CompoundAssignable<G, T>);
+  static_assert(!CompoundAssignable<G, G>);
+  static_assert(!CompoundAssignable<G, gman::Matrix4<T>>);
+  static_assert(!std::is_assignable_v<G&, T>);
+  check(true, member<T>(type, "has no setter, compound assignment or assignment from a scalar"));
+}
+
+template <typename G> void checkIndexIsReadOnly(std::string const& type) {
+  using T = ScalarOf<G>;
+  static_assert(std::same_as<decltype(std::declval<G&>()[std::size_t{}]), T const&>);
+  static_assert(!std::is_assignable_v<decltype(std::declval<G&>()[std::size_t{}]), T>);
+  check(true, member<T>(type, "operator[] reads and does not write"));
+}
+
+template <typename T> void checkPointTakesNoLoneScalar() {
+  static_assert(!std::is_convertible_v<T, gman::Point<T>>);
+  static_assert(!std::is_constructible_v<gman::Point<T>, T>);
+  static_assert(std::is_constructible_v<gman::Point<T>, T, T, T>);
+  check(true, member<T>("Point", "does not convert from a scalar"));
+}
+
+template <typename T> void checkVector4ReachesVectorCross() {
+  static_assert(std::same_as<decltype(std::declval<gman::Vector4<T>&>().cross(std::declval<gman::Vector<T> const&>())),
+                             gman::Vector<T>>);
+  const auto four = gman::Vector4<T>(1, 0, 0, 5);
+  expectExact(member<T>("Vector4", "cross returns the Vector cross product"), four.cross(gman::Vector<T>(0, 1, 0)),
+              {0, 0, 1});
+}
+
 template <typename T> void runAll() {
+  checkImmutable<gman::Point<T>>("Point");
+  checkImmutable<gman::Vector<T>>("Vector");
+  checkImmutable<gman::Normal<T>>("Normal");
+  checkImmutable<gman::Vector4<T>>("Vector4");
+  checkIndexIsReadOnly<gman::Vector<T>>("Vector");
+  checkIndexIsReadOnly<gman::Normal<T>>("Normal");
+  checkIndexIsReadOnly<gman::Vector4<T>>("Vector4");
+  checkPointTakesNoLoneScalar<T>();
+  checkVector4ReachesVectorCross<T>();
   checkWithAccessors<gman::Point<T>>("Point");
   checkWithAccessors<gman::Vector<T>>("Vector");
   checkWithAccessors<gman::Normal<T>>("Normal");

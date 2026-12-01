@@ -42,26 +42,6 @@ template <typename T> Vector4<T>::Vector4() : Vector<T>() {};
 // default destructor
 template <typename T> Vector4<T>::~Vector4() {};
 
-template <typename T> Vector4<T>& Vector4<T>::operator*=(Matrix4<T> const& m) {
-  // Row-vector convention (p*M): result[j] = sum_i vec[i]*m[i][j] over
-  // all four components -- the same formula Matrix4::p4m
-  // implements. Vector::operator*=
-  // is the opposite convention (column-vector, implicit w=1, no real w
-  // out) and would silently leave w stale; a real 4-component multiply
-  // belongs here, not delegated.
-  const auto x = this->getX();
-  const auto y = this->getY();
-  const auto z = this->getZ();
-  const auto ww = w;
-
-  this->setX(x * m[0][0] + y * m[1][0] + z * m[2][0] + ww * m[3][0]);
-  this->setY(x * m[0][1] + y * m[1][1] + z * m[2][1] + ww * m[3][1]);
-  this->setZ(x * m[0][2] + y * m[1][2] + z * m[2][2] + ww * m[3][2]);
-  w = x * m[0][3] + y * m[1][3] + z * m[2][3] + ww * m[3][3];
-
-  return *this;
-}
-
 template <typename T> Vector4<T> Vector4<T>::operator*(Matrix4<T> const& m) const {
   const auto x = this->getX();
   const auto y = this->getY();

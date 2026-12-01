@@ -53,11 +53,6 @@ template <typename T> class GMAN_EXPORT Vector4 : public Vector<T> {
 private:
   T w; // the w-axis coord
 
-  // cross product disabled for now
-
-  // compute the cross product of this vector with another
-  Vector4 cross(Vector<T> const& /*vec*/) { return *this; };
-
 public:
   Vector4(); // default constructor
 
@@ -78,9 +73,8 @@ public:
    * assignment is user-provided below. */
   Vector4(Vector4 const&) = default;
 
-  // get and set w
+  // get w
   T getW() const { return w; };
-  void setW(T wval) { w = wval; };
 
   Vector4 withX(T xval) const { return Vector4(xval, this->y, this->z, w); }
   Vector4 withY(T yval) const { return Vector4(this->x, yval, this->z, w); }
@@ -100,30 +94,6 @@ public:
     return Vector<T>::scaledLength(std::array<T, 4>{this->x, this->y, this->z, w}, squaredSum);
   }
 
-  // mul/assign vector
-  //
-  // Vector(*this) *= Vector(v) would build a temporary Vector
-  // slice, mutate that, and discard it, so x,y,z of *this would stay
-  // unchanged and only w would change. Assign the components directly
-  // instead.
-  Vector4& operator*=(Vector4 const& v) {
-    this->setX(this->getX() * v.getX());
-    this->setY(this->getY() * v.getY());
-    this->setZ(this->getZ() * v.getZ());
-    w *= v.w;
-
-    return *this;
-  }
-
-  // multiply vector by scaler
-  Vector4& operator*=(T s) {
-    this->setX(this->getX() * s);
-    this->setY(this->getY() * s);
-    this->setZ(this->getZ() * s);
-    w *= s;
-    return *this;
-  }
-
   // add this vector and another
   Vector4 operator+(Vector4 const& v) const {
     Vector4 res(this->x + v.x, this->y + v.y, this->z + v.z, w + v.w);
@@ -136,16 +106,6 @@ public:
     Vector4 res(this->x - v.x, this->y - v.y, this->z - v.z, w - v.w);
 
     return res;
-  };
-
-  // turn off some methods
-  // assign a scaler to each vector value
-  Vector4& operator=(T s) {
-    this->setX(s);
-    this->setY(s);
-    this->setZ(s);
-    w = s;
-    return *this;
   };
 
   Vector4& operator=(Vector<T> const& v) {
@@ -164,30 +124,11 @@ public:
     return *this;
   }
 
-  // subtract/assign vector
-  Vector4& operator-=(Vector4 const& v) {
-    this->setX(this->getX() - v.getX());
-    this->setY(this->getY() - v.getY());
-    this->setZ(this->getZ() - v.getZ());
-    w -= v.w;
-    return *this;
-  }
-
-  // divide vector by scaler
-  Vector4& operator/=(T s) {
-    this->setX(this->getX() / s);
-    this->setY(this->getY() / s);
-    this->setZ(this->getZ() / s);
-    w /= s;
-    return *this;
-  }
   // multiply by a scaler
   Vector4 operator*(const T s) const { return Vector4(this->x * s, this->y * s, this->z * s, w * s); }
 
   // divide by a scaler
   Vector4 operator/(const T s) const { return Vector4(this->x / s, this->y / s, this->z / s, w / s); }
-
-  Vector4& operator*=(Matrix4<T> const& m);
 
   /// The row-vector product (x, y, z, w) * m over all four components.
   Vector4 operator*(Matrix4<T> const& m) const;

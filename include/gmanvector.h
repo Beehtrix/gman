@@ -116,27 +116,14 @@ public:
   Vector(Vector const&) = default;
 
   T getX() const { return x; }
-  void setX(T xv) { x = xv; }
 
   T getY() const { return y; }
-  void setY(T yv) { y = yv; }
 
   T getZ() const { return z; }
-  void setZ(T zv) { z = zv; }
 
   Vector withX(T xv) const { return Vector(xv, y, z); }
   Vector withY(T yv) const { return Vector(x, yv, z); }
   Vector withZ(T zv) const { return Vector(x, y, zv); }
-
-  T& operator[](std::size_t i) {
-    if (i == X) {
-      return x;
-    }
-    if (i == Y) {
-      return y;
-    }
-    return z;
-  }
 
   T const& operator[](std::size_t i) const {
     if (i == X) {
@@ -219,11 +206,6 @@ public:
   Vector operator*(T f) const { return Vector(x * f, y * f, z * f); }
   Vector operator/(T f) const { return Vector(x / f, y / f, z / f); }
 
-  Vector& operator=(T f) {
-    x = y = z = f;
-    return *this;
-  }
-
   // assign a Vector
   Vector& operator=(Vector const& v) {
     x = v.getX();
@@ -232,58 +214,6 @@ public:
 
     return *this;
   }
-
-  Vector& operator+=(Vector const& v) {
-    x += v.x;
-    y += v.y;
-    z += v.z;
-    return *this;
-  }
-  Vector& operator-=(Vector const& v) {
-    x -= v.x;
-    y -= v.y;
-    z -= v.z;
-    return *this;
-  }
-  Vector& operator*=(Vector const& v) {
-    x *= v.x;
-    y *= v.y;
-    z *= v.z;
-    return *this;
-  }
-  Vector& operator/=(Vector const& v) {
-    x /= v.x;
-    y /= v.y;
-    z /= v.z;
-    return *this;
-  }
-
-  Vector& operator+=(T f) {
-    x += f;
-    y += f;
-    z += f;
-    return *this;
-  }
-  Vector& operator-=(T f) {
-    x -= f;
-    y -= f;
-    z -= f;
-    return *this;
-  }
-  Vector& operator*=(T f) {
-    x *= f;
-    y *= f;
-    z *= f;
-    return *this;
-  }
-  Vector& operator/=(T f) {
-    x /= f;
-    y /= f;
-    z /= f;
-    return *this;
-  }
-
-  Vector& operator*=(Matrix4<T> const& m);
 
   /// The vector transformed by m: the matrix times the column (x, y, z, 1), translation from column 3.
   Vector operator*(Matrix4<T> const& m) const;

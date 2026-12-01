@@ -106,18 +106,6 @@ template <typename T> void testGetters() {
   expectExact(label<T>("getZ"), n.getZ(), 3);
 }
 
-template <typename T> void testSetters() {
-  auto atX = gman::Normal<T>(1, 2, 3);
-  auto atY = gman::Normal<T>(1, 2, 3);
-  auto atZ = gman::Normal<T>(1, 2, 3);
-  atX.setX(10);
-  atY.setY(10);
-  atZ.setZ(10);
-  expectExact(label<T>("setX"), atX, {10, 2, 3});
-  expectExact(label<T>("setY"), atY, {1, 10, 3});
-  expectExact(label<T>("setZ"), atZ, {1, 2, 10});
-}
-
 template <typename T> void testIndexRead() {
   auto n = gman::Normal<T>(1, 2, 3);
   expectExact(label<T>("operator[](0)"), n[0], 1);
@@ -130,18 +118,6 @@ template <typename T> void testIndexReadConst() {
   expectExact(label<T>("operator[](0) const"), n[0], 1);
   expectExact(label<T>("operator[](1) const"), n[1], 2);
   expectExact(label<T>("operator[](2) const"), n[2], 3);
-}
-
-template <typename T> void testIndexWrite() {
-  auto atX = gman::Normal<T>(1, 2, 3);
-  auto atY = gman::Normal<T>(1, 2, 3);
-  auto atZ = gman::Normal<T>(1, 2, 3);
-  atX[0] = 10;
-  atY[1] = 10;
-  atZ[2] = 10;
-  expectExact(label<T>("operator[](0) writes x"), atX, {10, 2, 3});
-  expectExact(label<T>("operator[](1) writes y"), atY, {1, 10, 3});
-  expectExact(label<T>("operator[](2) writes z"), atZ, {1, 2, 10});
 }
 
 template <typename T> void testAddition() {
@@ -214,10 +190,8 @@ template <typename T> void runAll() {
   testCopyConstructViaStdMove<T>();
   testCopyAssignViaStdMove<T>();
   testGetters<T>();
-  testSetters<T>();
   testIndexRead<T>();
   testIndexReadConst<T>();
-  testIndexWrite<T>();
   testAddition<T>();
   testSubtraction<T>();
   testUnaryMinus<T>();

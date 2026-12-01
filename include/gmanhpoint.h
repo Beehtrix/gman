@@ -54,7 +54,6 @@ public:
   template <typename U> explicit HPoint(HPoint<U> const& p) : Point<T>(p), w(static_cast<T>(p.getW())) {}
 
   T getW() const { return w; };
-  void setW(T wv) { w = wv; };
 
   HPoint withX(T xv) const { return HPoint(xv, this->y, this->z, w); }
   HPoint withY(T yv) const { return HPoint(this->x, yv, this->z, w); }

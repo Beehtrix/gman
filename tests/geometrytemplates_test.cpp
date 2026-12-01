@@ -257,9 +257,9 @@ template <typename Kind> void checkKind(std::string const& name) {
 }
 
 template <typename T> void checkIndexing(std::string const& scalar) {
-  static_assert(std::is_same_v<decltype(std::declval<gman::Vector<T>&>()[std::size_t{}]), T&>);
+  static_assert(std::is_same_v<decltype(std::declval<gman::Vector<T>&>()[std::size_t{}]), T const&>);
   static_assert(std::is_same_v<decltype(std::declval<gman::Vector<T> const&>()[std::size_t{}]), T const&>);
-  static_assert(std::is_same_v<decltype(std::declval<gman::Normal<T>&>()[std::size_t{}]), T&>);
+  static_assert(std::is_same_v<decltype(std::declval<gman::Normal<T>&>()[std::size_t{}]), T const&>);
   static_assert(std::is_same_v<decltype(std::declval<gman::Point<T>&>()[std::size_t{}]), T const&>);
   static_assert(std::is_same_v<decltype(std::declval<gman::Point<T> const&>()[std::size_t{}]), T const&>);
 
@@ -286,26 +286,18 @@ template <typename T> void checkIndexing(std::string const& scalar) {
   check(pointMatches, scalar + ": Point operator[] matches getX, getY and getZ");
   check(constVectorMatches, scalar + ": a const Vector operator[] matches getX, getY and getZ");
   check(constNormalMatches, scalar + ": a const Normal operator[] matches getX, getY and getZ");
-
-  vector[0] = 10;
-  vector[1] = 20;
-  vector[2] = 30;
-  check(vector.getX() == 10 && vector.getY() == 20 && vector.getZ() == 30,
-        scalar + ": Vector operator[] writes the component it names");
 }
 
 template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
   const T translationEntries[4][4] = {{1, 0, 0, 10}, {0, 1, 0, 20}, {0, 0, 1, 30}, {0, 0, 0, 1}};
   const auto columnTranslation = gman::Matrix4<T>(translationEntries);
 
-  auto vector = gman::Vector<T>(1, 2, 3);
-  vector *= columnTranslation;
+  const auto vector = gman::Vector<T>(1, 2, 3) * columnTranslation;
   check(vector.getX() == 11 && vector.getY() == 22 && vector.getZ() == 33,
-        scalar + ": Vector operator*= Matrix4 transforms the vector");
+        scalar + ": Vector operator* Matrix4 transforms the vector");
 
-  auto point = gman::Point<T>(1, 2, 3);
-  point *= columnTranslation;
-  check(point == gman::Point<T>(11, 22, 33), scalar + ": Point operator*= Matrix4 transforms the point");
+  const auto point = gman::Point<T>(1, 2, 3) * columnTranslation;
+  check(point == gman::Point<T>(11, 22, 33), scalar + ": Point operator* Matrix4 transforms the point");
   check(point != gman::Point<T>(11, 22, 34), scalar + ": Point operator!= tells points apart");
 
   const auto scaling = gman::scale<T>(2, 4, 8);
@@ -332,11 +324,10 @@ template <typename T> void checkOutOfLineMembers(std::string const& scalar) {
   check(homogeneous.getX() == 1 && homogeneous.getY() == 2 && homogeneous.getZ() == 3 && homogeneous.getW() == 1,
         scalar + ": HPoint wToOne divides by w");
 
-  auto four = gman::Vector4<T>(1, 2, 3, 1);
   const auto rowTranslation = gman::trans<T>(1, 2, 3);
-  four *= rowTranslation;
+  const auto four = gman::Vector4<T>(1, 2, 3, 1) * rowTranslation;
   check(four.getX() == 2 && four.getY() == 4 && four.getZ() == 6 && four.getW() == 1,
-        scalar + ": Vector4 operator*= Matrix4 transforms the vector");
+        scalar + ": Vector4 operator* Matrix4 transforms the vector");
 }
 
 template <template <typename> class Type, typename T> void assertPointerBridge() {

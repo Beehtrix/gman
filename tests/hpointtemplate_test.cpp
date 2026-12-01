@@ -111,21 +111,6 @@ template <typename T> void testGetters() {
   expectExact(label<T>("getW"), h.getW(), 4);
 }
 
-template <typename T> void testSetters() {
-  auto atX = gman::HPoint<T>(1, 2, 3, 4);
-  auto atY = gman::HPoint<T>(1, 2, 3, 4);
-  auto atZ = gman::HPoint<T>(1, 2, 3, 4);
-  auto atW = gman::HPoint<T>(1, 2, 3, 4);
-  atX.setX(10);
-  atY.setY(10);
-  atZ.setZ(10);
-  atW.setW(10);
-  expectExact(label<T>("setX"), atX, {10, 2, 3, 4});
-  expectExact(label<T>("setY"), atY, {1, 10, 3, 4});
-  expectExact(label<T>("setZ"), atZ, {1, 2, 10, 4});
-  expectExact(label<T>("setW"), atW, {1, 2, 3, 10});
-}
-
 template <typename T> void testIndexRead() {
   const auto h = gman::HPoint<T>(1, 2, 3, 4);
   expectExact(label<T>("operator[](0)"), h[0], 1);
@@ -248,7 +233,6 @@ template <typename T> void runAll() {
   testCopyConstructViaStdMove<T>();
   testCopyAssignViaStdMove<T>();
   testGetters<T>();
-  testSetters<T>();
   testIndexRead<T>();
   testWToOne<T>();
   testWToOneByFour<T>();
