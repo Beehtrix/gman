@@ -505,6 +505,13 @@ set_tests_properties(vectortemplate PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+add_executable(gman_geometryvalues geometryvalues_test.cpp)
+target_link_libraries(gman_geometryvalues PRIVATE gman)
+add_test(NAME geometryvalues COMMAND gman_geometryvalues)
+set_tests_properties(geometryvalues PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
 add_executable(gman_pointtemplate pointtemplate_test.cpp)
 target_link_libraries(gman_pointtemplate PRIVATE gman)
 add_test(NAME pointtemplate COMMAND gman_pointtemplate)

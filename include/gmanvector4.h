@@ -42,13 +42,12 @@ class GMANViewingSystem;
 
 namespace gman {
 
-/*
- * RenderMan API Vector4
- *
- * A four-component vector over the real scalar T; GMANVector4 names the instance
- * for the RenderMan scalar. A pointer to any arithmetic type builds a Vector4,
- * and a 4x4 array of any arithmetic type projects a point or a vector into one.
- */
+/// A four-component vector over the real scalar T; GMANVector4 names the instance for the RenderMan scalar. A pointer
+/// to any arithmetic type builds a Vector4, and a 4x4 array of any arithmetic type projects a point or a vector into
+/// one.
+///
+/// A Vector4 is a value: built while the scene is built and frozen at RiWorldEnd, so threads share it without locks.
+/// withX, withY, withZ and withW return a Vector4 with one component replaced.
 
 template <typename T> class GMAN_EXPORT Vector4 : public Vector<T> {
 private:
@@ -82,6 +81,11 @@ public:
   // get and set w
   T getW() const { return w; };
   void setW(T wval) { w = wval; };
+
+  Vector4 withX(T xval) const { return Vector4(xval, this->y, this->z, w); }
+  Vector4 withY(T yval) const { return Vector4(this->x, yval, this->z, w); }
+  Vector4 withZ(T zval) const { return Vector4(this->x, this->y, zval, w); }
+  Vector4 withW(T wval) const { return Vector4(this->x, this->y, this->z, wval); }
 
   /* The Euclidean length over four components, within 4 ulps for a finite
    * vector at any scale: zero only for the zero vector and infinite only when
@@ -178,20 +182,15 @@ public:
     return *this;
   }
   // multiply by a scaler
-  Vector4 operator*(const T s) {
-    Vector4 res(*this);
-    res *= s;
-    return res;
-  };
+  Vector4 operator*(const T s) const { return Vector4(this->x * s, this->y * s, this->z * s, w * s); }
 
   // divide by a scaler
-  Vector4 operator/(const T s) {
-    Vector4 res(*this);
-    res /= s;
-    return res;
-  };
+  Vector4 operator/(const T s) const { return Vector4(this->x / s, this->y / s, this->z / s, w / s); }
 
   Vector4& operator*=(Matrix4<T> const& m);
+
+  /// The row-vector product (x, y, z, w) * m over all four components.
+  Vector4 operator*(Matrix4<T> const& m) const;
 
   operator HPoint<T>() {
     HPoint<T> res(this->getX(), this->getY(), this->getZ(), getW());

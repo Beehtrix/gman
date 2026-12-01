@@ -43,14 +43,11 @@ using GMANHPoint = gman::HPoint<RtFloat>;
 
 namespace gman {
 
-/*
- * RenderMan API Point
- *
- * A point in space over the real scalar T. GMANPoint names the instance for
- * the RenderMan scalar. A pointer to any arithmetic type builds a Point, and
- * Point<U> converts explicitly to Point<T>.
- *
- */
+/// A point in space over the real scalar T; GMANPoint names the instance for the RenderMan scalar. A pointer to any
+/// arithmetic type builds a Point, and Point<U> converts explicitly to Point<T>.
+///
+/// A Point is a value: built while the scene is built and frozen at RiWorldEnd, so threads share it without locks.
+/// withX, withY and withZ return a copy with one component replaced.
 
 template <typename T> class GMAN_EXPORT Point {
 public:
@@ -89,6 +86,10 @@ public:
   // Z
   void setZ(T zv) { z = zv; };
   T getZ() const { return z; };
+
+  Point withX(T xv) const { return Point(xv, y, z); }
+  Point withY(T yv) const { return Point(x, yv, z); }
+  Point withZ(T zv) const { return Point(x, y, zv); }
 
   T const& operator[](std::size_t i) const {
     if (i == X) {
@@ -146,6 +147,9 @@ public:
 
   // transform THIS point using matrix
   Point& operator*=(Matrix4<T> const& m);
+
+  /// The point transformed by m: the matrix times the column (x, y, z, 1), translation from column 3.
+  Point operator*(Matrix4<T> const& m) const;
 };
 
 } // namespace gman

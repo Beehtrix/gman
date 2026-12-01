@@ -40,18 +40,12 @@
 
 namespace gman {
 
-/*
- * RenderMan API Vector
- *
- * A physical simulation vector, i.e., magnitude
- * and direction, not to be confused with the
- * stl "vector" template. It is a template over
- * the real scalar T; GMANVector names the instance
- * for the RenderMan scalar. A pointer to any
- * arithmetic type builds a Vector, and Vector<U>
- * converts explicitly to Vector<T>.
- *
- */
+/// A physical simulation vector, i.e., magnitude and direction, not to be confused with the stl "vector" template. It
+/// is a template over the real scalar T; GMANVector names the instance for the RenderMan scalar. A pointer to any
+/// arithmetic type builds a Vector, and Vector<U> converts explicitly to Vector<T>.
+///
+/// A Vector is a value: built while the scene is built and frozen at RiWorldEnd, so threads share it without locks.
+/// withX, withY and withZ return a copy with one component replaced.
 
 template <typename T> class GMAN_EXPORT Vector {
 public:
@@ -132,6 +126,10 @@ public:
 
   T getZ() const { return z; }
   void setZ(T zv) { z = zv; }
+
+  Vector withX(T xv) const { return Vector(xv, y, z); }
+  Vector withY(T yv) const { return Vector(x, yv, z); }
+  Vector withZ(T zv) const { return Vector(x, y, zv); }
 
   T& operator[](std::size_t i) {
     if (i == X) {
@@ -289,6 +287,9 @@ public:
   }
 
   Vector& operator*=(Matrix4<T> const& m);
+
+  /// The vector transformed by m: the matrix times the column (x, y, z, 1), translation from column 3.
+  Vector operator*(Matrix4<T> const& m) const;
 };
 
 } // namespace gman

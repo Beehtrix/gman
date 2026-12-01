@@ -62,6 +62,16 @@ template <typename T> Vector4<T>& Vector4<T>::operator*=(Matrix4<T> const& m) {
   return *this;
 }
 
+template <typename T> Vector4<T> Vector4<T>::operator*(Matrix4<T> const& m) const {
+  const auto x = this->getX();
+  const auto y = this->getY();
+  const auto z = this->getZ();
+
+  return Vector4(
+      x * m[0][0] + y * m[1][0] + z * m[2][0] + w * m[3][0], x * m[0][1] + y * m[1][1] + z * m[2][1] + w * m[3][1],
+      x * m[0][2] + y * m[1][2] + z * m[2][2] + w * m[3][2], x * m[0][3] + y * m[1][3] + z * m[2][3] + w * m[3][3]);
+}
+
 } // namespace gman
 
 template class gman::Vector4<RtFloat>;

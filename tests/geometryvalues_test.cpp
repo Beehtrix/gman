@@ -1,0 +1,198 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later
+ *
+ * Copyright (c) 2026 John Cairns <john@2ad.com>
+ */
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
+ */
+
+/*
+ * The geometry types are values. Point, Vector, Normal, HPoint and Vector4 each
+ * return a copy with one component replaced from withX, withY, withZ and, where
+ * the type has a fourth component, withW; the matrix products of Point, Vector
+ * and Vector4 are const and apply the formula of their own convention; and the
+ * arithmetic of Vector4 applies to a const value. One named check per case,
+ * type and instance.
+ *
+ * The three HPoint checks are a characterization guard of the results that
+ * HPoint::operator+= and operator*= give today for a w other than 1: both
+ * normalise w first. They are defective, and the unit that gives HPoint its
+ * wanted arithmetic replaces them.
+ */
+
+#include <concepts>
+#include <cstddef>
+#include <string>
+#include <type_traits>
+#include <vector>
+
+#include "check.h"
+#include "geometrycheck.h"
+#include "gmanhpoint.h"
+#include "gmanmatrix4.h"
+#include "gmannormal.h"
+#include "gmanpoint.h"
+#include "gmanreal.h"
+#include "gmanvector.h"
+#include "gmanvector4.h"
+#include "ri.h"
+
+namespace {
+
+using namespace geometrycheck;
+
+template <typename G>
+concept HasW = requires(G const& g, ScalarOf<G> v) { g.withW(v); };
+
+template <typename G> constexpr std::size_t componentCount = HasW<G> ? 4 : 3;
+
+template <typename G> G make(std::vector<ScalarOf<G>> const& parts) {
+  using T = ScalarOf<G>;
+  if constexpr (std::is_constructible_v<G, T, T, T, T>) {
+    return G(parts[0], parts[1], parts[2], parts[3]);
+  } else {
+    return G(parts[0], parts[1], parts[2]);
+  }
+}
+
+template <typename G> G withComponent(G const& g, std::size_t index, ScalarOf<G> value) {
+  if (index == 0) {
+    return g.withX(value);
+  }
+  if (index == 1) {
+    return g.withY(value);
+  }
+  if (index == 2) {
+    return g.withZ(value);
+  }
+  if constexpr (HasW<G>) {
+    return g.withW(value);
+  } else {
+    return g;
+  }
+}
+
+template <typename G> void checkWithAccessors(std::string const& type) {
+  using T = ScalarOf<G>;
+  constexpr auto count = componentCount<G>;
+  constexpr const char* names[] = {"withX", "withY", "withZ", "withW"};
+
+  const auto all = std::vector<T>{2, 3, 5, 7};
+  const auto replacements = std::vector<T>{11, 13, 17, 19};
+  const auto original = std::vector<T>(all.begin(), all.begin() + count);
+  const auto source = make<G>(all);
+
+  static_assert(std::same_as<decltype(source.withX(T{})), G>);
+  static_assert(std::same_as<decltype(source.withY(T{})), G>);
+  static_assert(std::same_as<decltype(source.withZ(T{})), G>);
+  if constexpr (HasW<G>) {
+    static_assert(std::same_as<decltype(source.withW(T{})), G>);
+  }
+
+  for (std::size_t i = 0; i < count; ++i) {
+    auto want = original;
+    want[i] = replacements[i];
+    expectExact(member<T>(type, names[i]) + " replaces its component and keeps the others",
+                withComponent(source, i, replacements[i]), want);
+  }
+  expectExact(member<T>(type, "with accessors") + " leave the source as built", source, original);
+
+  auto chained = original;
+  chained[0] = replacements[0];
+  chained[2] = replacements[2];
+  expectExact(member<T>(type, "withX(a).withZ(b)") + " replaces both",
+              source.withX(replacements[0]).withZ(replacements[2]), chained);
+}
+
+template <typename T> gman::Matrix4<T> distinctMatrix() {
+  T entries[4][4];
+  for (std::size_t i = 0; i < 4; ++i) {
+    for (std::size_t j = 0; j < 4; ++j) {
+      entries[i][j] = static_cast<T>(2 * (4 * i + j) + 1) / 8;
+    }
+  }
+  return gman::Matrix4<T>(entries);
+}
+
+template <typename T> void checkMatrixProducts() {
+  const auto m = distinctMatrix<T>();
+  const auto x = T{2};
+  const auto y = T{3};
+  const auto z = T{5};
+  const auto w = T{7};
+
+  const auto columnX = m[0][0] * x + m[0][1] * y + m[0][2] * z + m[0][3];
+  const auto columnY = m[1][0] * x + m[1][1] * y + m[1][2] * z + m[1][3];
+  const auto columnZ = m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3];
+
+  const auto point = gman::Point<T>(x, y, z);
+  expectExact(member<T>("Point", "operator*(Matrix4) is the column form with w of 1"), point * m,
+              {columnX, columnY, columnZ});
+  expectExact(member<T>("Point", "operator*(Matrix4) leaves its operand"), point, {x, y, z});
+
+  const auto vector = gman::Vector<T>(x, y, z);
+  expectExact(member<T>("Vector", "operator*(Matrix4) is the column form with w of 1"), vector * m,
+              {columnX, columnY, columnZ});
+  expectExact(member<T>("Vector", "operator*(Matrix4) leaves its operand"), vector, {x, y, z});
+
+  const auto four = gman::Vector4<T>(x, y, z, w);
+  expectExact(
+      member<T>("Vector4", "operator*(Matrix4) is the row form over four components"), four * m,
+      {x * m[0][0] + y * m[1][0] + z * m[2][0] + w * m[3][0], x * m[0][1] + y * m[1][1] + z * m[2][1] + w * m[3][1],
+       x * m[0][2] + y * m[1][2] + z * m[2][2] + w * m[3][2], x * m[0][3] + y * m[1][3] + z * m[2][3] + w * m[3][3]});
+  expectExact(member<T>("Vector4", "operator*(Matrix4) leaves its operand"), four, {x, y, z, w});
+}
+
+template <typename T> void checkVector4ConstArithmetic() {
+  const auto four = gman::Vector4<T>(2, 4, 6, 8);
+  expectExact(member<T>("Vector4", "operator*(T) of a const value"), four * T{3}, {6, 12, 18, 24});
+  expectExact(member<T>("Vector4", "operator/(T) of a const value"), four / T{2}, {1, 2, 3, 4});
+  expectExact(member<T>("Vector4", "operator*(T) leaves its operand"), four, {2, 4, 6, 8});
+}
+
+template <typename T> void checkHPointKeptOperators() {
+  auto added = gman::HPoint<T>(2, 4, 6, 2);
+  added += gman::HPoint<T>(10, 20, 40, 3);
+  expectExact(member<T>("HPoint", "operator+= normalises w first (characterization of a defect)"), added, {1, 2, 3, 4});
+
+  auto scaled = gman::HPoint<T>(2, 4, 6, 2);
+  scaled *= T{4};
+  expectExact(member<T>("HPoint", "operator*=(T) normalises w first (characterization of a defect)"), scaled,
+              {1, 2, 3, 4});
+
+  const auto source = gman::HPoint<T>(2, 4, 6, 2);
+  expectExact(member<T>("HPoint", "operator*(T) normalises w first (characterization of a defect)"), source * T{4},
+              {1, 2, 3, 4});
+  expectExact(member<T>("HPoint", "operator*(T) leaves its operand"), source, {2, 4, 6, 2});
+}
+
+template <typename T> void runAll() {
+  checkWithAccessors<gman::Point<T>>("Point");
+  checkWithAccessors<gman::Vector<T>>("Vector");
+  checkWithAccessors<gman::Normal<T>>("Normal");
+  checkWithAccessors<gman::HPoint<T>>("HPoint");
+  checkWithAccessors<gman::Vector4<T>>("Vector4");
+  checkMatrixProducts<T>();
+  checkVector4ConstArithmetic<T>();
+  checkHPointKeptOperators<T>();
+}
+
+} // namespace
+
+int main() {
+  runAll<RtFloat>();
+  runAll<gman::PartnerReal>();
+  return checkSummary("geometryvalues: all checks passed");
+}

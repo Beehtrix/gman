@@ -33,7 +33,10 @@
 
 namespace gman {
 
-// A surface normal over the real scalar T; GMANNormal names the instance for the RenderMan scalar.
+/// A surface normal over the real scalar T; GMANNormal names the instance for the RenderMan scalar.
+///
+/// A Normal is a value: built while the scene is built and frozen at RiWorldEnd, so threads share it without locks.
+/// withX, withY and withZ return a Normal with one component replaced.
 template <typename T> class GMAN_EXPORT Normal : public Vector<T> {
 public:
   Normal();
@@ -46,6 +49,10 @@ public:
   template <typename U> explicit Normal(Normal<U> const& n) : Vector<T>(n) {}
 
   ~Normal() {}
+
+  Normal withX(T xv) const { return Normal(xv, this->y, this->z); }
+  Normal withY(T yv) const { return Normal(this->x, yv, this->z); }
+  Normal withZ(T zv) const { return Normal(this->x, this->y, zv); }
 };
 
 } // namespace gman
