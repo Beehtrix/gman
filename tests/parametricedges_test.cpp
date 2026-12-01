@@ -114,7 +114,7 @@ void checkEdges(std::string const& label, GMANParametric const& surface, gman::P
 }
 
 void testSphere() {
-  const GMANParameterList pl;
+  const auto pl = GMANParameterList();
   checkEdges("Sphere 1 -1 1 360", GMANSphere(1.0, -1.0, 1.0, 360.0, pl),
              {.uClosed = true, .vMinCollapsed = true, .vMaxCollapsed = true});
   checkEdges("Sphere 1 -1 1 270", GMANSphere(1.0, -1.0, 1.0, 270.0, pl),
@@ -126,7 +126,7 @@ void testSphere() {
 }
 
 void testConeCylinderDisk() {
-  const GMANParameterList pl;
+  const auto pl = GMANParameterList();
   checkEdges("Cone 1 1 360", GMANCone(1.0, 1.0, 360.0, pl), {.uClosed = true, .vMaxCollapsed = true});
   checkEdges("Cone 1 1 90", GMANCone(1.0, 1.0, 90.0, pl), {.vMaxCollapsed = true});
   checkEdges("Cylinder 1 0 1 360", GMANCylinder(1.0, 0.0, 1.0, 360.0, pl), {.uClosed = true});
@@ -136,7 +136,7 @@ void testConeCylinderDisk() {
 }
 
 void testParaboloid() {
-  const GMANParameterList pl;
+  const auto pl = GMANParameterList();
   checkEdges("Paraboloid 1 0 1 360", GMANParaboloid(1.0, 0.0, 1.0, 360.0, pl),
              {.uClosed = true, .vMinCollapsed = true});
   checkEdges("Paraboloid 1 0 1 90", GMANParaboloid(1.0, 0.0, 1.0, 90.0, pl), {.vMinCollapsed = true});
@@ -146,7 +146,7 @@ void testParaboloid() {
 }
 
 void testHyperboloid() {
-  const GMANParameterList pl;
+  const auto pl = GMANParameterList();
   RtPoint onCircle = {1.0, 0.0, 0.0};
   RtPoint abovePoint = {1.0, 0.0, 1.0};
   RtPoint onAxisTop = {0.0, 0.0, 1.0};
@@ -161,7 +161,7 @@ void testHyperboloid() {
 }
 
 void testTorus() {
-  const GMANParameterList pl;
+  const auto pl = GMANParameterList();
   checkEdges("Torus 2 0.5 0 360 360", GMANTorus(2.0, 0.5, 0.0, 360.0, 360.0, pl), {.uClosed = true, .vClosed = true});
   checkEdges("Torus 2 0.5 0 360 180", GMANTorus(2.0, 0.5, 0.0, 360.0, 180.0, pl), {.vClosed = true});
   checkEdges("Torus 2 0.5 0 180 360", GMANTorus(2.0, 0.5, 0.0, 180.0, 360.0, pl), {.uClosed = true});
@@ -176,16 +176,16 @@ std::string wrapName(bool periodic) { return periodic ? "periodic" : "nonperiodi
 RtToken wrapToken(bool periodic) { return periodic ? RI_PERIODIC : RI_NONPERIODIC; }
 
 void testPatchMeshes() {
-  const GMANParameterList pl;
-  const GMANBasis bezier;
-  const GMANBasis bSpline(GMANMatrix4(RiBSplineBasis), kBSplineStep, GMANMatrix4(RiBSplineBasis), kBSplineStep);
+  const auto pl = GMANParameterList();
+  const auto bezier = GMANBasis();
+  const auto bSpline = GMANBasis(GMANMatrix4(RiBSplineBasis), kBSplineStep, GMANMatrix4(RiBSplineBasis), kBSplineStep);
 
   for (const auto uPeriodic : {false, true}) {
     for (const auto vPeriodic : {false, true}) {
       const auto wraps = "u " + wrapName(uPeriodic) + " v " + wrapName(vPeriodic);
       const gman::ParametricEdges expected{.uClosed = uPeriodic, .vClosed = vPeriodic};
 
-      auto bilinearNet = ringNet(kBilinearMeshDim, kBilinearMeshDim);
+      auto bilinearNet = ringnet::ringNet(kBilinearMeshDim, kBilinearMeshDim);
       check(gman::validBilinearMeshDim(kBilinearMeshDim), "bilinear mesh dimension is valid");
       checkEdges("PatchMesh bilinear " + wraps,
                  GMANPatchMesh(RI_BILINEAR, bilinearNet.data(), kBilinearMeshDim, wrapToken(uPeriodic),
@@ -197,7 +197,7 @@ void testPatchMeshes() {
       check(gman::validBicubicMeshDim(bezierU, uPeriodic, kBezierStep) &&
                 gman::validBicubicMeshDim(bezierV, vPeriodic, kBezierStep),
             "bezier mesh dimensions are valid " + wraps);
-      auto bezierNet = ringNet(bezierU, bezierV);
+      auto bezierNet = ringnet::ringNet(bezierU, bezierV);
       checkEdges("PatchMesh bicubic bezier " + wraps,
                  GMANPatchMesh(RI_BICUBIC, bezierNet.data(), bezierU, wrapToken(uPeriodic), bezierV,
                                wrapToken(vPeriodic), bezier, pl),
@@ -206,7 +206,7 @@ void testPatchMeshes() {
       check(gman::validBicubicMeshDim(kBSplineMeshDim, uPeriodic, kBSplineStep) &&
                 gman::validBicubicMeshDim(kBSplineMeshDim, vPeriodic, kBSplineStep),
             "b-spline mesh dimensions are valid " + wraps);
-      auto bSplineNet = ringNet(kBSplineMeshDim, kBSplineMeshDim);
+      auto bSplineNet = ringnet::ringNet(kBSplineMeshDim, kBSplineMeshDim);
       checkEdges("PatchMesh bicubic b-spline " + wraps,
                  GMANPatchMesh(RI_BICUBIC, bSplineNet.data(), kBSplineMeshDim, wrapToken(uPeriodic), kBSplineMeshDim,
                                wrapToken(vPeriodic), bSpline, pl),
@@ -224,7 +224,7 @@ void checkBicubicMesh(std::string const& label, GMANBasis const& basis, RtInt nu
   check(gman::validBicubicMeshDim(nu, uPeriodic, basis.getUStep()) &&
             gman::validBicubicMeshDim(nv, vPeriodic, basis.getVStep()),
         label + ": mesh dimensions are valid");
-  auto net = ringNet(nu, nv);
+  auto net = ringnet::ringNet(nu, nv);
   checkEdges(label,
              GMANPatchMesh(RI_BICUBIC, net.data(), nu, wrapToken(uPeriodic), nv, wrapToken(vPeriodic), basis,
                            GMANParameterList()),
@@ -258,13 +258,14 @@ void testPatchMeshBases() {
   checkBicubicMesh("PatchMesh bicubic perturbed bezier matrix periodic in u", basisOf(perturbed, kBezierStep),
                    kBezierPeriodicMeshDim, true, ring, false, {});
 
-  const GMANBasis bezierThenPower(GMANMatrix4(RiBezierBasis), kBezierStep, GMANMatrix4(RiPowerBasis), kPowerStep);
+  const auto bezierThenPower =
+      GMANBasis(GMANMatrix4(RiBezierBasis), kBezierStep, GMANMatrix4(RiPowerBasis), kPowerStep);
   checkBicubicMesh("PatchMesh bicubic bezier in u and power in v, periodic in both", bezierThenPower,
                    kBezierPeriodicMeshDim, true, ring, true, {.uClosed = true});
 }
 
 void testPatchesAndNuPatch() {
-  const GMANParameterList pl;
+  const auto pl = GMANParameterList();
   RtFloat corners[12] = {0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0};
   checkEdges("Patch bilinear", GMANPatch(RI_BILINEAR, corners, pl), {});
 

@@ -32,6 +32,8 @@
 
 #include "ri.h"
 
+namespace ringnet {
+
 inline constexpr RtFloat kMajorRadius = 2.0;
 inline constexpr RtFloat kMinorRadius = 0.5;
 inline constexpr auto kFullTurn = 2.0 * std::numbers::pi;
@@ -50,3 +52,5 @@ inline std::vector<RtFloat> ringNet(RtInt nu, RtInt nv) {
   }
   return net;
 }
+
+} // namespace ringnet

@@ -118,8 +118,8 @@ using Maker = std::function<gman::Owned<GMANPrimitive>(GMANRasterPrimitiveFactor
                                                        GMANAttributes const&, GMANTransform const&)>;
 
 Diced dice(Maker const& make, GMANMatrix4 const& matrix, GMANAttributes const& attr = GMANAttributes()) {
-  GMANRasterPrimitiveFactory factory;
-  const GMANOptions options;
+  auto factory = GMANRasterPrimitiveFactory();
+  const auto options = GMANOptions();
   return collect(make(factory, options, attr, makeTransform(matrix)));
 }
 
@@ -175,8 +175,8 @@ Maker torus(RtFloat thetamax) {
 
 Maker patchMesh(RtToken type, RtInt nu, RtInt nv, bool uPeriodic, bool vPeriodic) {
   return [=](auto& factory, auto const& options, auto const& attr, auto const& transform) {
-    auto net = ringNet(nu, nv);
-    GMANDictionary dictionary;
+    auto net = ringnet::ringNet(nu, nv);
+    auto dictionary = GMANDictionary();
     RtToken tokens[1] = {RI_P};
     RtPointer parms[1] = {net.data()};
     auto pl = GMANParameterList(dictionary, 1, tokens, parms, nu * nv, nu * nv, 1);
@@ -186,7 +186,7 @@ Maker patchMesh(RtToken type, RtInt nu, RtInt nv, bool uPeriodic, bool vPeriodic
 }
 
 GMANAttributes basisAttributes(RtBasis matrix, RtInt step) {
-  GMANAttributes attr;
+  auto attr = GMANAttributes();
   attr.setUVBasis(matrix, step, matrix, step);
   return attr;
 }
@@ -339,10 +339,10 @@ void checkPowerMeshStaysUnwelded(Placement const& placement) {
   }
   check(apart, label + ": the closing column stays apart from the first, vertex by vertex");
 
-  auto net = ringNet(kRingMeshDim, kRingMeshDim);
-  const GMANBasis power(GMANMatrix4(RiPowerBasis), kPowerStep, GMANMatrix4(RiPowerBasis), kPowerStep);
-  const GMANPatchMesh mesh(RI_BICUBIC, net.data(), kRingMeshDim, RI_PERIODIC, kRingMeshDim, RI_NONPERIODIC, power,
-                           GMANParameterList());
+  auto net = ringnet::ringNet(kRingMeshDim, kRingMeshDim);
+  const auto power = GMANBasis(GMANMatrix4(RiPowerBasis), kPowerStep, GMANMatrix4(RiPowerBasis), kPowerStep);
+  const auto mesh = GMANPatchMesh(RI_BICUBIC, net.data(), kRingMeshDim, RI_PERIODIC, kRingMeshDim, RI_NONPERIODIC,
+                                  power, GMANParameterList());
   const auto transform = makeTransform(placement.matrix);
   auto unwelded = diced.vertices.size() == kSide * kSide;
   for (auto i = 0; unwelded && i <= kSegments; ++i) {
