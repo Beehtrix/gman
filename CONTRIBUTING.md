@@ -49,6 +49,9 @@ A release's `CHANGELOG.md` entry is its GitHub release notes, and it answers
 what a user asks before upgrading: what breaks, what is new and how risky the
 upgrade is.
 
+The maintainer writes the entry when cutting the release, so a pull request
+need not touch `CHANGELOG.md`. The rules below govern that entry.
+
 - The heading is `X.Y.Z (YYYY-MM-DD)` at the start of a line; `release.yml`
   cuts the release notes at these headings, so no other line starts with a
   version and a parenthesis.
