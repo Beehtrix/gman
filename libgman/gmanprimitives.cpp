@@ -544,12 +544,12 @@ GMANVector GMANNuPatch::getNormal(double u, double v) const {
 ////  GMAN_PARABOLOID.CPP
 ///////////////////////////////////////////////////////////////////////////////
 GMANPoint GMANParaboloid::getLocation(double u, double v) const {
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto theta = (RtFloat)(u * (thetamax / 360.0) * 2.0 * std::numbers::pi);
 
-  RtFloat factor = rmax * sqrt(v / zmax);
-  RtFloat x = factor * cos(theta);
-  RtFloat y = factor * sin(theta);
-  RtFloat z = zmin + (zmax - zmin) * v;
+  const auto factor = (RtFloat)(rmax * sqrt(v / zmax));
+  const auto x = (RtFloat)(factor * cos(theta));
+  const auto y = (RtFloat)(factor * sin(theta));
+  const auto z = (RtFloat)(zmin + (zmax - zmin) * v);
 
   return GMANPoint(x, y, z);
 }
@@ -560,11 +560,11 @@ GMANVector GMANParaboloid::getNormal(double u, double v) const {
   // diverges as v -> 0 (the apex), but the *normalized* direction still has
   // a well-defined limit there -- (0,0,-+1), the axis -- so guardTangent
   // keeps the division finite rather than branching on the singularity.
-  double vg = guardTangent(v);
-  RtFloat theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
-  RtFloat fPrime = (RtFloat)(rmax / (2.0 * sqrt(zmax * vg)));
+  const auto vg = guardTangent(v);
+  const auto theta = (RtFloat)(u * (thetamax / 360.0) * 2.0 * std::numbers::pi);
+  const auto fPrime = (RtFloat)(rmax / (2.0 * sqrt(zmax * vg)));
 
-  GMANVector n(cos(theta), sin(theta), -fPrime / (zmax - zmin));
+  auto n = GMANVector(cos(theta), sin(theta), -fPrime / (zmax - zmin));
   n.normalize();
   return n;
 }

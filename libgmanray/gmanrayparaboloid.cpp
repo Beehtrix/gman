@@ -43,9 +43,10 @@ namespace {
 
 void paraboloidTangents(RtFloat zSpan, RtFloat thetamaxRad, RtFloat theta, double px, double py, double radial,
                         RtFloat v, GMANVector& dPdu, GMANVector& dPdv) {
-  double const cosTheta = std::cos((double)theta), sinTheta = std::sin((double)theta);
-  double const alongU = (double)thetamaxRad;
-  double const radialRate = radial / (2.0 * (double)v);
+  const auto cosTheta = std::cos((double)theta);
+  const auto sinTheta = std::sin((double)theta);
+  const auto alongU = (double)thetamaxRad;
+  const auto radialRate = radial / (2.0 * (double)v);
   dPdu = GMANVector((RtFloat)(-alongU * py), (RtFloat)(alongU * px), 0.0);
   dPdv = GMANVector((RtFloat)(radialRate * cosTheta), (RtFloat)(radialRate * sinTheta), zSpan);
 }
@@ -69,14 +70,14 @@ GMANRayParaboloid::GMANRayParaboloid(RtFloat rmax, RtFloat zmin, RtFloat zmax, R
   if (zmax <= 0.0)
     return;
 
-  RtFloat const r = (RtFloat)(std::fabs(rmax) / std::sqrt((double)zmax));
+  const auto r = (RtFloat)(std::fabs(rmax) / std::sqrt((double)zmax));
   bbox = gman::revolutionBBox(objectToCamera->forward(), r, zmin, zmax);
 }
 
 bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
   if (!objectToCamera)
     return false;
-  gman::InvertibleMatrix const& placement = *objectToCamera;
+  auto const& placement = *objectToCamera;
 
   // A null wedge, a null z-band, a zero rmax or a zero zmax leaves no
   // surface to hit, the sphere's own guard against a NaN-filled hit: zmax
@@ -85,17 +86,16 @@ bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
   if (thetamax == 0.0 || rmax == 0.0 || zmax == 0.0 || zmin == zmax)
     return false;
 
-  GMANPoint const objOrigin = gman::transformPoint(placement.backward(), ray.getOrigin());
-  GMANVector const objDirection = gman::transformDirection(placement.backward(), ray.getDirection());
+  const auto objOrigin = gman::transformPoint(placement.backward(), ray.getOrigin());
+  const auto objDirection = gman::transformDirection(placement.backward(), ray.getDirection());
 
   // Every surface point satisfies x^2+y^2+z^2 <= r^2 + max(zmin^2,
   // zmax^2), r == |rmax|/sqrt(|zmax|) (gmanraybbox.h's revolutionBBox's
   // own r for zmax > 0; the constructor's own default-box guard leaves
   // zmax <= 0 unbounded there, but intersect() below still needs a finite
   // radius for any zmax, hence the absolute value).
-  double const rParaboloid = std::fabs((double)rmax) / std::sqrt(std::fabs((double)zmax));
-  double const boundingRadius =
-      std::sqrt(rParaboloid * rParaboloid + GMANMax((double)zmin * zmin, (double)zmax * zmax));
+  const auto rParaboloid = std::fabs((double)rmax) / std::sqrt(std::fabs((double)zmax));
+  const auto boundingRadius = std::sqrt(rParaboloid * rParaboloid + GMANMax((double)zmin * zmin, (double)zmax * zmax));
 
   gman::ShiftedRay shifted;
   if (!gman::shiftIntoBoundingSphere(objOrigin, objDirection, boundingRadius, shifted))
@@ -105,34 +105,35 @@ bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
   // substituting v == (z - zmin) / (zmax - zmin) gives x^2 + y^2 ==
   // k*(z - zmin), k == rmax^2 / (zmax*(zmax - zmin)) -- quadratic in the
   // ray parameter t.
-  double const k = (double)rmax * rmax / ((double)zmax * ((double)zmax - zmin));
+  const auto k = (double)rmax * rmax / ((double)zmax * ((double)zmax - zmin));
 
-  double const a = shifted.dx * shifted.dx + shifted.dy * shifted.dy;
-  double const b = 2.0 * (shifted.dx * shifted.ox + shifted.dy * shifted.oy) - k * shifted.dz;
-  double const c = shifted.ox * shifted.ox + shifted.oy * shifted.oy - k * (shifted.oz - (double)zmin);
+  const auto a = shifted.dx * shifted.dx + shifted.dy * shifted.dy;
+  const auto b = 2.0 * (shifted.dx * shifted.ox + shifted.dy * shifted.oy) - k * shifted.dz;
+  const auto c = shifted.ox * shifted.ox + shifted.oy * shifted.oy - k * (shifted.oz - (double)zmin);
 
   // a vanishes for a ray parallel to the axis (dx == dy == 0), the
   // apex-seeking case. gman::solveRayQuadratic's own comment covers the
   // linear case and why a near-degenerate a needs no case of its own.
-  double t0 = 0.0, t1 = 0.0;
-  int const numRoots = gman::solveRayQuadratic(a, b, c, t0, t1);
+  auto t0 = 0.0;
+  auto t1 = 0.0;
+  const auto numRoots = gman::solveRayQuadratic(a, b, c, t0, t1);
   if (numRoots == 0)
     return false;
 
   double const roots[2] = {t0, t1};
-  RtFloat const thetamaxRad = GMANRadians(thetamax);
+  const auto thetamaxRad = GMANRadians(thetamax);
 
   for (int i = 0; i < numRoots; ++i) {
-    double const tLocal = roots[i];
-    gman::ShiftedRootPoint const root = gman::shiftedRootPoint(shifted, tLocal, placement.forward());
+    const auto tLocal = roots[i];
+    const auto root = gman::shiftedRootPoint(shifted, tLocal, placement.forward());
     if (!(ray.getTMin() <= root.t && root.t <= ray.getTMax()))
       continue;
 
-    RtFloat const z = (RtFloat)root.pz;
+    const auto z = (RtFloat)root.pz;
     if (!(zmin <= z && z <= zmax))
       continue;
 
-    RtFloat const theta =
+    const auto theta =
         GMANMod(GMANAtan((RtFloat)root.py, (RtFloat)root.px), RtFloat(2.0) * std::numbers::pi_v<RtFloat>);
     if (!(theta <= thetamaxRad))
       continue;
@@ -144,11 +145,11 @@ bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
     // -fPrime/(zmax-zmin) == -k/(2*r), the same ratio to (x, y) == r*(cos
     // theta, sin theta) that (2x, 2y, -k) carries -- so no division by r
     // is needed, and the apex (r == 0) is not a special case here.
-    GMANVector objNormal((RtFloat)(2.0 * root.px), (RtFloat)(2.0 * root.py), (RtFloat)(-k));
-    GMANVector normal = gman::transformNormal(placement, objNormal);
+    const auto objNormal = GMANVector((RtFloat)(2.0 * root.px), (RtFloat)(2.0 * root.py), (RtFloat)(-k));
+    auto normal = gman::transformNormal(placement, objNormal);
     normal.normalize();
 
-    RtFloat const v = (z - zmin) / (zmax - zmin);
+    const auto v = (z - zmin) / (zmax - zmin);
     GMANVector objDPdu;
     GMANVector objDPdv;
     if (((RtFloat)root.px != 0.0 || (RtFloat)root.py != 0.0) && v > 0.0)
