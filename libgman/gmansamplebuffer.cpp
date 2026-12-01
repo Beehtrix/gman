@@ -21,10 +21,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <unordered_map>
+#include <vector>
 
 #include "gmancolor.h"
+#include "gmancomposite.h"
 #include "gmanerror.h"
 #include "gmanfinitecolor.h"
 #include "gmanframebuffer.h"
@@ -52,7 +56,26 @@ constexpr std::size_t kMaxSamples = std::size_t(1) << 28;
 
 constexpr RtFloat kIndexLimit = 0x1p30f;
 
+constexpr GMANColorSample kFullCoverage = 1.0;
+constexpr GMANColorSample kNoCoverage = 0.0;
+
 int indexBound(RtFloat position) { return static_cast<int>(GMANClamp<RtFloat>(position, -kIndexLimit, kIndexLimit)); }
+
+GMANColorSample clampedChannel(GMANColorSample channel) {
+  return GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(channel, kFullCoverage), kNoCoverage);
+}
+
+GMANAlpha clampedCoverage(GMANAlpha const& alpha) {
+  return GMANAlpha(clampedChannel(alpha.getRed()), clampedChannel(alpha.getGreen()), clampedChannel(alpha.getBlue()));
+}
+
+bool opaque(GMANAlpha const& clamped) {
+  return !(clamped.getRed() < kFullCoverage || clamped.getGreen() < kFullCoverage || clamped.getBlue() < kFullCoverage);
+}
+
+GMANColor asColour(GMANAlpha const& alpha) { return GMANColor(alpha.getRed(), alpha.getGreen(), alpha.getBlue()); }
+
+GMANAlpha asAlpha(GMANColor const& colour) { return GMANAlpha(colour.getRed(), colour.getGreen(), colour.getBlue()); }
 
 [[noreturn]] void refuseSampleCount() {
   throw GMANError(RIE_LIMIT, RIE_SEVERE,
@@ -117,10 +140,60 @@ bool GMANSampleBuffer::zTestAndSet(int sx, int sy, RtFloat depth, GMANColor cons
   return false;
 }
 
+bool GMANSampleBuffer::addFragment(int sx, int sy, RtFloat depth, GMANColor const& color, GMANAlpha const& alpha) {
+  const int idx = sampleIndex(sx, sy);
+  if (!(depth < sampleDepth[idx])) {
+    return false;
+  }
+
+  const auto coverage = clampedCoverage(alpha);
+  const auto colour = gman::finiteChannels(color);
+  if (!opaque(coverage)) {
+    fragments[idx].push_back({depth, colour, coverage});
+    return true;
+  }
+
+  sampleDepth[idx] = depth;
+  sampleColor[idx] = colour;
+  sampleAlpha[idx] = coverage;
+  const auto kept = fragments.find(idx);
+  if (kept == fragments.end()) {
+    return true;
+  }
+  std::erase_if(kept->second, [depth](Fragment const& fragment) { return fragment.depth >= depth; });
+  if (kept->second.empty()) {
+    fragments.erase(kept);
+  }
+  return true;
+}
+
+std::unordered_map<int, GMANSampleBuffer::Composited> GMANSampleBuffer::compositeFragments() const {
+  std::unordered_map<int, Composited> composited;
+  for (auto const& [idx, kept] : fragments) {
+    auto ordered = kept;
+    std::stable_sort(ordered.begin(), ordered.end(),
+                     [](Fragment const& a, Fragment const& b) { return a.depth < b.depth; });
+
+    gman::Composite running;
+    for (Fragment const& fragment : ordered) {
+      running = gman::composeBehind(running, fragment.colour, asColour(fragment.alpha));
+      if (gman::transmissionNegligible(running.transmission)) {
+        break;
+      }
+    }
+    if (!gman::transmissionNegligible(running.transmission)) {
+      running = gman::composeBehind(running, sampleColor[idx], asColour(sampleAlpha[idx]));
+    }
+    composited[idx] = {running.colour, asAlpha(gman::oneMinus(running.transmission)), ordered.front().depth};
+  }
+  return composited;
+}
+
 RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filterfunc, RtFloat xwidth,
                                  RtFloat ywidth) {
   const RtFloat xhalf = xwidth / 2.0;
   const RtFloat yhalf = ywidth / 2.0;
+  const auto composited = compositeFragments();
 
   for (int py = 0; py < height; py++) {
     for (int px = 0; px < width; px++) {
@@ -169,10 +242,16 @@ RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filt
           // what give every filter a support region, not the call below.
           const RtFloat filtered = filterfunc(dx, dy, xwidth, ywidth);
           const RtFloat weight = std::isfinite(filtered) ? filtered : 0.0f;
-          GMANColor weighted = sampleColor[sampleIndex(gx, gy)];
+          const int idx = sampleIndex(gx, gy);
+          GMANColor weighted = sampleColor[idx];
+          GMANAlpha weightedAlpha = sampleAlpha[idx];
+          const auto folded = composited.find(idx);
+          if (folded != composited.end()) {
+            weighted = folded->second.colour;
+            weightedAlpha = folded->second.alpha;
+          }
           weighted.scale(weight);
           sum += weighted;
-          GMANAlpha weightedAlpha = sampleAlpha[sampleIndex(gx, gy)];
           weightedAlpha.scale(weight);
           alphaSum += weightedAlpha;
           weightSum += weight;
@@ -209,6 +288,11 @@ RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filt
       }
       resolvedDepth[pixelIndex(px, py)] = pixelMinDepth;
     }
+  }
+
+  for (auto const& [idx, sample] : composited) {
+    RtFloat& depth = resolvedDepth[pixelIndex((idx % sampleWidth) / xsamples, (idx / sampleWidth) / ysamples)];
+    depth = GMANMin(depth, sample.nearest);
   }
 }
 

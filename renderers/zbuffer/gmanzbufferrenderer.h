@@ -112,8 +112,9 @@ private:
   int sampleWidth;
   int sampleHeight;
 
-  // The real per-sample visibility test and colour store; resolved into
-  // frameBuffer, and into zbuffer below, at the end of render().
+  // Each sample's nearest opaque surface and the partly opaque surfaces in
+  // front of it, composited and resolved into frameBuffer, and into zbuffer
+  // below, at the end of render().
   std::unique_ptr<GMANSampleBuffer> sampleBuffer;
 
   // The frame buffer holds only the CropWindow rectangle, but

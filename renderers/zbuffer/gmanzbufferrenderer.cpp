@@ -29,6 +29,7 @@
 #include "gmanarealightwarning.h"
 #include "gmanattributes.h"
 #include "gmanbody.h"
+#include "gmancolor.h"
 #include "gmanface.h"
 #include "gmanframebuffer.h"
 #include "gmanlog.h"
@@ -49,6 +50,17 @@
 #include "gmanworld.h"
 #include "gmanzbufferrenderer.h"
 #include "ri.h"
+
+namespace {
+
+constexpr GMANColorSample kFullCoverage = 1.0;
+
+bool partlyOpaque(GMANAlpha const& clampedAlpha) {
+  return clampedAlpha.getRed() < kFullCoverage || clampedAlpha.getGreen() < kFullCoverage ||
+         clampedAlpha.getBlue() < kFullCoverage;
+}
+
+} // namespace
 
 // A pending area light is tagged only when RiIlluminate leaves it on
 // (gman::appearanceOf's own rule); attr is always the current GMANAttributes
@@ -517,10 +529,16 @@ void GMANZBufferRenderer::drawEdgeList(void) {
           GMANAlpha clampedAlpha(GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getRed(), 1.0), 0.0),
                                  GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getGreen(), 1.0), 0.0),
                                  GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getBlue(), 1.0), 0.0));
-          // The real per-sample visibility test: closer samples overwrite,
-          // farther ones are dropped, exactly as the old per-pixel zbuffer
-          // test did -- just at sample, not pixel, resolution.
-          sampleBuffer->zTestAndSet(x, y, iz, ic, clampedAlpha);
+          // The real per-sample visibility test: a closer opaque fragment
+          // overwrites the sample, a farther one is dropped, and a partly
+          // opaque one in front of the sample's opaque surface is kept for
+          // the sample buffer to composite at resolve. A partly opaque
+          // fragment is not written at the span's closing column ex, so
+          // facets that share an edge write its column once, from the facet
+          // on its right.
+          if (x < ex || !partlyOpaque(clampedAlpha)) {
+            sampleBuffer->addFragment(x, y, iz, ic, clampedAlpha);
+          }
         }
 
         // update pixel info
