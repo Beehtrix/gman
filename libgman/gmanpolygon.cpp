@@ -70,11 +70,14 @@ std::string_view storageClassName(GMANTokenEntry::TokenClass storage) {
 namespace gman {
 
 RtFloat boundingBoxExtent(std::vector<GMANPoint> const& ring) {
-  RtFloat minX = ring[0].getX(), maxX = minX;
-  RtFloat minY = ring[0].getY(), maxY = minY;
-  RtFloat minZ = ring[0].getZ(), maxZ = minZ;
-  for (std::size_t i = 1; i < ring.size(); i++) {
-    GMANPoint const& pt = ring[i];
+  auto minX = ring[0].getX();
+  auto maxX = minX;
+  auto minY = ring[0].getY();
+  auto maxY = minY;
+  auto minZ = ring[0].getZ();
+  auto maxZ = minZ;
+  for (auto i = std::size_t{1}; i < ring.size(); i++) {
+    auto const& pt = ring[i];
     if (pt.getX() < minX)
       minX = pt.getX();
     if (pt.getX() > maxX)
@@ -88,7 +91,7 @@ RtFloat boundingBoxExtent(std::vector<GMANPoint> const& ring) {
     if (pt.getZ() > maxZ)
       maxZ = pt.getZ();
   }
-  RtFloat extent = maxX - minX;
+  auto extent = maxX - minX;
   if (maxY - minY > extent)
     extent = maxY - minY;
   if (maxZ - minZ > extent)
@@ -97,11 +100,11 @@ RtFloat boundingBoxExtent(std::vector<GMANPoint> const& ring) {
 }
 
 GMANVector newellNormal(std::vector<GMANPoint> const& ring) {
-  GMANVector sum;
-  std::size_t const n = ring.size();
-  for (std::size_t i = 0; i < n; i++) {
-    GMANPoint const& cur = ring[i];
-    GMANPoint const& next = ring[(i + 1) % n];
+  auto sum = GMANVector();
+  const auto n = ring.size();
+  for (auto i = std::size_t{0}; i < n; i++) {
+    auto const& cur = ring[i];
+    auto const& next = ring[(i + 1) % n];
     sum = GMANVector(sum.getX() + (cur.getY() - next.getY()) * (cur.getZ() + next.getZ()),
                      sum.getY() + (cur.getZ() - next.getZ()) * (cur.getX() + next.getX()),
                      sum.getZ() + (cur.getX() - next.getX()) * (cur.getY() + next.getY()));
@@ -113,11 +116,11 @@ bool isDegeneratePolygon(std::vector<GMANPoint> const& ring) {
   if (ring.size() < 3) {
     return true;
   }
-  RtFloat const extent = boundingBoxExtent(ring);
+  const auto extent = boundingBoxExtent(ring);
   if (extent == (RtFloat)0.0) {
     return true; // every vertex identical: degenerate by definition
   }
-  GMANVector normal = newellNormal(ring);
+  auto normal = newellNormal(ring);
   return normal.magnitude() < kDegeneracyTolerance * extent * extent;
 }
 
@@ -128,14 +131,14 @@ GMANDictionary& standardDictionary() {
 
 std::vector<std::pair<RtFloat, RtFloat>> polygonTexCoords(GMANParameterList const& pl, RtFloat const* p,
                                                           std::size_t count) {
-  RtFloat* sArr = gman::floatArray(pl, RI_S);
-  RtFloat* tArr = gman::floatArray(pl, RI_T);
-  RtFloat* stArr = gman::floatArray(pl, RI_ST);
+  auto* sArr = gman::floatArray(pl, RI_S);
+  auto* tArr = gman::floatArray(pl, RI_T);
+  auto* stArr = gman::floatArray(pl, RI_ST);
 
-  std::vector<std::pair<RtFloat, RtFloat>> coords(count);
-  for (std::size_t i = 0; i < count; i++) {
-    RtFloat s = p[3 * i];
-    RtFloat t = p[3 * i + 1];
+  auto coords = std::vector<std::pair<RtFloat, RtFloat>>(count);
+  for (auto i = std::size_t{0}; i < count; i++) {
+    auto s = p[3 * i];
+    auto t = p[3 * i + 1];
     if (stArr) {
       s = stArr[2 * i];
       t = stArr[2 * i + 1];
@@ -153,7 +156,7 @@ std::vector<std::pair<RtFloat, RtFloat>> polygonTexCoords(GMANParameterList cons
 
 std::vector<GMANVector> cameraSpacePointNormals(GMANParameterList const& parameters, std::size_t pointCount,
                                                 GMANTransform const& t) {
-  std::optional<GMANTokenEntry::TokenClass> const storage = parameters.storageClass(RI_N);
+  const auto storage = parameters.storageClass(RI_N);
   if (!storage) {
     return {};
   }
@@ -161,19 +164,19 @@ std::vector<GMANVector> cameraSpacePointNormals(GMANParameterList const& paramet
     warning("Polygon \"N\" is {}, not vertex or varying: shading flat.", storageClassName(*storage));
     return {};
   }
-  std::span<RtFloat const> const n = parameters.floats(RI_N);
+  const auto n = parameters.floats(RI_N);
   if (n.size() != 3 * pointCount) {
     warning("Polygon \"N\" holds {} floats, {} expected for {} points: shading flat.", n.size(), 3 * pointCount,
             pointCount);
     return {};
   }
-  std::optional<gman::InvertibleMatrix> const placement = gman::InvertibleMatrix::of(t.interpolate(0.0));
+  const auto placement = gman::InvertibleMatrix::of(t.interpolate(0.0));
   if (!placement) {
     return {};
   }
 
-  std::vector<GMANVector> normals(pointCount);
-  for (std::size_t i = 0; i < pointCount; i++) {
+  auto normals = std::vector<GMANVector>(pointCount);
+  for (auto i = std::size_t{0}; i < pointCount; i++) {
     normals[i] = gman::transformNormal(*placement, GMANVector(n[3 * i], n[3 * i + 1], n[3 * i + 2]));
     normals[i].normalize();
   }

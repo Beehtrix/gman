@@ -553,7 +553,7 @@ template <class WeightOf>
 std::optional<Pick> pickByWeight(std::size_t count, WideReal total, WideReal u, WeightOf const& weightOf) {
   const auto target = u * total;
   auto lower = WideReal{0.0};
-  std::optional<Pick> pick;
+  auto pick = std::optional<Pick>();
   for (auto i = std::size_t{0}; i < count; ++i) {
     const auto weight = weightOf(i);
     if (!(weight > 0.0)) {
@@ -820,7 +820,7 @@ std::optional<SphereCone> sphereCone(WideVector const& q, WideReal radius) {
   if (!heading) {
     return std::nullopt;
   }
-  SphereCone cone;
+  auto cone = SphereCone();
   cone.outward = heading->direction;
   cone.distance = heading->length;
   const auto sinSquared = (radius / cone.distance) * (radius / cone.distance);
@@ -1008,7 +1008,7 @@ std::optional<EmitterDraw> drawMeshPoint(GMANRayPolygonMesh const& mesh, RtFloat
     return std::nullopt;
   }
 
-  EmitterDraw draw;
+  auto draw = EmitterDraw();
   draw.point = pointInTriangle(loop[0], loop[trianglePick->index + 1], loop[trianglePick->index + 2],
                                trianglePick->fraction, u2);
   draw.normal = face.getPlaneNormal();
@@ -1030,10 +1030,10 @@ std::optional<EmitterDraw> drawEmitterPoint(Emitter const& emitter, RtFloat u1, 
   }
   auto const& objectToCamera = *placement;
 
-  GMANVector objectNormal;
+  auto objectNormal = GMANVector();
   const auto objectPoint = emittingShapeSamplePoint(*emitter.shape, u1, u2, objectNormal);
 
-  EmitterDraw draw;
+  auto draw = EmitterDraw();
   placeEmitterPoint(objectToCamera, objectPoint, objectNormal, draw.point, draw.normal);
   emittingShapeArea(*emitter.shape, draw.area);
   draw.jacobian = areaJacobian(objectToCamera, objectNormal);
@@ -1043,7 +1043,7 @@ std::optional<EmitterDraw> drawEmitterPoint(Emitter const& emitter, RtFloat u1, 
 // The draw sample() answers when it places nothing: every field zero, Cl
 // black and pdf 0.
 EmitterSample zeroSample() {
-  EmitterSample result;
+  auto result = EmitterSample();
   result.wi = GMANVector(0.0f, 0.0f, 0.0f);
   result.distance = 0.0f;
   result.shadowTarget = GMANPoint(0.0f, 0.0f, 0.0f);
@@ -1270,7 +1270,7 @@ RtFloat spherePdf(Emitter const& emitter, GMANRaySphere const& sphere, GMANPoint
 // Every field zero, Le black and pdf 0, for a singular placement or a polygon
 // mesh with no area.
 EmitterPoint samplePointArea(Emitter const& emitter, RtFloat u1, RtFloat u2) {
-  EmitterPoint result;
+  auto result = EmitterPoint();
   result.point = GMANPoint(0.0f, 0.0f, 0.0f);
   result.normal = GMANNormal(0.0f, 0.0f, 0.0f);
   result.Le = GMANColor(0.0f, 0.0f, 0.0f);
@@ -1319,9 +1319,9 @@ std::optional<RtFloat> areaEmitterPower(GMANRayPrimitive const& shape, GMANLight
 } // namespace
 
 std::vector<Emitter> emitters(GMANWorld const& world, std::size_t* ambientCount) {
-  std::vector<Emitter> result;
-  std::vector<GMANLight const*> deltaSeen;
-  std::vector<GMANLight const*> ambientSeen;
+  auto result = std::vector<Emitter>();
+  auto deltaSeen = std::vector<GMANLight const*>();
+  auto ambientSeen = std::vector<GMANLight const*>();
   auto ineligibleCount = std::size_t{0};
 
   for (auto const& primitive : world.ofType<GMANRayPrimitive>()) {
@@ -1378,9 +1378,9 @@ EmitterSample sample(Emitter const& emitter, GMANPoint const& p, RtFloat u1, RtF
     return sampleArea(emitter, p, u1, u2);
   }
 
-  EmitterSample result;
-  GMANVector l;
-  GMANColor cl;
+  auto result = EmitterSample();
+  auto l = GMANVector();
+  auto cl = GMANColor();
   emitter.light->sample(p, l, cl);
   if (emitter.light->getType() == GMAN_LIGHT_DISTANT) {
     result.distance = RI_INFINITY;
@@ -1430,7 +1430,7 @@ EmitterPoint samplePoint(Emitter const& emitter, RtFloat u1, RtFloat u2) {
     return samplePointArea(emitter, u1, u2);
   }
 
-  EmitterPoint result;
+  auto result = EmitterPoint();
   result.isDelta = true;
   result.Le = emitter.light->getCl();
   result.pdf = 1.0f;
@@ -1455,7 +1455,7 @@ RtFloat lightChoiceWeight(Emitter const& emitter, GMANPoint const& p) {
     return (std::isfinite(mean) && mean > 0.0f) ? mean : 0.0f;
   }
 
-  GMANPoint centre;
+  auto centre = GMANPoint();
   auto radius = RtFloat{0.0f};
   if (!emittingShapeCentreAndRadius(*emitter.shape, centre, radius)) {
     return 0.0f;

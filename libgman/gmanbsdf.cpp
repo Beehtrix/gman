@@ -113,7 +113,7 @@ RtFloat lambertPdf(RtFloat cosThetaO, RtFloat cosThetaI) {
 
 // A cosine-weighted direction about the normal, mirrored to wo's side.
 GMANVector lambertSample(TangentFrame const& frame, RtFloat cosThetaO, RtFloat u1, RtFloat u2) {
-  GMANVector local = cosineHemisphere(u1, u2);
+  auto local = cosineHemisphere(u1, u2);
   if (cosThetaO < 0.0f) {
     local = local.withZ(-local.getZ());
   }
@@ -127,9 +127,9 @@ GMANVector lambertSample(TangentFrame const& frame, RtFloat cosThetaO, RtFloat u
 // before the cosine itself does, sending Lambda to infinity; ggxEval
 // guards the resulting zero G2.
 RtFloat ggxLambda(RtFloat alpha, GMANVector const& local) {
-  RtFloat const cosTheta = local.getZ();
-  RtFloat const sinTheta2 = local.getX() * local.getX() + local.getY() * local.getY();
-  RtFloat const tanTheta2 = sinTheta2 / (cosTheta * cosTheta);
+  const auto cosTheta = local.getZ();
+  const auto sinTheta2 = local.getX() * local.getX() + local.getY() * local.getY();
+  const auto tanTheta2 = sinTheta2 / (cosTheta * cosTheta);
   return 0.5f * (-1.0f + std::sqrt(1.0f + alpha * alpha * tanTheta2));
 }
 
@@ -142,38 +142,38 @@ struct GGXGeometry {
 };
 
 GGXGeometry ggxGeometry(RtFloat alpha, GMANVector const& woLocal, GMANVector const& wiLocal) {
-  GMANVector h = woLocal + wiLocal;
+  auto h = woLocal + wiLocal;
   h.normalize();
-  RtFloat const cosThetaH = h.getZ();
-  RtFloat const alpha2 = alpha * alpha;
-  RtFloat const denom = cosThetaH * cosThetaH * (alpha2 - 1.0f) + 1.0f;
-  RtFloat const d = alpha2 * std::numbers::inv_pi_v<RtFloat> / (denom * denom);
+  const auto cosThetaH = h.getZ();
+  const auto alpha2 = alpha * alpha;
+  const auto denom = cosThetaH * cosThetaH * (alpha2 - 1.0f) + 1.0f;
+  const auto d = alpha2 * std::numbers::inv_pi_v<RtFloat> / (denom * denom);
   return {d, ggxLambda(alpha, woLocal), ggxLambda(alpha, wiLocal)};
 }
 
 GMANColor ggxEval(Lobe const& lobe, GMANVector const& woLocal, GMANVector const& wiLocal) {
-  RtFloat const cosThetaO = woLocal.getZ();
-  RtFloat const cosThetaI = wiLocal.getZ();
+  const auto cosThetaO = woLocal.getZ();
+  const auto cosThetaI = wiLocal.getZ();
   if (!(cosThetaO > 0.0f) || !(cosThetaI > 0.0f)) {
     return GMANColor(0.0f, 0.0f, 0.0f);
   }
-  GGXGeometry const g = ggxGeometry(lobe.alpha, woLocal, wiLocal);
-  RtFloat const g2 = 1.0f / (1.0f + g.lambdaO + g.lambdaI);
+  const auto g = ggxGeometry(lobe.alpha, woLocal, wiLocal);
+  const auto g2 = 1.0f / (1.0f + g.lambdaO + g.lambdaI);
   if (!(g2 > 0.0f)) {
     return GMANColor(0.0f, 0.0f, 0.0f);
   }
-  RtFloat const factor = g.d * g2 / (4.0f * cosThetaO * cosThetaI);
+  const auto factor = g.d * g2 / (4.0f * cosThetaO * cosThetaI);
   return GMANColor(lobe.weight.getRed() * factor, lobe.weight.getGreen() * factor, lobe.weight.getBlue() * factor);
 }
 
 RtFloat ggxPdf(Lobe const& lobe, GMANVector const& woLocal, GMANVector const& wiLocal) {
-  RtFloat const cosThetaO = woLocal.getZ();
-  RtFloat const cosThetaI = wiLocal.getZ();
+  const auto cosThetaO = woLocal.getZ();
+  const auto cosThetaI = wiLocal.getZ();
   if (!(cosThetaO > 0.0f) || !(cosThetaI > 0.0f)) {
     return 0.0f;
   }
-  GGXGeometry const g = ggxGeometry(lobe.alpha, woLocal, wiLocal);
-  RtFloat const g1O = 1.0f / (1.0f + g.lambdaO);
+  const auto g = ggxGeometry(lobe.alpha, woLocal, wiLocal);
+  const auto g1O = 1.0f / (1.0f + g.lambdaO);
   return g1O * g.d / (4.0f * cosThetaO);
 }
 
@@ -182,25 +182,25 @@ RtFloat ggxPdf(Lobe const& lobe, GMANVector const& woLocal, GMANVector const& wi
 // entirely in woLocal's own frame: stretch wo into the hemisphere the
 // distribution is uniform on, sample a disk, and unstretch back.
 GMANVector ggxVisibleNormal(GMANVector const& woLocal, RtFloat alpha, RtFloat u1, RtFloat u2) {
-  GMANVector vh(alpha * woLocal.getX(), alpha * woLocal.getY(), woLocal.getZ());
+  auto vh = GMANVector(alpha * woLocal.getX(), alpha * woLocal.getY(), woLocal.getZ());
   vh.normalize();
 
-  RtFloat const lengthSq = vh.getX() * vh.getX() + vh.getY() * vh.getY();
-  GMANVector const t1 = lengthSq > 0.0f ? GMANVector(-vh.getY(), vh.getX(), 0.0f) * (1.0f / std::sqrt(lengthSq))
-                                        : GMANVector(1.0f, 0.0f, 0.0f);
-  GMANVector const t2 = vh.cross(t1);
+  const auto lengthSq = vh.getX() * vh.getX() + vh.getY() * vh.getY();
+  const auto t1 = lengthSq > 0.0f ? GMANVector(-vh.getY(), vh.getX(), 0.0f) * (1.0f / std::sqrt(lengthSq))
+                                  : GMANVector(1.0f, 0.0f, 0.0f);
+  const auto t2 = vh.cross(t1);
 
-  RtFloat const r = std::sqrt(u1);
-  RtFloat const phi = kTwoPi * u2;
-  RtFloat const t1Coord = r * std::cos(phi);
-  RtFloat t2Coord = r * std::sin(phi);
-  RtFloat const s = 0.5f * (1.0f + vh.getZ());
+  const auto r = std::sqrt(u1);
+  const auto phi = kTwoPi * u2;
+  const auto t1Coord = r * std::cos(phi);
+  auto t2Coord = r * std::sin(phi);
+  const auto s = 0.5f * (1.0f + vh.getZ());
   t2Coord = (1.0f - s) * std::sqrt(std::fmax(0.0f, 1.0f - t1Coord * t1Coord)) + s * t2Coord;
 
-  RtFloat const nz = std::sqrt(std::fmax(0.0f, 1.0f - t1Coord * t1Coord - t2Coord * t2Coord));
-  GMANVector const nh = t1 * t1Coord + t2 * t2Coord + vh * nz;
+  const auto nz = std::sqrt(std::fmax(0.0f, 1.0f - t1Coord * t1Coord - t2Coord * t2Coord));
+  const auto nh = t1 * t1Coord + t2 * t2Coord + vh * nz;
 
-  GMANVector ne(alpha * nh.getX(), alpha * nh.getY(), std::fmax(0.0f, nh.getZ()));
+  auto ne = GMANVector(alpha * nh.getX(), alpha * nh.getY(), std::fmax(0.0f, nh.getZ()));
   ne.normalize();
   return ne;
 }
@@ -208,9 +208,9 @@ GMANVector ggxVisibleNormal(GMANVector const& woLocal, RtFloat alpha, RtFloat u1
 // wo reflected about a visible-normal draw, in world space; may land below
 // wo's own horizon, which BSDF::sample's generic side test catches.
 GMANVector ggxSample(TangentFrame const& frame, GMANVector const& woLocal, RtFloat alpha, RtFloat u1, RtFloat u2) {
-  GMANVector const hLocal = ggxVisibleNormal(woLocal, alpha, u1, u2);
-  RtFloat const woDotH = woLocal.dot(hLocal);
-  GMANVector const wiLocal = hLocal * (2.0f * woDotH) - woLocal;
+  const auto hLocal = ggxVisibleNormal(woLocal, alpha, u1, u2);
+  const auto woDotH = woLocal.dot(hLocal);
+  const auto wiLocal = hLocal * (2.0f * woDotH) - woLocal;
   return frame.toWorld(wiLocal);
 }
 
@@ -238,8 +238,8 @@ struct DielectricGeometry {
 };
 
 DielectricGeometry dielectricGeometry(GMANVector const& normal, GMANVector const& wo, RtFloat eta) {
-  RtFloat const cosWoN = normal.dot(wo);
-  bool const entering = cosWoN > 0.0f;
+  const auto cosWoN = normal.dot(wo);
+  const auto entering = cosWoN > 0.0f;
   return {entering ? 1.0f : eta, entering ? eta : 1.0f, entering ? normal : -normal, std::fabs(cosWoN)};
 }
 
@@ -253,15 +253,15 @@ struct FresnelResult {
 };
 
 FresnelResult dielectricFresnel(RtFloat etaO, RtFloat etaI, RtFloat cosThetaO) {
-  RtFloat const sinThetaO2 = std::fmax(0.0f, 1.0f - cosThetaO * cosThetaO);
-  RtFloat const ratio = etaO / etaI;
-  RtFloat const sinThetaT2 = ratio * ratio * sinThetaO2;
+  const auto sinThetaO2 = std::fmax(0.0f, 1.0f - cosThetaO * cosThetaO);
+  const auto ratio = etaO / etaI;
+  const auto sinThetaT2 = ratio * ratio * sinThetaO2;
   if (sinThetaT2 >= 1.0f) {
     return {1.0f, 0.0f};
   }
-  RtFloat const cosThetaT = std::sqrt(1.0f - sinThetaT2);
-  RtFloat const rs = (etaO * cosThetaO - etaI * cosThetaT) / (etaO * cosThetaO + etaI * cosThetaT);
-  RtFloat const rp = (etaI * cosThetaO - etaO * cosThetaT) / (etaI * cosThetaO + etaO * cosThetaT);
+  const auto cosThetaT = std::sqrt(1.0f - sinThetaT2);
+  const auto rs = (etaO * cosThetaO - etaI * cosThetaT) / (etaO * cosThetaO + etaI * cosThetaT);
+  const auto rp = (etaI * cosThetaO - etaO * cosThetaT) / (etaI * cosThetaO + etaO * cosThetaT);
   return {0.5f * (rs * rs + rp * rp), cosThetaT};
 }
 
@@ -277,8 +277,8 @@ GMANVector refractAbout(GMANVector const& nOriented, GMANVector const& wo, RtFlo
 // |cosThetaI| report.
 BSDFSample deltaReflect(GMANVector const& normal, GMANVector const& wo, RtFloat cosThetaO, GMANColor const& c,
                         RtFloat pdf, std::size_t lobeIndex) {
-  GMANVector const wi = reflectAbout(normal, wo, cosThetaO);
-  RtFloat const cosThetaI = normal.dot(wi);
+  const auto wi = reflectAbout(normal, wo, cosThetaO);
+  const auto cosThetaI = normal.dot(wi);
   if (!sameSide(cosThetaO, cosThetaI) || !(std::fabs(cosThetaI) > 0.0f)) {
     return failedSample();
   }
@@ -296,8 +296,8 @@ BSDFSample mirrorSample(GMANVector const& normal, GMANVector const& wo, RtFloat 
 // black fails the draw.
 BSDFSample dielectricSample(GMANVector const& normal, GMANVector const& wo, RtFloat cosThetaO, Lobe const& lobe,
                             RtFloat lobeU1, RtFloat pChosen, std::size_t lobeIndex) {
-  DielectricGeometry const geo = dielectricGeometry(normal, wo, lobe.eta);
-  FresnelResult const fresnel = dielectricFresnel(geo.etaO, geo.etaI, geo.cosThetaO);
+  const auto geo = dielectricGeometry(normal, wo, lobe.eta);
+  const auto fresnel = dielectricFresnel(geo.etaO, geo.etaI, geo.cosThetaO);
   if (lobeU1 < fresnel.reflectance) {
     if (isBlack(lobe.weight)) {
       return failedSample();
@@ -308,14 +308,14 @@ BSDFSample dielectricSample(GMANVector const& normal, GMANVector const& wo, RtFl
   if (isBlack(lobe.transmitWeight)) {
     return failedSample();
   }
-  RtFloat const ratio = geo.etaO / geo.etaI;
-  GMANVector const wi = refractAbout(geo.nOriented, wo, ratio, geo.cosThetaO, fresnel.cosThetaT);
-  RtFloat const cosThetaI = normal.dot(wi);
+  const auto ratio = geo.etaO / geo.etaI;
+  const auto wi = refractAbout(geo.nOriented, wo, ratio, geo.cosThetaO, fresnel.cosThetaT);
+  const auto cosThetaI = normal.dot(wi);
   if (!oppositeSide(cosThetaO, cosThetaI) || !(std::fabs(cosThetaI) > 0.0f)) {
     return failedSample();
   }
-  RtFloat const scale = ratio * ratio;
-  RtFloat const transmitted = 1.0f - fresnel.reflectance;
+  const auto scale = ratio * ratio;
+  const auto transmitted = 1.0f - fresnel.reflectance;
   return {wi, overAbsCos(scaledColor(lobe.transmitWeight, transmitted * scale), cosThetaI), pChosen * transmitted, true,
           lobeIndex};
 }
@@ -371,8 +371,8 @@ Lobe const& BSDF::lobe(std::size_t index) const {
 }
 
 GMANColor BSDF::rhoD() const {
-  GMANColor sum(0.0f, 0.0f, 0.0f);
-  for (std::size_t i = 0; i < count; ++i) {
+  auto sum = GMANColor(0.0f, 0.0f, 0.0f);
+  for (auto i = std::size_t{0}; i < count; ++i) {
     if (lobes[i].kind == LobeKind::lambert) {
       sum += lobes[i].weight;
     }
@@ -381,13 +381,13 @@ GMANColor BSDF::rhoD() const {
 }
 
 GMANColor BSDF::eval(GMANVector const& wo, GMANVector const& wi) const {
-  RtFloat const cosThetaO = normal.dot(wo);
-  RtFloat const cosThetaI = normal.dot(wi);
-  TangentFrame const frame = tangentFrame(flipToSide(normal, wo));
-  GMANVector const woLocal = frame.toLocal(wo);
-  GMANVector const wiLocal = frame.toLocal(wi);
-  GMANColor sum(0.0f, 0.0f, 0.0f);
-  for (std::size_t i = 0; i < count; ++i) {
+  const auto cosThetaO = normal.dot(wo);
+  const auto cosThetaI = normal.dot(wi);
+  const auto frame = tangentFrame(flipToSide(normal, wo));
+  const auto woLocal = frame.toLocal(wo);
+  const auto wiLocal = frame.toLocal(wi);
+  auto sum = GMANColor(0.0f, 0.0f, 0.0f);
+  for (auto i = std::size_t{0}; i < count; ++i) {
     switch (lobes[i].kind) {
     case LobeKind::lambert:
       sum += lambertEval(lobes[i], cosThetaO, cosThetaI);
@@ -404,18 +404,18 @@ GMANColor BSDF::eval(GMANVector const& wo, GMANVector const& wi) const {
 }
 
 RtFloat BSDF::pdf(GMANVector const& wo, GMANVector const& wi) const {
-  RtFloat const total = totalSelectionWeight();
+  const auto total = totalSelectionWeight();
   if (!(total > 0.0f)) {
     return 0.0f;
   }
-  RtFloat const cosThetaO = normal.dot(wo);
-  RtFloat const cosThetaI = normal.dot(wi);
-  TangentFrame const frame = tangentFrame(flipToSide(normal, wo));
-  GMANVector const woLocal = frame.toLocal(wo);
-  GMANVector const wiLocal = frame.toLocal(wi);
-  RtFloat mixture = 0.0f;
-  for (std::size_t i = 0; i < count; ++i) {
-    RtFloat const probability = selectionWeight(i) / total;
+  const auto cosThetaO = normal.dot(wo);
+  const auto cosThetaI = normal.dot(wi);
+  const auto frame = tangentFrame(flipToSide(normal, wo));
+  const auto woLocal = frame.toLocal(wo);
+  const auto wiLocal = frame.toLocal(wi);
+  auto mixture = 0.0f;
+  for (auto i = std::size_t{0}; i < count; ++i) {
+    const auto probability = selectionWeight(i) / total;
     switch (lobes[i].kind) {
     case LobeKind::lambert:
       mixture += probability * lambertPdf(cosThetaO, cosThetaI);
@@ -432,21 +432,21 @@ RtFloat BSDF::pdf(GMANVector const& wo, GMANVector const& wi) const {
 }
 
 BSDFSample BSDF::sample(GMANVector const& wo, RtFloat u1, RtFloat u2) const {
-  RtFloat const total = totalSelectionWeight();
-  RtFloat const cosThetaO = normal.dot(wo);
+  const auto total = totalSelectionWeight();
+  const auto cosThetaO = normal.dot(wo);
   if (!(total > 0.0f) || !(std::fabs(cosThetaO) > 0.0f)) {
     return failedSample();
   }
   auto const [chosen, lobeU1] = pickLobe(u1, total);
-  Lobe const& lobe = lobes[chosen];
-  RtFloat const pChosen = selectionWeight(chosen) / total;
+  auto const& lobe = lobes[chosen];
+  const auto pChosen = selectionWeight(chosen) / total;
   // A non-delta draw's trailing report: eval and pdf at the drawn wi,
   // failing where wi lands off wo's side or the density is non-positive.
   auto const finishNonDelta = [&](GMANVector const& wi) -> BSDFSample {
     if (!sameSide(cosThetaO, normal.dot(wi))) {
       return failedSample();
     }
-    RtFloat const density = pdf(wo, wi);
+    const auto density = pdf(wo, wi);
     if (!(density > 0.0f)) {
       return failedSample();
     }
@@ -456,7 +456,7 @@ BSDFSample BSDF::sample(GMANVector const& wo, RtFloat u1, RtFloat u2) const {
   case LobeKind::lambert:
     return finishNonDelta(lambertSample(tangentFrame(normal), cosThetaO, lobeU1, u2));
   case LobeKind::ggx: {
-    TangentFrame const frame = tangentFrame(flipToSide(normal, wo));
+    const auto frame = tangentFrame(flipToSide(normal, wo));
     return finishNonDelta(ggxSample(frame, frame.toLocal(wo), lobe.alpha, lobeU1, u2));
   }
   case LobeKind::mirror:
@@ -468,25 +468,25 @@ BSDFSample BSDF::sample(GMANVector const& wo, RtFloat u1, RtFloat u2) const {
 }
 
 GMANColor BSDF::shadowTransmittance(GMANVector const& w) const {
-  RtFloat const cosTheta = std::fabs(normal.dot(w));
-  GMANColor sum(0.0f, 0.0f, 0.0f);
-  for (std::size_t i = 0; i < count; ++i) {
+  const auto cosTheta = std::fabs(normal.dot(w));
+  auto sum = GMANColor(0.0f, 0.0f, 0.0f);
+  for (auto i = std::size_t{0}; i < count; ++i) {
     if (lobes[i].kind != LobeKind::dielectric) {
       continue;
     }
-    FresnelResult const fresnel = dielectricFresnel(1.0f, lobes[i].eta, cosTheta);
+    const auto fresnel = dielectricFresnel(1.0f, lobes[i].eta, cosTheta);
     sum += scaledColor(lobes[i].transmitWeight, 1.0f - fresnel.reflectance);
   }
   return sum;
 }
 
 std::pair<std::size_t, RtFloat> BSDF::pickLobe(RtFloat u1, RtFloat total) const {
-  RtFloat const target = u1 * total;
-  std::size_t chosen = 0;
-  RtFloat shareStart = 0.0f;
-  RtFloat shareEnd = 0.0f;
-  for (std::size_t i = 0; i < count; ++i) {
-    RtFloat const share = selectionWeight(i);
+  const auto target = u1 * total;
+  auto chosen = std::size_t{0};
+  auto shareStart = 0.0f;
+  auto shareEnd = 0.0f;
+  for (auto i = std::size_t{0}; i < count; ++i) {
+    const auto share = selectionWeight(i);
     if (!(share > 0.0f)) {
       continue;
     }
@@ -497,7 +497,7 @@ std::pair<std::size_t, RtFloat> BSDF::pickLobe(RtFloat u1, RtFloat total) const 
       break;
     }
   }
-  RtFloat const remapped = (target - shareStart) / selectionWeight(chosen);
+  const auto remapped = (target - shareStart) / selectionWeight(chosen);
   return {chosen, std::fmin(std::fmax(remapped, 0.0f), std::nextafter(1.0f, 0.0f))};
 }
 
@@ -511,8 +511,8 @@ RtFloat BSDF::selectionWeight(std::size_t index) const {
 }
 
 RtFloat BSDF::totalSelectionWeight() const {
-  RtFloat total = 0.0f;
-  for (std::size_t i = 0; i < count; ++i) {
+  auto total = 0.0f;
+  for (auto i = std::size_t{0}; i < count; ++i) {
     total += selectionWeight(i);
   }
   return total;
@@ -531,7 +531,7 @@ struct UnitVector {
 };
 
 UnitVector unitOf(double x, double y, double z) {
-  double const length = std::sqrt(x * x + y * y + z * z);
+  const auto length = std::sqrt(x * x + y * y + z * z);
   if (!(length >= std::numeric_limits<double>::min())) {
     return {0.0, 0.0, 0.0, false};
   }
@@ -550,15 +550,15 @@ double dotOf(UnitVector const& a, UnitVector const& b) { return a.x * b.x + a.y 
 } // namespace
 
 RtFloat bumpShadowing(GMANVector const& baseNormal, GMANVector const& shadingNormal, GMANVector const& w) {
-  UnitVector const base = unitOf(baseNormal);
-  UnitVector const shading = unitOf(shadingNormal);
+  const auto base = unitOf(baseNormal);
+  const auto shading = unitOf(shadingNormal);
   if (!base.valid || !shading.valid) {
     return 1.0f;
   }
 
-  double const baseDotShading = dotOf(base, shading);
-  double const turn = baseDotShading < 0.0 ? -1.0 : 1.0;
-  double const alignment = turn * baseDotShading;
+  const auto baseDotShading = dotOf(base, shading);
+  const auto turn = baseDotShading < 0.0 ? -1.0 : 1.0;
+  const auto alignment = turn * baseDotShading;
   if (alignment >= kParallelNormals) {
     return 1.0f;
   }
@@ -566,12 +566,12 @@ RtFloat bumpShadowing(GMANVector const& baseNormal, GMANVector const& shadingNor
     return 0.0f;
   }
 
-  double const shadingDotW = dotOf(shading, w);
+  const auto shadingDotW = dotOf(shading, w);
   if (shadingDotW == 0.0) {
     return 1.0f;
   }
 
-  double const g = turn * dotOf(base, w) / (shadingDotW * alignment);
+  const auto g = turn * dotOf(base, w) / (shadingDotW * alignment);
   if (!(g > 0.0)) {
     return 0.0f;
   }
@@ -582,39 +582,39 @@ RtFloat bumpShadowing(GMANVector const& baseNormal, GMANVector const& shadingNor
 }
 
 GMANVector ensureValidReflection(GMANVector const& Ng, GMANVector const& wo, GMANVector const& N) {
-  UnitVector const geometric = unitOf(Ng);
-  UnitVector const toViewer = unitOf(wo);
-  UnitVector const shading = unitOf(N);
+  const auto geometric = unitOf(Ng);
+  const auto toViewer = unitOf(wo);
+  const auto shading = unitOf(N);
   if (!geometric.valid || !toViewer.valid || !shading.valid) {
     return N;
   }
 
-  double const viewerSide = dotOf(geometric, toViewer) < 0.0 ? -1.0 : 1.0;
-  UnitVector const up{viewerSide * geometric.x, viewerSide * geometric.y, viewerSide * geometric.z, true};
-  double const shadingSide = dotOf(up, shading) < 0.0 ? -1.0 : 1.0;
-  UnitVector const n{shadingSide * shading.x, shadingSide * shading.y, shadingSide * shading.z, true};
+  const auto viewerSide = dotOf(geometric, toViewer) < 0.0 ? -1.0 : 1.0;
+  const auto up = UnitVector{viewerSide * geometric.x, viewerSide * geometric.y, viewerSide * geometric.z, true};
+  const auto shadingSide = dotOf(up, shading) < 0.0 ? -1.0 : 1.0;
+  const auto n = UnitVector{shadingSide * shading.x, shadingSide * shading.y, shadingSide * shading.z, true};
 
-  double const viewElevation = dotOf(up, toViewer);
-  double const threshold = std::fmin(0.9 * viewElevation, kMinReflectionElevation);
-  double const reflectedElevation = 2.0 * dotOf(n, toViewer) * dotOf(n, up) - viewElevation;
+  const auto viewElevation = dotOf(up, toViewer);
+  const auto threshold = std::fmin(0.9 * viewElevation, kMinReflectionElevation);
+  const auto reflectedElevation = 2.0 * dotOf(n, toViewer) * dotOf(n, up) - viewElevation;
   if (reflectedElevation >= threshold) {
     return N;
   }
 
-  double const tilt = dotOf(n, up);
-  UnitVector const across = unitOf(n.x - tilt * up.x, n.y - tilt * up.y, n.z - tilt * up.z);
+  const auto tilt = dotOf(n, up);
+  const auto across = unitOf(n.x - tilt * up.x, n.y - tilt * up.y, n.z - tilt * up.z);
   if (!across.valid) {
     return N;
   }
 
-  double const viewAcross = dotOf(across, toViewer);
-  double const viewAngle = std::atan2(viewAcross, viewElevation);
-  double const reach = std::acos(std::fmin(1.0, threshold / std::hypot(viewAcross, viewElevation)));
-  double const bend = std::atan2(dotOf(n, across), tilt);
-  double const validBend = std::fmin(std::fmax(bend, 0.5 * (viewAngle - reach)), 0.5 * (viewAngle + reach));
+  const auto viewAcross = dotOf(across, toViewer);
+  const auto viewAngle = std::atan2(viewAcross, viewElevation);
+  const auto reach = std::acos(std::fmin(1.0, threshold / std::hypot(viewAcross, viewElevation)));
+  const auto bend = std::atan2(dotOf(n, across), tilt);
+  const auto validBend = std::fmin(std::fmax(bend, 0.5 * (viewAngle - reach)), 0.5 * (viewAngle + reach));
 
-  double const alongAcross = shadingSide * std::sin(validBend);
-  double const alongUp = shadingSide * std::cos(validBend);
+  const auto alongAcross = shadingSide * std::sin(validBend);
+  const auto alongUp = shadingSide * std::cos(validBend);
   return GMANVector(static_cast<RtFloat>(alongAcross * across.x + alongUp * up.x),
                     static_cast<RtFloat>(alongAcross * across.y + alongUp * up.y),
                     static_cast<RtFloat>(alongAcross * across.z + alongUp * up.z));

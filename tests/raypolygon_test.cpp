@@ -41,8 +41,8 @@ bool near(RtFloat a, RtFloat b, RtFloat tol = kTolerance) { return std::fabs(a -
 // A unit square in the z == 0 plane, vertices already in camera space --
 // GMANRayPolygon's own construction contract.
 GMANRayPolygon unitSquare() {
-  std::vector<GMANPoint> verts = {GMANPoint(-1.0, -1.0, 0.0), GMANPoint(1.0, -1.0, 0.0), GMANPoint(1.0, 1.0, 0.0),
-                                  GMANPoint(-1.0, 1.0, 0.0)};
+  auto verts = std::vector<GMANPoint>{GMANPoint(-1.0, -1.0, 0.0), GMANPoint(1.0, -1.0, 0.0), GMANPoint(1.0, 1.0, 0.0),
+                                      GMANPoint(-1.0, 1.0, 0.0)};
   return GMANRayPolygon(verts, GMANParameterList());
 }
 
@@ -52,18 +52,18 @@ GMANRayPolygon unitSquare() {
 // tell from its own reflex corner, but Newell's method (summed over every
 // edge) can.
 GMANRayPolygon lShape() {
-  std::vector<GMANPoint> verts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(2.0, 1.0, 0.0),
-                                  GMANPoint(1.0, 1.0, 0.0), GMANPoint(1.0, 2.0, 0.0), GMANPoint(0.0, 2.0, 0.0)};
+  auto verts = std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(2.0, 1.0, 0.0),
+                                      GMANPoint(1.0, 1.0, 0.0), GMANPoint(1.0, 2.0, 0.0), GMANPoint(0.0, 2.0, 0.0)};
   return GMANRayPolygon(verts, GMANParameterList());
 }
 
 // ---- check 1: a square hit at its centre, missed just past an edge ----
 void testSquareCentreAndEdge() {
-  GMANRayPolygon square = unitSquare();
+  auto square = unitSquare();
 
-  GMANRay centreRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit centreHit;
-  bool const centreHitFound = square.intersect(centreRay, centreHit);
+  auto centreRay = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto centreHit = GMANHit();
+  const auto centreHitFound = square.intersect(centreRay, centreHit);
   check(centreHitFound && near(centreHit.t, 5.0), "square: a ray through the centre hits at t == 5");
   check(near(centreHit.point.getX(), 0.0) && near(centreHit.point.getY(), 0.0) && near(centreHit.point.getZ(), 0.0),
         "square: point == (0, 0, 0)");
@@ -73,63 +73,63 @@ void testSquareCentreAndEdge() {
   // x == edge + 1e-3, not edge + 0.5: an inside test loosened to accept a
   // point well past the true edge would still (wrongly) call a ray this
   // far out a hit, so the miss has to be pinned close to the edge itself.
-  GMANRay pastEdgeRay(GMANPoint(1.001, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit pastEdgeHit;
+  auto pastEdgeRay = GMANRay(GMANPoint(1.001, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto pastEdgeHit = GMANHit();
   check(!square.intersect(pastEdgeRay, pastEdgeHit), "square: a ray just past the x == 1 edge (x == 1 + 1e-3) misses");
 }
 
 // ---- check 2: the L-shape's notch misses, its arms hit ----
 void testLShapeNotchAndArms() {
-  GMANRayPolygon shape = lShape();
+  auto shape = lShape();
 
-  GMANRay notchRay(GMANPoint(1.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit notchHit;
+  auto notchRay = GMANRay(GMANPoint(1.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto notchHit = GMANHit();
   check(!shape.intersect(notchRay, notchHit), "L-shape: a ray into the missing corner (1.5, 1.5) misses");
 
-  GMANRay leftArmRay(GMANPoint(0.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit leftArmHit;
+  auto leftArmRay = GMANRay(GMANPoint(0.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto leftArmHit = GMANHit();
   check(shape.intersect(leftArmRay, leftArmHit), "L-shape: a ray into the left arm (0.5, 1.5) hits");
 
-  GMANRay bottomArmRay(GMANPoint(1.5, 0.5, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit bottomArmHit;
+  auto bottomArmRay = GMANRay(GMANPoint(1.5, 0.5, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto bottomArmHit = GMANHit();
   check(shape.intersect(bottomArmRay, bottomArmHit), "L-shape: a ray into the bottom arm (1.5, 0.5) hits");
 }
 
 // ---- check 3: a ray parallel to the plane misses ----
 void testParallelRayMisses() {
-  GMANRayPolygon square = unitSquare();
-  GMANRay ray(GMANPoint(0.0, 0.0, -5.0), GMANVector(1.0, 0.0, 0.0));
-  GMANHit hit;
+  auto square = unitSquare();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(1.0, 0.0, 0.0));
+  auto hit = GMANHit();
 
   check(!square.intersect(ray, hit), "parallel: a ray with no z component misses the z == 0 plane");
 }
 
 // ---- check 4: a polygon behind the ray origin misses ----
 void testPolygonBehindOriginMisses() {
-  GMANRayPolygon square = unitSquare();
-  GMANRay ray(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit hit;
+  auto square = unitSquare();
+  auto ray = GMANRay(GMANPoint(0.0, 0.0, 5.0), GMANVector(0.0, 0.0, 1.0));
+  auto hit = GMANHit();
 
   check(!square.intersect(ray, hit), "behind: a ray moving away from the plane at z == 0 misses");
 }
 
 // ---- check 5: degenerate rings miss ----
 void testDegenerateRingsNeverHit() {
-  GMANRay ray(GMANPoint(0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit hit;
+  auto ray = GMANRay(GMANPoint(0.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto hit = GMANHit();
 
-  std::vector<GMANPoint> twoVerts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0)};
-  GMANRayPolygon tooFewVertices(twoVerts, GMANParameterList());
+  auto twoVerts = std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0)};
+  auto tooFewVertices = GMANRayPolygon(twoVerts, GMANParameterList());
   check(!tooFewVertices.intersect(ray, hit), "degenerate: a ray misses a ring of fewer than three vertices");
 
-  std::vector<GMANPoint> collinearVerts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0),
-                                           GMANPoint(2.0, 0.0, 0.0)};
-  GMANRayPolygon collinear(collinearVerts, GMANParameterList());
+  auto collinearVerts =
+      std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0)};
+  auto collinear = GMANRayPolygon(collinearVerts, GMANParameterList());
   check(!collinear.intersect(ray, hit), "degenerate: a ray misses a ring of three collinear vertices");
 
-  std::vector<GMANPoint> sliverVerts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0),
-                                        GMANPoint(0.5, 1.0e-8, 0.0)};
-  GMANRayPolygon sliver(sliverVerts, GMANParameterList());
+  auto sliverVerts =
+      std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0), GMANPoint(0.5, 1.0e-8, 0.0)};
+  auto sliver = GMANRayPolygon(sliverVerts, GMANParameterList());
   check(!sliver.intersect(ray, hit), "degenerate: a ray misses a sliver ring isDegeneratePolygon rejects");
 }
 
@@ -138,12 +138,12 @@ void testHitNormalIsNewellDirection() {
   // A right triangle: Newell's method and a two-edge cross product agree
   // exactly for a triangle, so this pins the sign and axis independently
   // of GMANRayPolygon's own construction.
-  std::vector<GMANPoint> verts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0), GMANPoint(0.0, 1.0, 0.0)};
-  GMANRayPolygon triangle(verts, GMANParameterList());
+  auto verts = std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(1.0, 0.0, 0.0), GMANPoint(0.0, 1.0, 0.0)};
+  auto triangle = GMANRayPolygon(verts, GMANParameterList());
 
-  GMANRay ray(GMANPoint(0.2, 0.2, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit hit;
-  bool const hitFound = triangle.intersect(ray, hit);
+  auto ray = GMANRay(GMANPoint(0.2, 0.2, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto hit = GMANHit();
+  const auto hitFound = triangle.intersect(ray, hit);
   check(hitFound, "normal: a ray into the triangle's interior hits");
   check(near(hit.normal.getX(), 0.0) && near(hit.normal.getY(), 0.0) && near(hit.normal.getZ(), 1.0),
         "normal: (1, 0, 0) cross (0, 1, 0) == (0, 0, 1)");
@@ -151,14 +151,14 @@ void testHitNormalIsNewellDirection() {
   // The L-shape's own Newell normal, computed the same way
   // GMANRayPolygon's constructor does, as an independent check that a
   // concave ring's hit normal still matches it.
-  std::vector<GMANPoint> lVerts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(2.0, 1.0, 0.0),
-                                   GMANPoint(1.0, 1.0, 0.0), GMANPoint(1.0, 2.0, 0.0), GMANPoint(0.0, 2.0, 0.0)};
-  GMANVector expected = gman::newellNormal(lVerts);
+  auto lVerts = std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(2.0, 1.0, 0.0),
+                                       GMANPoint(1.0, 1.0, 0.0), GMANPoint(1.0, 2.0, 0.0), GMANPoint(0.0, 2.0, 0.0)};
+  auto expected = gman::newellNormal(lVerts);
   expected = expected / expected.magnitude();
 
-  GMANRayPolygon shape(lVerts, GMANParameterList());
-  GMANRay armRay(GMANPoint(0.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit armHit;
+  auto shape = GMANRayPolygon(lVerts, GMANParameterList());
+  auto armRay = GMANRay(GMANPoint(0.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto armHit = GMANHit();
   check(shape.intersect(armRay, armHit), "normal: the L-shape's left arm hits");
   check(near(armHit.normal.getX(), expected.getX()) && near(armHit.normal.getY(), expected.getY()) &&
             near(armHit.normal.getZ(), expected.getZ()),
@@ -168,15 +168,15 @@ void testHitNormalIsNewellDirection() {
 // ---- check 7: the ray's interval rejects a hit before tmin and one past
 // tmax ----
 void testIntervalRejects() {
-  GMANRayPolygon square = unitSquare();
-  GMANPoint const origin(0.0, 0.0, -5.0);
-  GMANVector const direction(0.0, 0.0, 1.0);
-  GMANHit hit;
+  auto square = unitSquare();
+  const auto origin = GMANPoint(0.0, 0.0, -5.0);
+  const auto direction = GMANVector(0.0, 0.0, 1.0);
+  auto hit = GMANHit();
 
-  GMANRay shortRay(origin, direction, RI_EPSILON, 3.0);
+  auto shortRay = GMANRay(origin, direction, RI_EPSILON, 3.0);
   check(!square.intersect(shortRay, hit), "interval: tmax below the plane hit (5) rejects it");
 
-  GMANRay farRay(origin, direction, 7.0, RI_INFINITY);
+  auto farRay = GMANRay(origin, direction, 7.0, RI_INFINITY);
   check(!square.intersect(farRay, hit), "interval: tmin above the plane hit (5) rejects it");
 }
 
@@ -187,9 +187,9 @@ void testIntervalRejects() {
 // constructed, "P"-less GMANParameterList(). vertices and "P" are the
 // identical unit-square corners (an implicit identity CTM).
 GMANRayPolygon squareWithP(RtToken* tokens, RtPointer* parms, RtInt n) {
-  std::vector<GMANPoint> verts = {GMANPoint(-1.0, -1.0, 0.0), GMANPoint(1.0, -1.0, 0.0), GMANPoint(1.0, 1.0, 0.0),
-                                  GMANPoint(-1.0, 1.0, 0.0)};
-  GMANParameterList pl(gman::standardDictionary(), n, tokens, parms, 4, 4, 1, 1);
+  auto verts = std::vector<GMANPoint>{GMANPoint(-1.0, -1.0, 0.0), GMANPoint(1.0, -1.0, 0.0), GMANPoint(1.0, 1.0, 0.0),
+                                      GMANPoint(-1.0, 1.0, 0.0)};
+  auto pl = GMANParameterList(gman::standardDictionary(), n, tokens, parms, 4, 4, 1, 1);
   return GMANRayPolygon(verts, pl);
 }
 
@@ -202,10 +202,10 @@ void testDefaultStIsObjectSpaceP() {
   RtFloat p[] = {-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0};
   RtToken tokens[] = {RI_P};
   RtPointer parms[] = {(RtPointer)p};
-  GMANRayPolygon square = squareWithP(tokens, parms, 1);
+  auto square = squareWithP(tokens, parms, 1);
 
-  GMANRay ray = rayThroughObject(0.5, 0.25);
-  GMANHit hit;
+  auto ray = rayThroughObject(0.5, 0.25);
+  auto hit = GMANHit();
   check(square.intersect(ray, hit), "default st: a ray through object (0.5, 0.25) hits");
   check(near(hit.u, 0.5) && near(hit.v, 0.25), "default st: interpolated (u, v) == the hit's own object-space (x, y)");
 }
@@ -217,10 +217,10 @@ void testStOverride() {
   RtFloat st[] = {-1, -1, -1, 1, 1, 1, 1, -1};
   RtToken tokens[] = {RI_P, RI_ST};
   RtPointer parms[] = {(RtPointer)p, (RtPointer)st};
-  GMANRayPolygon square = squareWithP(tokens, parms, 2);
+  auto square = squareWithP(tokens, parms, 2);
 
-  GMANRay ray = rayThroughObject(0.5, 0.25);
-  GMANHit hit;
+  auto ray = rayThroughObject(0.5, 0.25);
+  auto hit = GMANHit();
   check(square.intersect(ray, hit), "\"st\" override: a ray through object (0.5, 0.25) hits");
   check(near(hit.u, 0.25) && near(hit.v, 0.5), "\"st\" override: (u, v) swapped from the default (0.5, 0.25)");
 }
@@ -232,10 +232,10 @@ void testSAloneOverride() {
   RtFloat s[] = {0, 1, 1, 0};
   RtToken tokens[] = {RI_P, RI_S};
   RtPointer parms[] = {(RtPointer)p, (RtPointer)s};
-  GMANRayPolygon square = squareWithP(tokens, parms, 2);
+  auto square = squareWithP(tokens, parms, 2);
 
-  GMANRay ray = rayThroughObject(0.5, 0.25);
-  GMANHit hit;
+  auto ray = rayThroughObject(0.5, 0.25);
+  auto hit = GMANHit();
   check(square.intersect(ray, hit), "\"s\" alone: a ray through object (0.5, 0.25) hits");
   check(near(hit.u, 0.75) && near(hit.v, 0.25), "\"s\" alone: u from \"s\", v stays the default object-space y");
 }
@@ -250,10 +250,10 @@ void testSOverridesSt() {
   RtFloat s[] = {0, 1, 1, 0};
   RtToken tokens[] = {RI_P, RI_ST, RI_S};
   RtPointer parms[] = {(RtPointer)p, (RtPointer)st, (RtPointer)s};
-  GMANRayPolygon square = squareWithP(tokens, parms, 3);
+  auto square = squareWithP(tokens, parms, 3);
 
-  GMANRay ray = rayThroughObject(0.5, 0.25);
-  GMANHit hit;
+  auto ray = rayThroughObject(0.5, 0.25);
+  auto hit = GMANHit();
   check(square.intersect(ray, hit), "\"s\" over \"st\": a ray through object (0.5, 0.25) hits");
   check(near(hit.u, 0.75) && near(hit.v, 0.5), "\"s\" over \"st\": u comes from \"s\", v stays \"st\"'s own t");
 }
@@ -265,16 +265,16 @@ void testDegenerateFanTriangleSkipped() {
   // triangulation from vertex 0 makes (v0, v1, v2) its first triangle,
   // degenerate (zero area) and so containing no point -- (2, 2) has
   // to fall through to the real triangle (v0, v2, v3) instead.
-  std::vector<GMANPoint> verts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(4.0, 0.0, 0.0),
-                                  GMANPoint(4.0, 4.0, 0.0), GMANPoint(0.0, 4.0, 0.0)};
+  auto verts = std::vector<GMANPoint>{GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(4.0, 0.0, 0.0),
+                                      GMANPoint(4.0, 4.0, 0.0), GMANPoint(0.0, 4.0, 0.0)};
   RtFloat p[] = {0, 0, 0, 2, 0, 0, 4, 0, 0, 4, 4, 0, 0, 4, 0};
   RtToken tokens[] = {RI_P};
   RtPointer parms[] = {(RtPointer)p};
-  GMANParameterList pl(gman::standardDictionary(), 1, tokens, parms, 5, 5, 1, 1);
-  GMANRayPolygon pentagon(verts, pl);
+  auto pl = GMANParameterList(gman::standardDictionary(), 1, tokens, parms, 5, 5, 1, 1);
+  auto pentagon = GMANRayPolygon(verts, pl);
 
-  GMANRay ray = rayThroughObject(2.0, 2.0);
-  GMANHit hit;
+  auto ray = rayThroughObject(2.0, 2.0);
+  auto hit = GMANHit();
   check(pentagon.intersect(ray, hit), "collinear fan vertex: a ray through object (2, 2) hits");
   check(near(hit.u, 2.0) && near(hit.v, 2.0),
         "collinear fan vertex: (u, v) == (2, 2), not (0, 0) from the degenerate first fan triangle");
@@ -284,29 +284,29 @@ void testDegenerateFanTriangleSkipped() {
 // covers, tested on the constructor directly rather than through any
 // object-manager request ----
 void testLoopConstructorHole() {
-  std::vector<GMANPoint> outer = {GMANPoint(-1.0, -1.0, 0.0), GMANPoint(1.0, -1.0, 0.0), GMANPoint(1.0, 1.0, 0.0),
-                                  GMANPoint(-1.0, 1.0, 0.0)};
-  std::vector<GMANPoint> hole = {GMANPoint(-0.5, -0.5, 0.0), GMANPoint(0.5, -0.5, 0.0), GMANPoint(0.5, 0.5, 0.0),
-                                 GMANPoint(-0.5, 0.5, 0.0)};
-  GMANRayPolygon square(outer, {hole}, GMANParameterList());
+  auto outer = std::vector<GMANPoint>{GMANPoint(-1.0, -1.0, 0.0), GMANPoint(1.0, -1.0, 0.0), GMANPoint(1.0, 1.0, 0.0),
+                                      GMANPoint(-1.0, 1.0, 0.0)};
+  auto hole = std::vector<GMANPoint>{GMANPoint(-0.5, -0.5, 0.0), GMANPoint(0.5, -0.5, 0.0), GMANPoint(0.5, 0.5, 0.0),
+                                     GMANPoint(-0.5, 0.5, 0.0)};
+  auto square = GMANRayPolygon(outer, {hole}, GMANParameterList());
 
-  GMANRay centreRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit centreHit;
+  auto centreRay = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto centreHit = GMANHit();
   check(!square.intersect(centreRay, centreHit), "loop constructor: a ray through the hole's centre misses");
 
-  GMANRay ringRay(GMANPoint(0.75, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit ringHit;
+  auto ringRay = GMANRay(GMANPoint(0.75, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto ringHit = GMANHit();
   check(square.intersect(ringRay, ringHit) && near(ringHit.t, 5.0),
         "loop constructor: a ray through the ring between hole and edge hits at t == 5");
 
-  GMANRay outsideRay(GMANPoint(1.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
-  GMANHit outsideHit;
+  auto outsideRay = GMANRay(GMANPoint(1.5, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  auto outsideHit = GMANHit();
   check(!square.intersect(outsideRay, outsideHit), "loop constructor: a ray outside the outer loop misses");
 
   // An empty holes list, on the same (outer, holes, pl) constructor above,
   // still hits at the centre ray a hole would have rejected.
-  GMANRayPolygon noHole(outer, {}, GMANParameterList());
-  GMANHit noHoleHit;
+  auto noHole = GMANRayPolygon(outer, {}, GMANParameterList());
+  auto noHoleHit = GMANHit();
   check(noHole.intersect(centreRay, noHoleHit), "loop constructor: an empty holes list hits at the same centre ray");
 }
 

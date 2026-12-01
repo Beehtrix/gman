@@ -55,25 +55,25 @@ template <typename T> HPoint<T>& HPoint<T>::operator*=(T f) {
 template <typename T> HPoint<T>& HPoint<T>::operator*=(Matrix4<T> const& m) {
 
   const auto vec = Vector4<T>(*this) * m;
-  HPoint res(vec.getX(), vec.getY(), vec.getZ(), vec.getW());
+  auto res = HPoint(vec.getX(), vec.getY(), vec.getZ(), vec.getW());
   *this = res;
   return *this;
 }
 
 template <typename T> HPoint<T> HPoint<T>::operator+(HPoint const& p) const {
-  HPoint res(*this);
+  auto res = HPoint(*this);
   res += p;
   return res;
 }
 
 template <typename T> HPoint<T> HPoint<T>::operator*(T f) const {
-  HPoint res(*this);
+  auto res = HPoint(*this);
   res *= f;
   return res;
 }
 
 template <typename T> HPoint<T> HPoint<T>::operator*(Matrix4<T> const& m) const {
-  HPoint res(*this);
+  auto res = HPoint(*this);
 
   res *= m;
 

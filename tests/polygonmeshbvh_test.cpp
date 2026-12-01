@@ -78,31 +78,31 @@ std::vector<std::vector<RtInt>> cubeFaces() {
 
 gman::Owned<GMANPrimitive> runGetRSPointsPolygonDirect(std::vector<GMANPoint> const& points,
                                                        std::vector<std::vector<RtInt>> const& faces) {
-  RtInt const pointCount = (RtInt)points.size();
-  std::vector<RtFloat> p(3 * pointCount);
-  for (RtInt i = 0; i < pointCount; ++i) {
+  const auto pointCount = (RtInt)points.size();
+  auto p = std::vector<RtFloat>(3 * pointCount);
+  for (auto i = 0; i < pointCount; ++i) {
     p[3 * i] = points[i].getX();
     p[3 * i + 1] = points[i].getY();
     p[3 * i + 2] = points[i].getZ();
   }
 
-  RtInt const npolys = (RtInt)faces.size();
-  std::vector<RtInt> nverts(npolys);
-  std::vector<RtInt> verts;
-  for (RtInt i = 0; i < npolys; ++i) {
+  const auto npolys = (RtInt)faces.size();
+  auto nverts = std::vector<RtInt>(npolys);
+  auto verts = std::vector<RtInt>();
+  for (auto i = 0; i < npolys; ++i) {
     nverts[i] = (RtInt)faces[i].size();
     verts.insert(verts.end(), faces[i].begin(), faces[i].end());
   }
 
-  GMANDictionary dictionary;
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {p.data()};
-  std::optional<GMANPolygonMesh> const mesh =
+  const auto mesh =
       gman::pointsPolygonsMesh(npolys, nverts.data(), verts.data(), dictionary, 1, tokens, parms, nullptr);
-  GMANOptions options;
-  GMANAttributes attr;
-  GMANTransform transform;
-  GMANRayPrimitiveFactory mgr;
+  auto options = GMANOptions();
+  auto attr = GMANAttributes();
+  auto transform = GMANTransform();
+  auto mgr = GMANRayPrimitiveFactory();
   check(mesh.has_value(), "runGetRSPointsPolygonDirect: the factory builds a mesh");
   if (!mesh.has_value()) {
     return nullptr;
@@ -114,8 +114,8 @@ gman::Owned<GMANPrimitive> runGetRSPointsPolygonDirect(std::vector<GMANPoint> co
 // vertex gathering: faces()[k] indexed straight into points(), not
 // through the mesh under test.
 std::vector<GMANPoint> faceRing(std::vector<GMANPoint> const& points, std::vector<RtInt> const& face) {
-  std::vector<GMANPoint> ring(face.size());
-  for (std::size_t i = 0; i < face.size(); ++i) {
+  auto ring = std::vector<GMANPoint>(face.size());
+  for (auto i = std::size_t{0}; i < face.size(); ++i) {
     ring[i] = points[(std::size_t)face[i]];
   }
   return ring;
@@ -133,8 +133,8 @@ bool sameDirection(GMANVector const& a, GMANVector const& b) {
 // inside [-1, 1].
 GMANRay axisRay(int axis, RtFloat faceSign, RtFloat u, RtFloat v) {
   RtFloat coord[3];
-  int const other0 = (axis + 1) % 3;
-  int const other1 = (axis + 2) % 3;
+  const auto other0 = (axis + 1) % 3;
+  const auto other1 = (axis + 2) % 3;
   coord[axis] = faceSign * 5.0f;
   coord[other0] = u;
   coord[other1] = v;
@@ -149,8 +149,8 @@ GMANRay axisRay(int axis, RtFloat faceSign, RtFloat u, RtFloat v) {
 // fixed coordinates on the perpendicular axes, faceSign on axis.
 GMANPoint axisHitPoint(int axis, RtFloat faceSign, RtFloat u, RtFloat v) {
   RtFloat coord[3];
-  int const other0 = (axis + 1) % 3;
-  int const other1 = (axis + 2) % 3;
+  const auto other0 = (axis + 1) % 3;
+  const auto other1 = (axis + 2) % 3;
   coord[axis] = faceSign;
   coord[other0] = u;
   coord[other1] = v;
@@ -179,44 +179,44 @@ std::vector<FaceCase> faceCases() {
 // ---- check: a ray aimed at one face reports that face as hitPrimitive, and
 // its t/normal match that face's own analytic plane ----
 void testFaceNotMesh() {
-  std::vector<GMANPoint> const points = cubePoints();
-  std::vector<std::vector<RtInt>> const faces = cubeFaces();
+  const auto points = cubePoints();
+  const auto faces = cubeFaces();
 
   auto meshPrim = runGetRSPointsPolygonDirect(points, faces);
-  GMANRayPrimitive* mesh = dynamic_cast<GMANRayPrimitive*>(meshPrim.get());
+  auto* mesh = dynamic_cast<GMANRayPrimitive*>(meshPrim.get());
   check(mesh != nullptr, "face k: getRSPolygonMesh returns a GMANRayPrimitive");
 
-  GMANWorld world;
+  auto world = GMANWorld();
   world.add(std::move(meshPrim));
 
-  GMANRayBVH bvh;
+  auto bvh = GMANRayBVH();
   bvh.build(world);
 
   // The top face, not the bottom: its own analytic normal points opposite
   // this ray's own direction, so a mutation reporting the ray's direction
   // as the hit normal is distinguishable here.
-  GMANRay const ray = axisRay(2, 1.0f, 0.0f, 0.0f); // straight at the top face's own centre
-  GMANHit hit;
+  const auto ray = axisRay(2, 1.0f, 0.0f, 0.0f); // straight at the top face's own centre
+  auto hit = GMANHit();
   GMANRayPrimitive const* hitPrimitive = nullptr;
-  bool const found = bvh.nearestHit(ray, hit, hitPrimitive);
+  const auto found = bvh.nearestHit(ray, hit, hitPrimitive);
   check(found, "face k: the BVH reports a hit");
   if (!found) {
     return;
   }
 
-  GMANRayPolygon const* facePolygon = dynamic_cast<GMANRayPolygon const*>(hitPrimitive);
+  auto const* facePolygon = dynamic_cast<GMANRayPolygon const*>(hitPrimitive);
   check(facePolygon != nullptr, "face k: hitPrimitive is a GMANRayPolygon, not the mesh");
   check(hitPrimitive == hit.primitive, "face k: hitPrimitive equals hit.primitive");
 
-  GMANVector expectedNormal = gman::newellNormal(faceRing(points, faces[1]));
+  auto expectedNormal = gman::newellNormal(faceRing(points, faces[1]));
   expectedNormal = expectedNormal / expectedNormal.magnitude();
   check(near(hit.t, 4.0), "face k: t == 4, the analytic distance from the ray's own origin");
   check(sameDirection(hit.normal, expectedNormal), "face k: the hit normal matches the face's own analytic plane");
 
   // The mesh's own intersect, called directly rather than through the
   // BVH, must agree on the same face's own analytic normal.
-  GMANHit meshHit;
-  bool const meshFound = mesh != nullptr && mesh->intersect(ray, meshHit);
+  auto meshHit = GMANHit();
+  const auto meshFound = mesh != nullptr && mesh->intersect(ray, meshHit);
   check(meshFound, "face k: the mesh's own intersect hits too");
   if (meshFound) {
     check(sameDirection(meshHit.normal, expectedNormal),
@@ -228,37 +228,37 @@ void testFaceNotMesh() {
 // the BVH, the mesh's own linear intersect, and the analytic nearest
 // face ----
 void testFanAgreesWithMeshAndAnalytic() {
-  std::vector<GMANPoint> const points = cubePoints();
-  std::vector<std::vector<RtInt>> const faces = cubeFaces();
-  std::vector<FaceCase> const cases = faceCases();
+  const auto points = cubePoints();
+  const auto faces = cubeFaces();
+  const auto cases = faceCases();
 
   auto meshPrim = runGetRSPointsPolygonDirect(points, faces);
-  GMANRayPrimitive* mesh = dynamic_cast<GMANRayPrimitive*>(meshPrim.get());
+  auto* mesh = dynamic_cast<GMANRayPrimitive*>(meshPrim.get());
   check(mesh != nullptr, "fan: getRSPolygonMesh returns a GMANRayPrimitive");
 
-  GMANWorld world;
+  auto world = GMANWorld();
   auto bvhMeshPrim = runGetRSPointsPolygonDirect(points, faces);
   world.add(std::move(bvhMeshPrim));
-  GMANRayBVH bvh;
+  auto bvh = GMANRayBVH();
   bvh.build(world);
 
   RtFloat const offsets[3] = {-0.6f, 0.0f, 0.6f};
 
-  for (FaceCase const& c : cases) {
-    GMANVector expectedNormal = gman::newellNormal(faceRing(points, faces[c.faceIndex]));
+  for (auto const& c : cases) {
+    auto expectedNormal = gman::newellNormal(faceRing(points, faces[c.faceIndex]));
     expectedNormal = expectedNormal / expectedNormal.magnitude();
 
-    for (RtFloat u : offsets) {
-      for (RtFloat v : offsets) {
-        GMANRay const ray = axisRay(c.axis, c.sign, u, v);
-        GMANPoint const expectedPoint = axisHitPoint(c.axis, c.sign, u, v);
+    for (auto u : offsets) {
+      for (auto v : offsets) {
+        const auto ray = axisRay(c.axis, c.sign, u, v);
+        const auto expectedPoint = axisHitPoint(c.axis, c.sign, u, v);
 
-        GMANHit bvhHit;
+        auto bvhHit = GMANHit();
         GMANRayPrimitive const* bvhPrim = nullptr;
-        bool const bvhFound = bvh.nearestHit(ray, bvhHit, bvhPrim);
+        const auto bvhFound = bvh.nearestHit(ray, bvhHit, bvhPrim);
 
-        GMANHit meshHit;
-        bool const meshFound = mesh != nullptr && mesh->intersect(ray, meshHit);
+        auto meshHit = GMANHit();
+        const auto meshFound = mesh != nullptr && mesh->intersect(ray, meshHit);
 
         check(bvhFound && meshFound, "fan: both the BVH and the mesh's own intersect hit");
         if (!bvhFound || !meshFound) {

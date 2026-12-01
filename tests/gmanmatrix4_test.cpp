@@ -48,23 +48,25 @@ void testPrjPersp() {
   // fov=90 -> tan(45deg)=1, so x and y pass through unscaled by the
   // projection matrix itself (aspect and screen-window scaling happen
   // later, in GMANViewingSystem::screenToRaster).
-  GMANVector4 clip;
+  auto clip = GMANVector4();
   clip.projTransform(GMANPoint(2.0, 3.0, 5.0), m.get());
   check(near(clip.getX(), 2.0), "prjPersp: x passes through at fov 90");
   check(near(clip.getY(), 3.0), "prjPersp: y passes through at fov 90");
   check(near(clip.getW(), 5.0), "prjPersp: w carries camera-space z");
 
-  GMANPoint ndc;
+  auto ndc = GMANPoint();
   clip.perspective(ndc);
   check(near(ndc.getX(), 0.4), "prjPersp: ndc.x = x/z");
   check(near(ndc.getY(), 0.6), "prjPersp: ndc.y = y/z");
   check(near(ndc.getZ(), 0.76), "prjPersp: ndc.z hand-computed at z=5");
 
   // Near and far planes land exactly on the -1/+1 NDC z boundary.
-  GMANVector4 atNear, atFar;
+  auto atNear = GMANVector4();
+  auto atFar = GMANVector4();
   atNear.projTransform(GMANPoint(0.0, 0.0, 1.0), m.get());
   atFar.projTransform(GMANPoint(0.0, 0.0, 11.0), m.get());
-  GMANPoint ndcNear, ndcFar;
+  auto ndcNear = GMANPoint();
+  auto ndcFar = GMANPoint();
   atNear.perspective(ndcNear);
   atFar.perspective(ndcFar);
   check(near(ndcNear.getZ(), -1.0), "prjPersp: near plane maps to ndc.z=-1");
@@ -73,7 +75,7 @@ void testPrjPersp() {
   // A point behind the camera has negative w -- the clip test (dot with a
   // w=1 plane normal) is what actually rejects it; here we just confirm w
   // carries the sign, which an all-zero row 3 could not.
-  GMANVector4 behind;
+  auto behind = GMANVector4();
   behind.projTransform(GMANPoint(0.0, 0.0, -3.0), m.get());
   check(behind.getW() < 0.0, "prjPersp: a point behind the camera has w<0");
 }
@@ -81,17 +83,18 @@ void testPrjPersp() {
 void testPrjOrtho() {
   const auto m = gman::prjOrtho<RtFloat>(2.0, 10.0);
 
-  GMANVector4 clip;
+  auto clip = GMANVector4();
   clip.projTransform(GMANPoint(3.0, 4.0, 6.0), m.get());
   check(near(clip.getX(), 3.0), "prjOrtho: x passes through unscaled");
   check(near(clip.getY(), 4.0), "prjOrtho: y passes through unscaled");
   check(near(clip.getW(), 1.0), "prjOrtho: w is always 1 (no perspective)");
 
-  GMANPoint ndc;
+  auto ndc = GMANPoint();
   clip.perspective(ndc);
   check(near(ndc.getZ(), 0.0), "prjOrtho: midpoint of [near,far] maps to 0");
 
-  GMANVector4 atNear, atFar;
+  auto atNear = GMANVector4();
+  auto atFar = GMANVector4();
   atNear.projTransform(GMANPoint(0.0, 0.0, 2.0), m.get());
   atFar.projTransform(GMANPoint(0.0, 0.0, 10.0), m.get());
   check(near(atNear.getZ(), -1.0), "prjOrtho: near plane maps to ndc.z=-1");
@@ -105,7 +108,7 @@ void testDeterminant() {
   auto s = gman::scale<RtFloat>(2.0, 3.0, 4.0);
   check(near(s.determinant(), 24.0), "determinant: scale(2,3,4) is 24");
 
-  GMANMatrix4 id;
+  auto id = GMANMatrix4();
   check(near(id.determinant(), 1.0), "determinant: identity is 1");
 }
 
@@ -117,14 +120,14 @@ void testInvertConcat() {
   auto s = gman::scale<RtFloat>(2.0, 0.5, 3.0);
   m = m * s;
 
-  GMANMatrix4 inv = m.inverted().value();
+  auto inv = m.inverted().value();
 
-  GMANMatrix4 product = m * inv;
+  auto product = m * inv;
 
   auto isIdentity = true;
   for (auto i = 0; i < 4; ++i) {
     for (auto j = 0; j < 4; ++j) {
-      RtFloat expect = (i == j) ? 1.0 : 0.0;
+      auto expect = static_cast<RtFloat>((i == j) ? 1.0 : 0.0);
       if (!near(product[i][j], expect, 1e-3)) {
         isIdentity = false;
       }
@@ -150,7 +153,7 @@ void testDenseMatrixCofactors() {
   auto m = GMANMatrix4(dense);
   check(near(m.determinant(), -2.0), "determinant: a dense matrix exercising all twelve cofactors");
 
-  GMANMatrix4 inv = m.inverted().value();
+  auto inv = m.inverted().value();
 
   RtFloat const expect[4][4] = {
       {-28.5, 9, 16.5, -17},

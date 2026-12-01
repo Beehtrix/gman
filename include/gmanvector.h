@@ -136,7 +136,7 @@ public:
   }
 
   operator Point<T>() {
-    Point<T> res(getX(), getY(), getZ());
+    auto res = Point<T>(getX(), getY(), getZ());
 
     return res;
   }
@@ -182,7 +182,7 @@ public:
   }
 
   T dot(Vector const& v) const {
-    T rc = 0.0;
+    auto rc = T{0.0};
     rc += x * v.x;
     rc += y * v.y;
     rc += z * v.z;
@@ -190,7 +190,7 @@ public:
   }
 
   Vector cross(Vector const& v) const {
-    Vector result(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x);
+    auto result = Vector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x);
     return result;
   }
 

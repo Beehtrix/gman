@@ -106,7 +106,7 @@ template <typename G> void checkWithAccessors(std::string const& type) {
     static_assert(std::same_as<decltype(source.withW(T{})), G>);
   }
 
-  for (std::size_t i = 0; i < count; ++i) {
+  for (auto i = std::size_t{0}; i < count; ++i) {
     auto want = original;
     want[i] = replacements[i];
     expectExact(member<T>(type, names[i]) + " replaces its component and keeps the others",

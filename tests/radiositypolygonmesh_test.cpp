@@ -72,8 +72,8 @@ constexpr RtFloat kRoundTripTolerance = 1e-3f;
 // ---------------------------------------------------------------------
 
 std::vector<RtFloat> flattenPoints(std::vector<GMANPoint> const& points) {
-  std::vector<RtFloat> p(3 * points.size());
-  for (std::size_t i = 0; i < points.size(); ++i) {
+  auto p = std::vector<RtFloat>(3 * points.size());
+  for (auto i = std::size_t{0}; i < points.size(); ++i) {
     p[3 * i] = points[i].getX();
     p[3 * i + 1] = points[i].getY();
     p[3 * i + 2] = points[i].getZ();
@@ -82,16 +82,16 @@ std::vector<RtFloat> flattenPoints(std::vector<GMANPoint> const& points) {
 }
 
 gman::Owned<GMANPrimitive> buildPolygon(std::vector<GMANPoint> const& outer) {
-  RtInt const nverts = (RtInt)outer.size();
-  std::vector<RtFloat> const p = flattenPoints(outer);
-  GMANDictionary dictionary;
+  const auto nverts = (RtInt)outer.size();
+  const auto p = flattenPoints(outer);
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {(RtPointer)p.data()};
-  std::optional<GMANPolygonMesh> const mesh = gman::polygonMesh(nverts, dictionary, 1, tokens, parms, nullptr);
-  GMANOptions options;
-  GMANAttributes attr;
-  GMANTransform transform;
-  GMANRayPrimitiveFactory mgr;
+  const auto mesh = gman::polygonMesh(nverts, dictionary, 1, tokens, parms, nullptr);
+  auto options = GMANOptions();
+  auto attr = GMANAttributes();
+  auto transform = GMANTransform();
+  auto mgr = GMANRayPrimitiveFactory();
   check(mesh.has_value(), "buildPolygon: the factory builds a mesh");
   if (!mesh.has_value()) {
     return nullptr;
@@ -100,23 +100,22 @@ gman::Owned<GMANPrimitive> buildPolygon(std::vector<GMANPoint> const& outer) {
 }
 
 gman::Owned<GMANPrimitive> buildGeneralPolygon(std::vector<std::vector<GMANPoint>> const& loops) {
-  RtInt const nloops = (RtInt)loops.size();
-  std::vector<RtInt> nverts(nloops);
-  std::vector<GMANPoint> flat;
-  for (RtInt i = 0; i < nloops; ++i) {
+  const auto nloops = (RtInt)loops.size();
+  auto nverts = std::vector<RtInt>(nloops);
+  auto flat = std::vector<GMANPoint>();
+  for (auto i = 0; i < nloops; ++i) {
     nverts[i] = (RtInt)loops[i].size();
     flat.insert(flat.end(), loops[i].begin(), loops[i].end());
   }
-  std::vector<RtFloat> const p = flattenPoints(flat);
-  GMANDictionary dictionary;
+  const auto p = flattenPoints(flat);
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {(RtPointer)p.data()};
-  std::optional<GMANPolygonMesh> const mesh =
-      gman::generalPolygonMesh(nloops, nverts.data(), dictionary, 1, tokens, parms, nullptr);
-  GMANOptions options;
-  GMANAttributes attr;
-  GMANTransform transform;
-  GMANRayPrimitiveFactory mgr;
+  const auto mesh = gman::generalPolygonMesh(nloops, nverts.data(), dictionary, 1, tokens, parms, nullptr);
+  auto options = GMANOptions();
+  auto attr = GMANAttributes();
+  auto transform = GMANTransform();
+  auto mgr = GMANRayPrimitiveFactory();
   check(mesh.has_value(), "buildGeneralPolygon: the factory builds a mesh");
   if (!mesh.has_value()) {
     return nullptr;
@@ -126,25 +125,25 @@ gman::Owned<GMANPrimitive> buildGeneralPolygon(std::vector<std::vector<GMANPoint
 
 gman::Owned<GMANPrimitive> buildPointsPolygon(std::vector<GMANPoint> const& points,
                                               std::vector<std::vector<RtInt>> const& faces) {
-  std::vector<RtFloat> const p = flattenPoints(points);
+  const auto p = flattenPoints(points);
 
-  RtInt const npolys = (RtInt)faces.size();
-  std::vector<RtInt> nverts(npolys);
-  std::vector<RtInt> verts;
-  for (RtInt i = 0; i < npolys; ++i) {
+  const auto npolys = (RtInt)faces.size();
+  auto nverts = std::vector<RtInt>(npolys);
+  auto verts = std::vector<RtInt>();
+  for (auto i = 0; i < npolys; ++i) {
     nverts[i] = (RtInt)faces[i].size();
     verts.insert(verts.end(), faces[i].begin(), faces[i].end());
   }
 
-  GMANDictionary dictionary;
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {(RtPointer)p.data()};
-  std::optional<GMANPolygonMesh> const mesh =
+  const auto mesh =
       gman::pointsPolygonsMesh(npolys, nverts.data(), verts.data(), dictionary, 1, tokens, parms, nullptr);
-  GMANOptions options;
-  GMANAttributes attr;
-  GMANTransform transform;
-  GMANRayPrimitiveFactory mgr;
+  auto options = GMANOptions();
+  auto attr = GMANAttributes();
+  auto transform = GMANTransform();
+  auto mgr = GMANRayPrimitiveFactory();
   check(mesh.has_value(), "buildPointsPolygon: the factory builds a mesh");
   if (!mesh.has_value()) {
     return nullptr;
@@ -157,29 +156,29 @@ gman::Owned<GMANPrimitive> buildPointsPolygon(std::vector<GMANPoint> const& poin
 // of indices into points.
 gman::Owned<GMANPrimitive> buildPointsGeneralPolygons(std::vector<GMANPoint> const& points,
                                                       std::vector<std::vector<std::vector<RtInt>>> const& faces) {
-  std::vector<RtFloat> const p = flattenPoints(points);
+  const auto p = flattenPoints(points);
 
-  RtInt const npolys = (RtInt)faces.size();
-  std::vector<RtInt> nloops(npolys);
-  std::vector<RtInt> nverts;
-  std::vector<RtInt> verts;
-  for (RtInt i = 0; i < npolys; ++i) {
+  const auto npolys = (RtInt)faces.size();
+  auto nloops = std::vector<RtInt>(npolys);
+  auto nverts = std::vector<RtInt>();
+  auto verts = std::vector<RtInt>();
+  for (auto i = 0; i < npolys; ++i) {
     nloops[i] = (RtInt)faces[i].size();
-    for (std::vector<RtInt> const& loop : faces[i]) {
+    for (auto const& loop : faces[i]) {
       nverts.push_back((RtInt)loop.size());
       verts.insert(verts.end(), loop.begin(), loop.end());
     }
   }
 
-  GMANDictionary dictionary;
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {(RtPointer)p.data()};
-  std::optional<GMANPolygonMesh> const mesh = gman::pointsGeneralPolygonsMesh(
-      npolys, nloops.data(), nverts.data(), verts.data(), dictionary, 1, tokens, parms, nullptr);
-  GMANOptions options;
-  GMANAttributes attr;
-  GMANTransform transform;
-  GMANRayPrimitiveFactory mgr;
+  const auto mesh = gman::pointsGeneralPolygonsMesh(npolys, nloops.data(), nverts.data(), verts.data(), dictionary, 1,
+                                                    tokens, parms, nullptr);
+  auto options = GMANOptions();
+  auto attr = GMANAttributes();
+  auto transform = GMANTransform();
+  auto mgr = GMANRayPrimitiveFactory();
   check(mesh.has_value(), "buildPointsGeneralPolygons: the factory builds a mesh");
   if (!mesh.has_value()) {
     return nullptr;
@@ -192,8 +191,8 @@ gman::Owned<GMANPrimitive> buildPointsGeneralPolygons(std::vector<GMANPoint> con
 // ---------------------------------------------------------------------
 
 RtFloat sumElementAreas(GMANRadiosityMesh const& mesh) {
-  RtFloat total = 0;
-  for (std::size_t i = 0; i < mesh.getElementCount(); ++i) {
+  auto total = RtFloat{0};
+  for (auto i = std::size_t{0}; i < mesh.getElementCount(); ++i) {
     total += mesh.getElement(i).area;
   }
   return total;
@@ -202,18 +201,18 @@ RtFloat sumElementAreas(GMANRadiosityMesh const& mesh) {
 // The z == 0 plane's own shoelace area, independent of the mesh under
 // test.
 double shoelaceArea(std::vector<GMANPoint> const& loop) {
-  double area = 0;
-  std::size_t const n = loop.size();
-  for (std::size_t i = 0; i < n; ++i) {
-    GMANPoint const& a = loop[i];
-    GMANPoint const& b = loop[(i + 1) % n];
+  auto area = double{0};
+  const auto n = loop.size();
+  for (auto i = std::size_t{0}; i < n; ++i) {
+    auto const& a = loop[i];
+    auto const& b = loop[(i + 1) % n];
     area += (double)a.getX() * (double)b.getY() - (double)b.getX() * (double)a.getY();
   }
   return std::fabs(area) * 0.5;
 }
 
 RtFloat pointDistance(GMANPoint const& a, GMANPoint const& b) {
-  GMANVector const v(a, b);
+  const auto v = GMANVector(a, b);
   return (RtFloat)std::sqrt(v.dot(v));
 }
 
@@ -239,16 +238,16 @@ std::vector<GMANPoint> holeSquare() {
 // than aligning with it.
 void testHoledSquareArea() {
   auto prim = buildGeneralPolygon({outerSquare(), holeSquare()});
-  GMANWorld world;
+  auto world = GMANWorld();
   world.add(std::move(prim));
 
-  GMANRadiosityMesh mesh;
-  RtFloat const maxEdgeLength = 0.35f;
+  auto mesh = GMANRadiosityMesh();
+  const auto maxEdgeLength = 0.35f;
   mesh.build(world, maxEdgeLength);
 
-  RtFloat const expected = 3.0f; // outer area 4 minus hole area 1
-  RtFloat const diced = sumElementAreas(mesh);
-  RtFloat const relError = std::fabs(diced - expected) / expected;
+  const auto expected = 3.0f; // outer area 4 minus hole area 1
+  const auto diced = sumElementAreas(mesh);
+  const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: holed square elements=%zu expected=%.6f diced=%.6f relError=%.6g\n", mesh.getElementCount(),
               expected, diced, relError);
   check(relError < kAreaRelTolerance, "holed square: elements sum to outer minus hole area within 1e-5 relative");
@@ -257,11 +256,11 @@ void testHoledSquareArea() {
   // bounds and no surface left to dice. A straddling cell's own centroid
   // may still fall inside the hole (a concave remainder's centroid need
   // not lie in it), so corners, not centres, decide.
-  bool anyElementWhollyInHole = false;
-  for (std::size_t i = 0; i < mesh.getElementCount(); ++i) {
-    bool allCornersInHole = true;
-    for (std::size_t corner : mesh.getElement(i).corners) {
-      GMANPoint const& p = mesh.getNode(corner).position;
+  auto anyElementWhollyInHole = false;
+  for (auto i = std::size_t{0}; i < mesh.getElementCount(); ++i) {
+    auto allCornersInHole = true;
+    for (auto corner : mesh.getElement(i).corners) {
+      auto const& p = mesh.getNode(corner).position;
       if (std::fabs(p.getX()) > kHoleHalfSide || std::fabs(p.getY()) > kHoleHalfSide) {
         allCornersInHole = false;
       }
@@ -272,9 +271,9 @@ void testHoledSquareArea() {
   }
   check(!anyElementWhollyInHole, "holed square: no element lies wholly inside the hole");
 
-  bool everyHoleNodeOutside = true;
-  for (std::size_t i = 0; i < mesh.getNodeCount(); ++i) {
-    GMANRadiosityNode const& node = mesh.getNode(i);
+  auto everyHoleNodeOutside = true;
+  for (auto i = std::size_t{0}; i < mesh.getNodeCount(); ++i) {
+    auto const& node = mesh.getNode(i);
     // Strictly inside the hole's own bounds: the grid's own node
     // coordinates (a byproduct of the step above) land at 0, +-1/3, well
     // inside +-0.5 with no boundary ambiguity.
@@ -290,20 +289,20 @@ void testHoledSquareArea() {
 // An L shape (a unit square notch cut from a 2x2 square): concave, so its
 // own diced area proves clipping needs no convexity from the subject.
 void testConcaveLShapeArea() {
-  std::vector<GMANPoint> const lShape = {
+  const auto lShape = std::vector<GMANPoint>{
       GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(2.0, 1.0, 0.0),
       GMANPoint(1.0, 1.0, 0.0), GMANPoint(1.0, 2.0, 0.0), GMANPoint(0.0, 2.0, 0.0),
   };
   auto prim = buildPolygon(lShape);
-  GMANWorld world;
+  auto world = GMANWorld();
   world.add(std::move(prim));
 
-  GMANRadiosityMesh mesh;
+  auto mesh = GMANRadiosityMesh();
   mesh.build(world, 0.5f);
 
-  RtFloat const expected = (RtFloat)shoelaceArea(lShape);
-  RtFloat const diced = sumElementAreas(mesh);
-  RtFloat const relError = std::fabs(diced - expected) / expected;
+  const auto expected = (RtFloat)shoelaceArea(lShape);
+  const auto diced = sumElementAreas(mesh);
+  const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: concave L elements=%zu expected=%.6f diced=%.6f relError=%.6g\n", mesh.getElementCount(), expected,
               diced, relError);
   check(relError < kAreaRelTolerance, "concave L: elements sum to its own shoelace area within 1e-5 relative");
@@ -316,7 +315,7 @@ void testConcaveLShapeArea() {
 // A unit cube (side 1, centred on the origin): six PointsPolygons faces,
 // vertex order matching tests/polygonmeshbvh_test.cpp's own cubeFaces().
 std::vector<GMANPoint> unitCubePoints() {
-  RtFloat const h = 0.5f;
+  const auto h = 0.5f;
   return {
       GMANPoint(-h, -h, -h), GMANPoint(h, -h, -h), GMANPoint(h, h, -h), GMANPoint(-h, h, -h),
       GMANPoint(-h, -h, h),  GMANPoint(h, -h, h),  GMANPoint(h, h, h),  GMANPoint(-h, h, h),
@@ -336,15 +335,15 @@ std::vector<std::vector<RtInt>> unitCubeFaces() {
 
 void testPointsPolygonCubeArea() {
   auto prim = buildPointsPolygon(unitCubePoints(), unitCubeFaces());
-  GMANWorld world;
+  auto world = GMANWorld();
   world.add(std::move(prim));
 
-  GMANRadiosityMesh mesh;
+  auto mesh = GMANRadiosityMesh();
   mesh.build(world, 0.2f);
 
-  RtFloat const expected = 6.0f; // unit cube: 6 faces, area 1 each
-  RtFloat const diced = sumElementAreas(mesh);
-  RtFloat const relError = std::fabs(diced - expected) / expected;
+  const auto expected = 6.0f; // unit cube: 6 faces, area 1 each
+  const auto diced = sumElementAreas(mesh);
+  const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: PointsPolygons cube elements=%zu expected=%.6f diced=%.6f relError=%.6g skipped=%zu\n",
               mesh.getElementCount(), expected, diced, relError, mesh.getSkippedCount());
   check(relError < kAreaRelTolerance, "PointsPolygons cube: elements sum to 6 within 1e-5 relative");
@@ -354,21 +353,21 @@ void testPointsPolygonCubeArea() {
 // One PointsGeneralPolygons face, outerSquare with holeSquare cut from it,
 // through the shared point pool a mesh request gathers vertices from.
 void testPointsGeneralPolygonsHoleArea() {
-  std::vector<GMANPoint> points = outerSquare();
-  std::vector<GMANPoint> const hole = holeSquare();
+  auto points = outerSquare();
+  const auto hole = holeSquare();
   points.insert(points.end(), hole.begin(), hole.end());
 
-  std::vector<std::vector<std::vector<RtInt>>> const faces = {{{0, 1, 2, 3}, {4, 5, 6, 7}}};
+  const auto faces = std::vector<std::vector<std::vector<RtInt>>>{{{0, 1, 2, 3}, {4, 5, 6, 7}}};
   auto prim = buildPointsGeneralPolygons(points, faces);
-  GMANWorld world;
+  auto world = GMANWorld();
   world.add(std::move(prim));
 
-  GMANRadiosityMesh mesh;
+  auto mesh = GMANRadiosityMesh();
   mesh.build(world, 0.4f);
 
-  RtFloat const expected = 3.0f; // outer area 4 minus hole area 1
-  RtFloat const diced = sumElementAreas(mesh);
-  RtFloat const relError = std::fabs(diced - expected) / expected;
+  const auto expected = 3.0f; // outer area 4 minus hole area 1
+  const auto diced = sumElementAreas(mesh);
+  const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: PointsGeneralPolygons hole elements=%zu expected=%.6f diced=%.6f relError=%.6g\n",
               mesh.getElementCount(), expected, diced, relError);
   check(relError < kAreaRelTolerance, "PointsGeneralPolygons face with a hole: sums to outer minus hole");
@@ -383,8 +382,8 @@ void testPointsGeneralPolygonsHoleArea() {
 // scaled to this file's own half-extent.
 GMANRay cubeAxisRay(int axis, RtFloat faceSign, RtFloat u, RtFloat v) {
   RtFloat coord[3];
-  int const other0 = (axis + 1) % 3;
-  int const other1 = (axis + 2) % 3;
+  const auto other0 = (axis + 1) % 3;
+  const auto other1 = (axis + 2) % 3;
   coord[axis] = faceSign * 2.0f;
   coord[other0] = u;
   coord[other1] = v;
@@ -396,12 +395,12 @@ GMANRay cubeAxisRay(int axis, RtFloat faceSign, RtFloat u, RtFloat v) {
 
 void testMeshLookupThroughBVH() {
   auto prim = buildPointsPolygon(unitCubePoints(), unitCubeFaces());
-  GMANWorld world;
+  auto world = GMANWorld();
   world.add(std::move(prim));
 
-  GMANRayBVH bvh;
+  auto bvh = GMANRayBVH();
   bvh.build(world);
-  GMANRadiosityMesh mesh;
+  auto mesh = GMANRadiosityMesh();
   mesh.build(world, 0.2f);
 
   struct FaceCase {
@@ -418,37 +417,37 @@ void testMeshLookupThroughBVH() {
   constexpr RtFloat kEdgeEpsilon = 1e-4f;
   RtFloat const samples[] = {-0.5f + kEdgeEpsilon, -0.3f, 0.0f, 0.3f, 0.5f - kEdgeEpsilon};
 
-  bool everyHitLocates = true;
-  bool everyRoundTripOk = true;
-  std::size_t hitCount = 0;
-  RtFloat maxPositionError = 0;
+  auto everyHitLocates = true;
+  auto everyRoundTripOk = true;
+  auto hitCount = std::size_t{0};
+  auto maxPositionError = RtFloat{0};
 
-  for (FaceCase const& c : cases) {
-    for (RtFloat u : samples) {
-      for (RtFloat v : samples) {
-        GMANRay const ray = cubeAxisRay(c.axis, c.sign, u, v);
+  for (auto const& c : cases) {
+    for (auto u : samples) {
+      for (auto v : samples) {
+        const auto ray = cubeAxisRay(c.axis, c.sign, u, v);
 
-        GMANHit hit;
+        auto hit = GMANHit();
         GMANRayPrimitive const* hitPrimitive = nullptr;
-        bool const found = bvh.nearestHit(ray, hit, hitPrimitive);
+        const auto found = bvh.nearestHit(ray, hit, hitPrimitive);
         if (!found) {
           continue;
         }
         ++hitCount;
 
-        GMANRadiosityLocation location;
-        bool const located = mesh.locate(hit, location);
+        auto location = GMANRadiosityLocation();
+        const auto located = mesh.locate(hit, location);
         if (!located) {
           everyHitLocates = false;
           continue;
         }
 
-        GMANPoint blended(0, 0, 0);
-        for (int k = 0; k < 4; ++k) {
-          GMANPoint const& corner = mesh.getNode(location.corners[k]).position;
+        auto blended = GMANPoint(0, 0, 0);
+        for (auto k = 0; k < 4; ++k) {
+          auto const& corner = mesh.getNode(location.corners[k]).position;
           blended = blended + corner * location.weights[k];
         }
-        RtFloat const error = pointDistance(blended, hit.point);
+        const auto error = pointDistance(blended, hit.point);
         maxPositionError = GMANMax(maxPositionError, error);
         if (error >= kRoundTripTolerance) {
           everyRoundTripOk = false;

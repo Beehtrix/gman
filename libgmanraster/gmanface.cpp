@@ -49,7 +49,7 @@ GMANFace::GMANFace(GMANVertex** verts, GMANSurface* p) : color() {
 
   next = NULL;
 
-  for (int i = 0; i < GMAN_NFACE_VERTS; i++) {
+  for (auto i = 0; i < GMAN_NFACE_VERTS; i++) {
     vertices[i] = verts[i];
   };
 };
@@ -58,11 +58,11 @@ GMANFace::GMANFace(GMANVertex** verts, GMANSurface* p) : color() {
 GMANFace::~GMANFace() {};
 
 RtVoid GMANFace::calcArea(RtVoid) {
-  GMANVector result;
+  auto result = GMANVector();
 
-  GMANVector va(vertices[0]->getLocation(), vertices[1]->getLocation());
-  GMANVector vb(vertices[0]->getLocation(), vertices[2]->getLocation());
-  GMANVector vc(vertices[3]->getLocation(), vertices[0]->getLocation());
+  auto va = GMANVector(vertices[0]->getLocation(), vertices[1]->getLocation());
+  auto vb = GMANVector(vertices[0]->getLocation(), vertices[2]->getLocation());
+  auto vc = GMANVector(vertices[3]->getLocation(), vertices[0]->getLocation());
 
   result = va.cross(vb);
   area = result.magnitude() / 2.0;
@@ -72,8 +72,8 @@ RtVoid GMANFace::calcArea(RtVoid) {
 }
 
 RtVoid GMANFace::calcNormal(RtVoid) {
-  GMANVector va(vertices[0]->getLocation(), vertices[1]->getLocation());
-  GMANVector vb(vertices[0]->getLocation(), vertices[2]->getLocation());
+  auto va = GMANVector(vertices[0]->getLocation(), vertices[1]->getLocation());
+  auto vb = GMANVector(vertices[0]->getLocation(), vertices[2]->getLocation());
 
   normal = va.cross(vb);
 
@@ -103,13 +103,13 @@ bool faceVisible(GMANViewingSystem const& camera, GMANFace const& face) {
     return true;
   }
 
-  GMANVector centroid(0.0, 0.0, 0.0);
-  for (int i = 0; i < GMAN_NFACE_VERTS; ++i) {
+  auto centroid = GMANVector(0.0, 0.0, 0.0);
+  for (auto i = 0; i < GMAN_NFACE_VERTS; ++i) {
     centroid = centroid + GMANVector(face.getVertex(i)->getLocation());
   }
   centroid = centroid * (1.0 / GMAN_NFACE_VERTS);
 
-  bool facingCamera = camera.facesCamera(centroid, face.getNormal());
+  auto facingCamera = camera.facesCamera(centroid, face.getNormal());
   if (face.getOrientation() == RI_INSIDE) {
     facingCamera = !facingCamera;
   }

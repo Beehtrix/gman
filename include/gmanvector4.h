@@ -96,14 +96,14 @@ public:
 
   // add this vector and another
   Vector4 operator+(Vector4 const& v) const {
-    Vector4 res(this->x + v.x, this->y + v.y, this->z + v.z, w + v.w);
+    auto res = Vector4(this->x + v.x, this->y + v.y, this->z + v.z, w + v.w);
 
     return res;
   };
 
   // sub this vector and another
   Vector4 operator-(Vector4 const& v) const {
-    Vector4 res(this->x - v.x, this->y - v.y, this->z - v.z, w - v.w);
+    auto res = Vector4(this->x - v.x, this->y - v.y, this->z - v.z, w - v.w);
 
     return res;
   };
@@ -134,7 +134,7 @@ public:
   Vector4 operator*(Matrix4<T> const& m) const;
 
   operator HPoint<T>() {
-    HPoint<T> res(this->getX(), this->getY(), this->getZ(), getW());
+    auto res = HPoint<T>(this->getX(), this->getY(), this->getZ(), getW());
 
     return res;
   }
@@ -168,7 +168,7 @@ public:
   template <typename U>
     requires std::is_arithmetic_v<U>
   void projTransform(Point<T> const& p, U const (&ptm)[4][4]) {
-    Vector<T> v(p);
+    auto v = Vector<T>(p);
 
     projTransform(v, ptm);
   }

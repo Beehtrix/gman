@@ -136,7 +136,7 @@ struct Matrix4Kind {
     return Type<T>(entries);
   }
   template <typename T> static std::vector<T> parts(Type<T> const& m) {
-    std::vector<T> all;
+    auto all = std::vector<T>();
     for (auto i = 0; i < 4; i++) {
       for (auto j = 0; j < 4; j++) {
         all.push_back(m[i][j]);
@@ -163,7 +163,7 @@ template <typename T> void checkPrecision(std::string const& scalar) {
     return;
   }
   if (std::numeric_limits<T>::digits >= 53) {
-    const gman::WideReal measured = defect;
+    const auto measured = static_cast<gman::WideReal>(defect);
     const auto error = std::abs(measured - gman::WideReal(5e-9));
     check(error < gman::WideReal(1e-10),
           std::format("{}: the sphere-cone quantity 1 - cos is within 1e-10 of 5e-9, measured {}", scalar, defect));
@@ -213,7 +213,7 @@ template <typename Kind> void checkConversions(std::string const& kind) {
   const auto roundTripParts = Kind::template parts<Narrow>(roundTrip);
   auto widenedExact = widenedParts.size() == original.size();
   auto roundTripExact = roundTripParts.size() == original.size();
-  for (std::size_t i = 0; widenedExact && roundTripExact && i < original.size(); ++i) {
+  for (auto i = std::size_t{0}; widenedExact && roundTripExact && i < original.size(); ++i) {
     widenedExact = widenedExact && widenedParts[i] == static_cast<Wide>(original[i]);
     roundTripExact = roundTripExact && roundTripParts[i] == original[i];
   }
@@ -226,7 +226,7 @@ template <typename Kind> void checkConversions(std::string const& kind) {
   const auto narrowedParts = Kind::template parts<Narrow>(narrowed);
   auto narrowedExact = narrowedParts.size() == wideParts.size();
   auto narrowingLoses = false;
-  for (std::size_t i = 0; narrowedExact && i < wideParts.size(); ++i) {
+  for (auto i = std::size_t{0}; narrowedExact && i < wideParts.size(); ++i) {
     narrowedExact = narrowedParts[i] == static_cast<Narrow>(wideParts[i]);
     narrowingLoses = narrowingLoses || static_cast<Wide>(narrowedParts[i]) != wideParts[i];
   }
@@ -274,7 +274,7 @@ template <typename T> void checkIndexing(std::string const& scalar) {
   auto pointMatches = true;
   auto constVectorMatches = true;
   auto constNormalMatches = true;
-  for (std::size_t i = 0; i < 3; ++i) {
+  for (auto i = std::size_t{0}; i < 3; ++i) {
     vectorMatches = vectorMatches && vector[i] == vectorParts[i];
     normalMatches = normalMatches && normal[i] == normalParts[i];
     pointMatches = pointMatches && point[i] == pointParts[i];

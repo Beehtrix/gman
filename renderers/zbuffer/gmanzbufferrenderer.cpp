@@ -183,8 +183,8 @@ bool GMANZBufferRenderer::initZBuffer(void) {
     zbuffer = new RtFloat[width * height];
 
     if (zbuffer) {
-      for (int x = 0; x < width; x++) {
-        for (int y = 0; y < height; y++) {
+      for (auto x = 0; x < width; x++) {
+        for (auto y = 0; y < height; y++) {
           setZBuffer(x, y, RI_INFINITY);
         }
       }
@@ -222,7 +222,7 @@ void GMANZBufferRenderer::render(GMANOutputPolygon& out) {
 bool GMANZBufferRenderer::getVertexInfo(GMANOutputPolygon& out) {
 
   VertexInfo* vert;
-  GMANPoint posn;
+  auto posn = GMANPoint();
 
   // y axis, in samples
   ymax = 0;
@@ -253,9 +253,9 @@ bool GMANZBufferRenderer::getVertexInfo(GMANOutputPolygon& out) {
   // itself is a separate concern, already handled per pixel further down
   // (scanEdges/drawEdgeList's own x/y bounds checks) once the position
   // below has been translated into this buffer's local grid.
-  const RtFloat rasterMargin = (fullResX > fullResY ? fullResX : fullResY);
+  const auto rasterMargin = static_cast<RtFloat>(fullResX > fullResY ? fullResX : fullResY);
 
-  for (int i = 0; i < num_vert; i++) {
+  for (auto i = 0; i < num_vert; i++) {
 
     vert = &(v_info[i]); // get vertex info element
 
@@ -264,8 +264,8 @@ bool GMANZBufferRenderer::getVertexInfo(GMANOutputPolygon& out) {
     // window's coordinate space, z ready for a linear depth test.
     posn = out.getVertexPosn(i);
 
-    RtFloat x = posn.getX();
-    RtFloat y = posn.getY();
+    auto x = posn.getX();
+    auto y = posn.getY();
     viewingSys->screenToRaster(x, y);
     if (!std::isfinite(x) || !std::isfinite(y) || x < -rasterMargin || x > fullResX + rasterMargin ||
         y < -rasterMargin || y > fullResY + rasterMargin) {
@@ -324,7 +324,7 @@ namespace {
 // to a running color or alpha value once per scanline or pixel across a
 // span.
 template <class ColorT> ColorT colorDelta(ColorT const& end, ColorT const& start, RtFloat dist) {
-  GMANColorSample const d = (GMANColorSample)dist;
+  const auto d = (GMANColorSample)dist;
   return ColorT((end.getRed() - start.getRed()) / d, (end.getGreen() - start.getGreen()) / d,
                 (end.getBlue() - start.getBlue()) / d);
 }
@@ -342,11 +342,11 @@ void GMANZBufferRenderer::scanEdges(void) {
 
   RtFloat y_dist; // y distance
 
-  GMANColor dc; // intersection color delta
-  GMANColor ic; // intersection color
+  auto dc = GMANColor(); // intersection color delta
+  auto ic = GMANColor(); // intersection color
 
-  GMANAlpha da; // intersection alpha delta
-  GMANAlpha ia; // intersection alpha
+  auto da = GMANAlpha(); // intersection alpha delta
+  auto ia = GMANAlpha(); // intersection alpha
 
   EdgeInfo* edge; // edge
   ScanInfo* scan; // scan line
@@ -443,11 +443,11 @@ void GMANZBufferRenderer::drawEdgeList(void) {
   RtFloat iz;     // pixel depth
   RtFloat x_dist; // x distance
 
-  GMANColor dc; // color delta
-  GMANColor ic; // pixel color
+  auto dc = GMANColor(); // color delta
+  auto ic = GMANColor(); // pixel color
 
-  GMANAlpha da; // alpha delta
-  GMANAlpha ia; // pixel alpha
+  auto da = GMANAlpha(); // alpha delta
+  auto ia = GMANAlpha(); // pixel alpha
 
   EdgeInfo* edge; // edge info
   ScanInfo* ss;   // scan line start info
@@ -514,9 +514,9 @@ void GMANZBufferRenderer::drawEdgeList(void) {
           // shader, and past either bound where the span extrapolates
           // beyond its far end. The output pipeline clamps colour after
           // Exposure.
-          GMANAlpha clampedAlpha(GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getRed(), 1.0), 0.0),
-                                 GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getGreen(), 1.0), 0.0),
-                                 GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getBlue(), 1.0), 0.0));
+          auto clampedAlpha = GMANAlpha(GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getRed(), 1.0), 0.0),
+                                        GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getGreen(), 1.0), 0.0),
+                                        GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(ia.getBlue(), 1.0), 0.0));
           // The real per-sample visibility test: a closer opaque fragment
           // overwrites the sample, a farther one is dropped, and a partly
           // opaque one in front of the sample's opaque surface is kept for
@@ -546,7 +546,7 @@ RtVoid GMANZBufferRenderer::render(GMANWorld const& world, GMANFrameBuffer* fram
   GMANFace const* face;
   GMANSurface const* surf;
   GMANBody const* body;
-  GMANOutputPolygon outPoly;
+  auto outPoly = GMANOutputPolygon();
 
   width = frameBuffer->getWidth();
   height = frameBuffer->getHeight();
@@ -555,7 +555,7 @@ RtVoid GMANZBufferRenderer::render(GMANWorld const& world, GMANFrameBuffer* fram
   // screenToRaster below still returns positions in the full raster grid,
   // so getVertexInfo needs this rectangle's own origin to land in this
   // buffer's local space.
-  const GMANOptions::RasterInfo ri = options.getRasterInfo();
+  const auto ri = options.getRasterInfo();
   rasterOriginX = ri.rxmin;
   rasterOriginY = ri.rymin;
   fullResX = ri.xres;
@@ -566,7 +566,7 @@ RtVoid GMANZBufferRenderer::render(GMANWorld const& world, GMANFrameBuffer* fram
   // GMANRenderManImpl::RiPixelSamples already rounds to an integer count
   // and clamps to [1,16]; GMANMax here is just the floor this renderer
   // itself relies on for a default-constructed GMANOptions.
-  const GMANOptions::PixelSamplesStruct& ps = options.getPixelSamples();
+  auto const& ps = options.getPixelSamples();
   xsamples = GMANMax(1, (int)GMANRound(ps.xsamples));
   ysamples = GMANMax(1, (int)GMANRound(ps.ysamples));
   sampleWidth = width * xsamples;
@@ -619,11 +619,11 @@ RtVoid GMANZBufferRenderer::render(GMANWorld const& world, GMANFrameBuffer* fram
   // below so GMANRenderer::getDepth's existing contract keeps working
   // unchanged for any external caller. The sample buffer stays the real
   // visibility test every polygon above went through.
-  const GMANOptions::PixelFilterStruct& pf = options.getPixelFilter();
+  auto const& pf = options.getPixelFilter();
   sampleBuffer->resolve(frameBuffer, pf.filterfunc, pf.xwidth, pf.ywidth);
 
-  for (int y = 0; y < height; y++) {
-    for (int x = 0; x < width; x++) {
+  for (auto y = 0; y < height; y++) {
+    for (auto x = 0; x < width; x++) {
       setZBuffer(x, y, sampleBuffer->getResolvedDepth(x, y));
     }
   }

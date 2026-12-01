@@ -62,9 +62,9 @@ constexpr double kCollapseTolerance = 1.0e-6;
 // collapsing a polygon nearly edge-on to one of the three coordinate
 // planes into a degenerate 2D shape.
 int dominantAxis(GMANVector const& n) {
-  RtFloat const ax = (RtFloat)fabs(n.getX());
-  RtFloat const ay = (RtFloat)fabs(n.getY());
-  RtFloat const az = (RtFloat)fabs(n.getZ());
+  const auto ax = (RtFloat)fabs(n.getX());
+  const auto ay = (RtFloat)fabs(n.getY());
+  const auto az = (RtFloat)fabs(n.getZ());
   if (ax >= ay && ax >= az)
     return 0;
   if (ay >= az)
@@ -95,7 +95,7 @@ void project(GMANPoint const& p, int axis, RtFloat& a, RtFloat& b) {
 // triangle's leftover weights cannot pass for containment.
 bool barycentric2D(RtFloat px, RtFloat py, RtFloat ax, RtFloat ay, RtFloat bx, RtFloat by, RtFloat cx, RtFloat cy,
                    RtFloat& wa, RtFloat& wb, RtFloat& wc) {
-  RtFloat const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+  const auto d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
   if (!((RtFloat)fabs(d) >= kParallelTolerance)) {
     return false;
   }
@@ -131,9 +131,9 @@ FanTriangle fanTriangleAt(std::vector<GMANPoint> const& ring, int axis, GMANPoin
   RtFloat ax, ay;
   project(ring[0], axis, ax, ay);
 
-  FanTriangle fan;
-  std::size_t const n = ring.size();
-  for (std::size_t i = 1; i + 1 < n; i++) {
+  auto fan = FanTriangle();
+  const auto n = ring.size();
+  for (auto i = std::size_t{1}; i + 1 < n; i++) {
     RtFloat bx, by, cx, cy;
     project(ring[i], axis, bx, by);
     project(ring[i + 1], axis, cx, cy);
@@ -161,8 +161,8 @@ FanTriangle fanTriangleAt(std::vector<GMANPoint> const& ring, int axis, GMANPoin
 // gives the identical result at any interior point.
 std::pair<RtFloat, RtFloat> interpolateTexCoord(std::vector<std::pair<RtFloat, RtFloat>> const& texCoords,
                                                 FanTriangle const& fan) {
-  RtFloat const s = fan.wa * texCoords[0].first + fan.wb * texCoords[fan.b].first + fan.wc * texCoords[fan.c].first;
-  RtFloat const t = fan.wa * texCoords[0].second + fan.wb * texCoords[fan.b].second + fan.wc * texCoords[fan.c].second;
+  const auto s = fan.wa * texCoords[0].first + fan.wb * texCoords[fan.b].first + fan.wc * texCoords[fan.c].first;
+  const auto t = fan.wa * texCoords[0].second + fan.wb * texCoords[fan.b].second + fan.wc * texCoords[fan.c].second;
   return {s, t};
 }
 
@@ -170,8 +170,8 @@ std::optional<GMANVector> interpolateNormal(std::vector<GMANVector> const& norma
   if (normals.empty() || !fan.valid)
     return std::nullopt;
 
-  GMANVector blend = normals[0] * fan.wa + normals[fan.b] * fan.wb + normals[fan.c] * fan.wc;
-  RtFloat const magnitude = blend.magnitude();
+  auto blend = normals[0] * fan.wa + normals[fan.b] * fan.wb + normals[fan.c] * fan.wc;
+  const auto magnitude = blend.magnitude();
   if (!(magnitude > (RtFloat)0.0) || !std::isfinite(magnitude))
     return std::nullopt;
   return blend / magnitude;
@@ -179,15 +179,16 @@ std::optional<GMANVector> interpolateNormal(std::vector<GMANVector> const& norma
 
 std::optional<GMANPoint> smoothSurfaceOrigin(std::vector<GMANPoint> const& ring, std::vector<GMANVector> const& normals,
                                              FanTriangle const& fan, GMANPoint const& hitPoint) {
-  std::array<std::size_t, 3> const corners = {0, fan.b, fan.c};
-  std::array<RtFloat, 3> const weights = {fan.wa, fan.wb, fan.wc};
-  GMANVector lift;
-  for (std::size_t i = 0; i < corners.size(); ++i) {
-    GMANVector const& normal = normals[corners[i]];
-    RtFloat const above = std::max((RtFloat)0.0, GMANVector(hitPoint, ring[corners[i]]).dot(normal));
+  const auto corners = std::array<std::size_t, 3>{0, fan.b, fan.c};
+  const auto weights = std::array<RtFloat, 3>{fan.wa, fan.wb, fan.wc};
+  auto lift = GMANVector();
+  for (auto i = std::size_t{0}; i < corners.size(); ++i) {
+    auto const& normal = normals[corners[i]];
+    const auto above = std::max((RtFloat)0.0, GMANVector(hitPoint, ring[corners[i]]).dot(normal));
     lift = lift + normal * (weights[i] * above);
   }
-  GMANPoint const origin(hitPoint.getX() + lift.getX(), hitPoint.getY() + lift.getY(), hitPoint.getZ() + lift.getZ());
+  const auto origin =
+      GMANPoint(hitPoint.getX() + lift.getX(), hitPoint.getY() + lift.getY(), hitPoint.getZ() + lift.getZ());
   if (!std::isfinite(origin.getX()) || !std::isfinite(origin.getY()) || !std::isfinite(origin.getZ()))
     return std::nullopt;
   return origin;
@@ -200,19 +201,19 @@ void fanTangents(std::vector<GMANPoint> const& ring, std::vector<std::pair<RtFlo
   if (!fan.valid)
     return;
 
-  double const ds1 = (double)texCoords[fan.b].first - texCoords[0].first;
-  double const dt1 = (double)texCoords[fan.b].second - texCoords[0].second;
-  double const ds2 = (double)texCoords[fan.c].first - texCoords[0].first;
-  double const dt2 = (double)texCoords[fan.c].second - texCoords[0].second;
-  double const determinant = ds1 * dt2 - ds2 * dt1;
+  const auto ds1 = (double)texCoords[fan.b].first - texCoords[0].first;
+  const auto dt1 = (double)texCoords[fan.b].second - texCoords[0].second;
+  const auto ds2 = (double)texCoords[fan.c].first - texCoords[0].first;
+  const auto dt2 = (double)texCoords[fan.c].second - texCoords[0].second;
+  const auto determinant = ds1 * dt2 - ds2 * dt1;
   if (std::fabs(determinant) <= kCollapseTolerance * (std::fabs(ds1 * dt2) + std::fabs(ds2 * dt1)))
     return;
 
-  GMANVector const edge1(ring[0], ring[fan.b]);
-  GMANVector const edge2(ring[0], ring[fan.c]);
-  std::array<RtFloat, GMANVector::NCOORDS> sTangent{};
-  std::array<RtFloat, GMANVector::NCOORDS> tTangent{};
-  for (std::size_t axis = 0; axis < GMANVector::NCOORDS; ++axis) {
+  const auto edge1 = GMANVector(ring[0], ring[fan.b]);
+  const auto edge2 = GMANVector(ring[0], ring[fan.c]);
+  auto sTangent = std::array<RtFloat, GMANVector::NCOORDS>{};
+  auto tTangent = std::array<RtFloat, GMANVector::NCOORDS>{};
+  for (auto axis = std::size_t{0}; axis < GMANVector::NCOORDS; ++axis) {
     sTangent[axis] = (RtFloat)((dt2 * edge1[axis] - dt1 * edge2[axis]) / determinant);
     tTangent[axis] = (RtFloat)((ds1 * edge2[axis] - ds2 * edge1[axis]) / determinant);
   }
@@ -229,14 +230,14 @@ bool insidePolygon(std::vector<GMANPoint> const& ring, int axis, GMANPoint const
   RtFloat px, py;
   project(p, axis, px, py);
 
-  bool inside = false;
-  std::size_t const n = ring.size();
-  for (std::size_t i = 0, j = n - 1; i < n; j = i++) {
+  auto inside = false;
+  const auto n = ring.size();
+  for (auto i = std::size_t{0}, j = n - 1; i < n; j = i++) {
     RtFloat xi, yi, xj, yj;
     project(ring[i], axis, xi, yi);
     project(ring[j], axis, xj, yj);
     if ((yi > py) != (yj > py)) {
-      RtFloat const xCross = xi + (xj - xi) * (py - yi) / (yj - yi);
+      const auto xCross = xi + (xj - xi) * (py - yi) / (yj - yi);
       if (px < xCross)
         inside = !inside;
     }
@@ -247,14 +248,14 @@ bool insidePolygon(std::vector<GMANPoint> const& ring, int axis, GMANPoint const
 // The squared distance from (px, py) to the segment (ax, ay)-(bx, by); a
 // zero-length segment is the point (ax, ay).
 RtFloat squaredDistanceToSegment(RtFloat px, RtFloat py, RtFloat ax, RtFloat ay, RtFloat bx, RtFloat by) {
-  RtFloat const dx = bx - ax;
-  RtFloat const dy = by - ay;
-  RtFloat const lengthSquared = dx * dx + dy * dy;
-  RtFloat along = (RtFloat)0.0;
+  const auto dx = bx - ax;
+  const auto dy = by - ay;
+  const auto lengthSquared = dx * dx + dy * dy;
+  auto along = (RtFloat)0.0;
   if (lengthSquared > (RtFloat)0.0)
     along = std::clamp(((px - ax) * dx + (py - ay) * dy) / lengthSquared, (RtFloat)0.0, (RtFloat)1.0);
-  RtFloat const ex = px - (ax + along * dx);
-  RtFloat const ey = py - (ay + along * dy);
+  const auto ex = px - (ax + along * dx);
+  const auto ey = py - (ay + along * dy);
   return ex * ex + ey * ey;
 }
 
@@ -265,10 +266,10 @@ bool onBoundary(std::vector<GMANPoint> const& ring, int axis, GMANPoint const& p
   RtFloat px, py;
   project(p, axis, px, py);
 
-  RtFloat const tolerance = kBoundaryTolerance * gman::boundingBoxExtent(ring);
-  RtFloat const toleranceSquared = tolerance * tolerance;
-  std::size_t const n = ring.size();
-  for (std::size_t i = 0, j = n - 1; i < n; j = i++) {
+  const auto tolerance = kBoundaryTolerance * gman::boundingBoxExtent(ring);
+  const auto toleranceSquared = tolerance * tolerance;
+  const auto n = ring.size();
+  for (auto i = std::size_t{0}, j = n - 1; i < n; j = i++) {
     RtFloat xi, yi, xj, yj;
     project(ring[i], axis, xi, yi);
     project(ring[j], axis, xj, yj);
@@ -289,7 +290,7 @@ namespace gman {
 // construction bypassing the object manager, or (for a mesh) a request
 // whose "P" is already known present.
 std::vector<std::pair<RtFloat, RtFloat>> resolvePointTexCoords(GMANParameterList const& pl, std::size_t count) {
-  RtFloat* p = gman::floatArray(pl, RI_P);
+  auto* p = gman::floatArray(pl, RI_P);
   if (!p)
     return std::vector<std::pair<RtFloat, RtFloat>>(count, {(RtFloat)0.0, (RtFloat)0.0});
   return polygonTexCoords(pl, p, count);
@@ -324,9 +325,9 @@ void GMANRayPolygon::initGeometry() {
   // of degenerate -- plain min/max, unlike the normal below, divides by
   // nothing and so needs no guard.
   if (!vertices.empty()) {
-    GMANPoint minP = vertices[0];
-    GMANPoint maxP = vertices[0];
-    for (GMANPoint const& v : vertices) {
+    auto minP = vertices[0];
+    auto maxP = vertices[0];
+    for (auto const& v : vertices) {
       minP = gman::pointMin(minP, v);
       maxP = gman::pointMax(maxP, v);
     }
@@ -344,16 +345,16 @@ bool GMANRayPolygon::intersect(GMANRay const& ray, GMANHit& hit) const {
   if (degenerate)
     return false;
 
-  RtFloat const denom = ray.getDirection().dot(normal);
+  const auto denom = ray.getDirection().dot(normal);
   if (!((RtFloat)fabs(denom) >= kParallelTolerance))
     return false;
 
-  RtFloat const t = GMANVector(ray.getOrigin(), vertices[0]).dot(normal) / denom;
+  const auto t = GMANVector(ray.getOrigin(), vertices[0]).dot(normal) / denom;
   if (!(ray.getTMin() <= t && t <= ray.getTMax()))
     return false;
 
-  GMANPoint const hitPoint = ray.pointAt(t);
-  int const axis = dominantAxis(normal);
+  const auto hitPoint = ray.pointAt(t);
+  const auto axis = dominantAxis(normal);
   // On or inside the outer loop, whose boundary closes (insidePolygon alone
   // is half-open), and outside every hole, each tested on its own:
   // overlapping holes stay empty rather than refilled by a combined
@@ -361,19 +362,19 @@ bool GMANRayPolygon::intersect(GMANRay const& ray, GMANHit& hit) const {
   // nothing. A hole's rim stays strict.
   if (!insidePolygon(vertices, axis, hitPoint) && !onBoundary(vertices, axis, hitPoint))
     return false;
-  for (std::vector<GMANPoint> const& hole : holes) {
+  for (auto const& hole : holes) {
     if (insidePolygon(hole, axis, hitPoint))
       return false;
   }
 
-  GMANHit candidate;
+  auto candidate = GMANHit();
   candidate.t = t;
   candidate.point = hitPoint;
   candidate.normal = normal;
   // Each vertex's own resolved (s, t) (see the constructor), interpolated
   // across the hit.
-  FanTriangle const fan = fanTriangleAt(vertices, axis, hitPoint);
-  std::pair<RtFloat, RtFloat> const uv = interpolateTexCoord(texCoords, fan);
+  const auto fan = fanTriangleAt(vertices, axis, hitPoint);
+  const auto uv = interpolateTexCoord(texCoords, fan);
   candidate.u = uv.first;
   candidate.v = uv.second;
   fanTangents(vertices, texCoords, fan, candidate.dPdu, candidate.dPdv);

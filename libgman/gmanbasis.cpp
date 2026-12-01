@@ -76,7 +76,10 @@ GMANPoint GMANBasis::bicubic(RtFloat u, RtFloat v, RtFloat const* pts) const {
   pb = pb * vBasis;
 
   for (auto i = 0; i < 4; i++) {
-    GMANVector4 p1(&pts[0 + i * 12]), p2(&pts[3 + i * 12]), p3(&pts[6 + i * 12]), p4(&pts[9 + i * 12]);
+    auto p1 = GMANVector4(&pts[0 + i * 12]);
+    auto p2 = GMANVector4(&pts[3 + i * 12]);
+    auto p3 = GMANVector4(&pts[6 + i * 12]);
+    auto p4 = GMANVector4(&pts[9 + i * 12]);
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
   auto res = GMANVector4(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
@@ -109,7 +112,10 @@ GMANPoint GMANBasis::bicubicW(RtFloat u, RtFloat v, RtFloat const* pts) const {
   pb = pb * vBasis;
 
   for (auto i = 0; i < 4; i++) {
-    GMANVector4 p1(&pts[0 + i * 16]), p2(&pts[4 + i * 16]), p3(&pts[8 + i * 16]), p4(&pts[12 + i * 16]);
+    auto p1 = GMANVector4(&pts[0 + i * 16]);
+    auto p2 = GMANVector4(&pts[4 + i * 16]);
+    auto p3 = GMANVector4(&pts[8 + i * 16]);
+    auto p4 = GMANVector4(&pts[12 + i * 16]);
     q[i] = p1 * pa.getX() + p2 * pa.getY() + p3 * pa.getZ() + p4 * pa.getW();
   }
   auto res = GMANVector(q[0] * pb.getX() + q[1] * pb.getY() + q[2] * pb.getZ() + q[3] * pb.getW());
@@ -225,8 +231,8 @@ GMANPoint GMANBasis::bicubicMeshZ(RtFloat u, RtFloat v, RtInt nu, RtInt nv, RtFl
   pa = pa * uBasis;
   pb = pb * vBasis;
 
-  RtFloat scu = 1.0 / (nu - 1);
-  RtFloat scv = 1.0 / (nv - 1);
+  auto scu = static_cast<RtFloat>(1.0 / (nu - 1));
+  auto scv = static_cast<RtFloat>(1.0 / (nv - 1));
 
   RtInt ofst;
   for (auto i = 0; i < 4; i++) {

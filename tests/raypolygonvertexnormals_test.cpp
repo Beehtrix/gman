@@ -86,9 +86,9 @@ Weights barycentricWeights(std::size_t triangle, double x, double y) {
 
 Vec3 normalizedBlend(std::array<Vec3, 4> const& normals, std::size_t triangle, double x, double y) {
   const auto w = barycentricWeights(triangle, x, y);
-  Vec3 blend = {0.0, 0.0, 0.0};
-  for (std::size_t corner = 0; corner < 3; ++corner) {
-    for (std::size_t axis = 0; axis < 3; ++axis) {
+  auto blend = Vec3{0.0, 0.0, 0.0};
+  for (auto corner = std::size_t{0}; corner < 3; ++corner) {
+    for (auto axis = std::size_t{0}; axis < 3; ++axis) {
       blend[axis] += w[corner] * normals[kTriangles[triangle][corner]][axis];
     }
   }
@@ -96,8 +96,8 @@ Vec3 normalizedBlend(std::array<Vec3, 4> const& normals, std::size_t triangle, d
 }
 
 std::array<Vec3, 4> normalsTiltedFromCentre(double sign) {
-  std::array<Vec3, 4> normals;
-  for (std::size_t i = 0; i < normals.size(); ++i) {
+  auto normals = std::array<Vec3, 4>();
+  for (auto i = std::size_t{0}; i < normals.size(); ++i) {
     normals[i] = unit(sign * (kCorners[i][0] - 0.5), sign * (kCorners[i][1] - 0.5), -1.0);
   }
   return normals;
@@ -108,8 +108,8 @@ std::array<Vec3, 4> domeNormals() { return normalsTiltedFromCentre(1.0); }
 std::array<Vec3, 4> bowlNormals() { return normalsTiltedFromCentre(-1.0); }
 
 Weights signedOffsets(std::array<Vec3, 4> const& normals, std::size_t triangle, double x, double y) {
-  Weights offsets;
-  for (std::size_t corner = 0; corner < 3; ++corner) {
+  auto offsets = Weights();
+  for (auto corner = std::size_t{0}; corner < 3; ++corner) {
     const auto index = kTriangles[triangle][corner];
     offsets[corner] = (kCorners[index][0] - x) * normals[index][0] + (kCorners[index][1] - y) * normals[index][1];
   }
@@ -119,9 +119,9 @@ Weights signedOffsets(std::array<Vec3, 4> const& normals, std::size_t triangle, 
 Vec3 expectedShadowOrigin(std::array<Vec3, 4> const& normals, std::size_t triangle, double x, double y) {
   const auto weights = barycentricWeights(triangle, x, y);
   const auto offsets = signedOffsets(normals, triangle, x, y);
-  Vec3 origin = {x, y, 0.0};
-  for (std::size_t corner = 0; corner < 3; ++corner) {
-    for (std::size_t axis = 0; axis < 3; ++axis) {
+  auto origin = Vec3{x, y, 0.0};
+  for (auto corner = std::size_t{0}; corner < 3; ++corner) {
+    for (auto axis = std::size_t{0}; axis < 3; ++axis) {
       origin[axis] += weights[corner] * std::max(0.0, offsets[corner]) * normals[kTriangles[triangle][corner]][axis];
     }
   }
@@ -129,16 +129,16 @@ Vec3 expectedShadowOrigin(std::array<Vec3, 4> const& normals, std::size_t triang
 }
 
 std::array<Vec3, 4> inverseTransposeImages(std::array<Vec3, 4> const& normals, double scaleX) {
-  std::array<Vec3, 4> images;
-  for (std::size_t i = 0; i < normals.size(); ++i) {
+  auto images = std::array<Vec3, 4>();
+  for (auto i = std::size_t{0}; i < normals.size(); ++i) {
     images[i] = unit(normals[i][0] / scaleX, normals[i][1], normals[i][2]);
   }
   return images;
 }
 
 std::array<Vec3, 4> forwardImages(std::array<Vec3, 4> const& normals, double scaleX) {
-  std::array<Vec3, 4> images;
-  for (std::size_t i = 0; i < normals.size(); ++i) {
+  auto images = std::array<Vec3, 4>();
+  for (auto i = std::size_t{0}; i < normals.size(); ++i) {
     images[i] = unit(normals[i][0] * scaleX, normals[i][1], normals[i][2]);
   }
   return images;
@@ -154,7 +154,7 @@ std::array<Vec3, 4> negated(std::array<Vec3, 4> normals) {
 }
 
 std::vector<RtFloat> flatten(std::array<Vec3, 4> const& normals) {
-  std::vector<RtFloat> flat;
+  auto flat = std::vector<RtFloat>();
   for (auto const& normal : normals) {
     for (const auto component : normal) {
       flat.push_back((RtFloat)component);
@@ -187,7 +187,7 @@ struct Geometry {
 };
 
 Geometry square() {
-  Geometry g;
+  auto g = Geometry();
   for (auto const& corner : kCorners) {
     g.points.insert(g.points.end(), {(RtFloat)corner[0], (RtFloat)corner[1], 0.0f});
   }
@@ -201,7 +201,7 @@ Geometry square() {
 }
 
 Geometry tetrahedron() {
-  Geometry g;
+  auto g = Geometry();
   g.points = {1, 1, 1, 1, -1, -1, -1, 1, -1, -1, -1, 1};
   g.nverts = {3, 3, 3, 3};
   g.verts = {0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3};
@@ -219,7 +219,7 @@ struct Built {
 };
 
 Built buildMesh(Geometry const& geometry, std::optional<NormalInput> const& normals, GMANTransform& transform) {
-  GMANDictionary dictionary;
+  auto dictionary = GMANDictionary();
   auto points = geometry.points;
   RtToken tokens[2] = {RI_P, normals ? normals->token : nullptr};
   auto values = normals ? normals->values : std::vector<RtFloat>();
@@ -228,13 +228,13 @@ Built buildMesh(Geometry const& geometry, std::optional<NormalInput> const& norm
       gman::pointsPolygonsMesh((RtInt)geometry.nverts.size(), geometry.nverts.data(), geometry.verts.data(), dictionary,
                                normals ? 2 : 1, tokens, parms, nullptr);
   check(mesh.has_value(), "the factory builds a mesh");
-  Built built;
+  auto built = Built();
   if (!mesh.has_value()) {
     return built;
   }
-  GMANOptions options;
-  GMANAttributes attr;
-  GMANRayPrimitiveFactory manager;
+  auto options = GMANOptions();
+  auto attr = GMANAttributes();
+  auto manager = GMANRayPrimitiveFactory();
   built.owner = manager.getRSPolygonMesh(*mesh, options, attr, transform);
   built.mesh = dynamic_cast<GMANRayPrimitive*>(built.owner.get());
   check(built.mesh != nullptr, "getRSPolygonMesh returns a GMANRayPrimitive");
@@ -242,7 +242,7 @@ Built buildMesh(Geometry const& geometry, std::optional<NormalInput> const& norm
 }
 
 Built buildMesh(Geometry const& geometry, std::optional<NormalInput> const& normals) {
-  GMANTransform identity;
+  auto identity = GMANTransform();
   return buildMesh(geometry, normals, identity);
 }
 
@@ -253,7 +253,7 @@ GMANRay rayThrough(double x, double y) {
 }
 
 std::optional<GMANHit> castAt(Built const& built, double x, double y) {
-  GMANHit hit;
+  auto hit = GMANHit();
   if (built.mesh == nullptr || !built.mesh->intersect(rayThrough(x, y), hit)) {
     return std::nullopt;
   }
@@ -262,14 +262,14 @@ std::optional<GMANHit> castAt(Built const& built, double x, double y) {
 
 std::string readFile(std::string const& path) {
   auto in = std::ifstream(path, std::ios::binary);
-  std::ostringstream contents;
+  auto contents = std::ostringstream();
   contents << in.rdbuf();
   return contents.str();
 }
 
 std::size_t occurrences(std::string const& haystack, std::string const& needle) {
-  std::size_t count = 0;
-  for (std::size_t pos = haystack.find(needle); pos != std::string::npos; pos = haystack.find(needle, pos + 1)) {
+  auto count = std::size_t{0};
+  for (auto pos = haystack.find(needle); pos != std::string::npos; pos = haystack.find(needle, pos + 1)) {
     ++count;
   }
   return count;
@@ -277,8 +277,8 @@ std::size_t occurrences(std::string const& haystack, std::string const& needle) 
 
 std::string warningLines(std::string const& log) {
   auto lines = std::istringstream(log);
-  std::string warnings;
-  for (std::string line; std::getline(lines, line);) {
+  auto warnings = std::string();
+  for (auto line = std::string(); std::getline(lines, line);) {
     if (line.find("GMAN WARNING:") != std::string::npos) {
       warnings += line + "\n";
     }
@@ -304,8 +304,7 @@ void testInterpolation() {
     double x;
     double y;
   };
-  for (Probe const& probe :
-       {Probe{0, kInteriorXFirst, kInteriorYFirst}, Probe{1, kInteriorXSecond, kInteriorYSecond}}) {
+  for (auto const& probe : {Probe{0, kInteriorXFirst, kInteriorYFirst}, Probe{1, kInteriorXSecond, kInteriorYSecond}}) {
     const auto name = "triangle " + std::to_string(probe.triangle) + ": ";
     const auto hit = castAt(built, probe.x, probe.y);
     check(hit.has_value(), name + "the ray hits");
@@ -336,14 +335,14 @@ void testContinuityAcrossDiagonal() {
     return;
   }
   check(first->primitive != second->primitive, "continuity: the two hits land on different triangles");
-  double const gap = distance(*first->shadingNormal, *second->shadingNormal);
+  const auto gap = distance(*first->shadingNormal, *second->shadingNormal);
   check(gap < bound, "continuity: shading normals either side of the diagonal differ by under 8 steps, found " +
                          std::to_string(gap));
 }
 
 void testNonUniformScaleUsesInverseTranspose() {
   constexpr double scaleX = 2.0;
-  GMANMatrix4 matrix;
+  auto matrix = GMANMatrix4();
   matrix = matrix * gman::scale<RtFloat>((RtFloat)scaleX, 1.0f, 1.0f);
   auto transform = makeTransform(matrix);
 
@@ -397,12 +396,12 @@ void testOrientationAgainstWinding() {
 }
 
 void testAbsentOrUnusableNormalShadesFlat() {
-  std::vector<RtFloat> const facevaryingValues(18, 0.25f);
+  const auto facevaryingValues = std::vector<RtFloat>(18, 0.25f);
   struct Case {
     std::string name;
     std::optional<NormalInput> normals;
   };
-  std::vector<Case> const cases = {
+  const auto cases = std::vector<Case>{
       {"no N", std::nullopt},
       {"facevarying N of the wrong length", NormalInput{"facevarying normal N", facevaryingValues}},
   };
@@ -424,18 +423,18 @@ void testAbsentOrUnusableNormalShadesFlat() {
 }
 
 void testUniformNormalOnTetrahedronShadesFlat() {
-  NormalInput const uniform{"uniform normal N", std::vector<RtFloat>(12, 0.5f)};
+  const auto uniform = NormalInput{"uniform normal N", std::vector<RtFloat>(12, 0.5f)};
   const auto geometry = tetrahedron();
   const auto built = buildMesh(geometry, uniform);
-  for (std::size_t face = 0; face < geometry.nverts.size(); ++face) {
-    GMANVector centroid;
-    for (std::size_t corner = 0; corner < 3; ++corner) {
+  for (auto face = std::size_t{0}; face < geometry.nverts.size(); ++face) {
+    auto centroid = GMANVector();
+    for (auto corner = std::size_t{0}; corner < 3; ++corner) {
       auto const index = (std::size_t)geometry.verts[3 * face + corner];
       centroid = centroid +
                  GMANVector(geometry.points[3 * index], geometry.points[3 * index + 1], geometry.points[3 * index + 2]);
     }
-    GMANHit hit;
-    bool const found =
+    auto hit = GMANHit();
+    const auto found =
         built.mesh != nullptr && built.mesh->intersect(GMANRay(GMANPoint(0.0f, 0.0f, 0.0f), centroid), hit);
     const auto name = "tetrahedron face " + std::to_string(face) + ": ";
     check(found, name + "the ray from the centre hits");
@@ -446,12 +445,12 @@ void testUniformNormalOnTetrahedronShadesFlat() {
 }
 
 void testWarnings() {
-  std::string const needle = "GMAN WARNING:";
-  std::vector<RtFloat> const wrongLength(18, 0.25f);
+  const auto needle = std::string("GMAN WARNING:");
+  const auto wrongLength = std::vector<RtFloat>(18, 0.25f);
 
   {
     const auto log = capturedWarnings("raypolygonvertexnormals_facevarying.log", [&] {
-      Built const built = buildMesh(square(), NormalInput{"facevarying normal N", wrongLength});
+      const auto built = buildMesh(square(), NormalInput{"facevarying normal N", wrongLength});
     });
     check(occurrences(log, needle) == 1, "facevarying N: exactly one warning");
     check(log.find("facevarying") != std::string::npos, "facevarying N: the warning names the class");
@@ -459,14 +458,14 @@ void testWarnings() {
 
   {
     const auto log = capturedWarnings("raypolygonvertexnormals_uniform.log", [&] {
-      Built const built = buildMesh(tetrahedron(), NormalInput{"uniform normal N", std::vector<RtFloat>(12, 0.5f)});
+      const auto built = buildMesh(tetrahedron(), NormalInput{"uniform normal N", std::vector<RtFloat>(12, 0.5f)});
     });
     check(occurrences(log, needle) == 1, "uniform N on a tetrahedron: exactly one warning");
     check(log.find("uniform") != std::string::npos, "uniform N on a tetrahedron: the warning names the class");
   }
 
   {
-    Built built;
+    auto built = Built();
     const auto log = capturedWarnings("raypolygonvertexnormals_length.log", [&] {
       built = buildMesh(square(), NormalInput{"varying float N", std::vector<RtFloat>(4, 0.5f)});
     });
@@ -491,8 +490,8 @@ void testWarnings() {
 }
 
 void testCancellingNormalsLeaveNoShadingNormal() {
-  std::array<Vec3, 4> const cancelling = {Vec3{0.0, 0.0, 1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0},
-                                          Vec3{0.0, 0.0, -1.0}};
+  const auto cancelling =
+      std::array<Vec3, 4>{Vec3{0.0, 0.0, 1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0}};
   const auto built = buildMesh(square(), vertexNormals(cancelling));
   const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
   check(hit.has_value(), "cancelling normals: the ray hits");
@@ -538,8 +537,7 @@ void testMixedCurvatureLiftsOnlyAbovePlanes() {
     double x;
     double y;
   };
-  for (Probe const& probe :
-       {Probe{0, kInteriorXFirst, kInteriorYFirst}, Probe{1, kInteriorXSecond, kInteriorYSecond}}) {
+  for (auto const& probe : {Probe{0, kInteriorXFirst, kInteriorYFirst}, Probe{1, kInteriorXSecond, kInteriorYSecond}}) {
     const auto name = "mixed triangle " + std::to_string(probe.triangle) + ": ";
     const auto offsets = signedOffsets(normals, probe.triangle, probe.x, probe.y);
     const auto above = offsets[0] > 0.0 || offsets[1] > 0.0 || offsets[2] > 0.0;
@@ -563,8 +561,8 @@ void testNoShadowOriginWithoutAShadingNormal() {
     check(!plainHit->shadowOrigin.has_value(), "no N: the hit carries no shadow origin");
   }
 
-  std::array<Vec3, 4> const cancelling = {Vec3{0.0, 0.0, 1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0},
-                                          Vec3{0.0, 0.0, -1.0}};
+  const auto cancelling =
+      std::array<Vec3, 4>{Vec3{0.0, 0.0, 1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0}, Vec3{0.0, 0.0, -1.0}};
   const auto cancelled = buildMesh(square(), vertexNormals(cancelling));
   const auto cancelledHit = castAt(cancelled, kInteriorXFirst, kInteriorYFirst);
   check(cancelledHit.has_value(), "cancelling normals: the ray hits");
@@ -600,18 +598,18 @@ void testSurfacePointCarriesTheShadowOrigin() {
 void testNonFiniteLiftLeavesNoShadowOrigin() {
   constexpr double extent = 1e5;
   constexpr double normalLength = 1e18;
-  std::vector<GMANPoint> outer;
-  std::vector<std::pair<RtFloat, RtFloat>> texCoords;
-  std::vector<GMANVector> normals;
+  auto outer = std::vector<GMANPoint>();
+  auto texCoords = std::vector<std::pair<RtFloat, RtFloat>>();
+  auto normals = std::vector<GMANVector>();
   const auto unitNormals = domeNormals();
-  for (std::size_t i = 0; i < kCorners.size(); ++i) {
+  for (auto i = std::size_t{0}; i < kCorners.size(); ++i) {
     outer.emplace_back((RtFloat)(extent * kCorners[i][0]), (RtFloat)(extent * kCorners[i][1]), 0.0f);
     texCoords.emplace_back((RtFloat)kCorners[i][0], (RtFloat)kCorners[i][1]);
     normals.emplace_back((RtFloat)(normalLength * unitNormals[i][0]), (RtFloat)(normalLength * unitNormals[i][1]),
                          (RtFloat)(normalLength * unitNormals[i][2]));
   }
-  GMANRayPolygon const polygon(outer, {}, texCoords, normals);
-  GMANHit hit;
+  const auto polygon = GMANRayPolygon(outer, {}, texCoords, normals);
+  auto hit = GMANHit();
   const auto found = polygon.intersect(rayThrough(extent * kInteriorXFirst, extent * kInteriorYFirst), hit);
   check(found, "non-finite lift: the ray hits");
   if (!found) {
@@ -622,10 +620,10 @@ void testNonFiniteLiftLeavesNoShadowOrigin() {
 }
 
 void testSingularTransformShadesFlat() {
-  GMANMatrix4 matrix;
+  auto matrix = GMANMatrix4();
   matrix = matrix * gman::scale<RtFloat>(1.0f, 1.0f, 0.0f);
   auto transform = makeTransform(matrix);
-  Built built;
+  auto built = Built();
   const auto log = capturedWarnings("raypolygonvertexnormals_singular.log",
                                     [&] { built = buildMesh(square(), vertexNormals(tiltedNormals()), transform); });
   const auto hit = castAt(built, kInteriorXFirst, kInteriorYFirst);
