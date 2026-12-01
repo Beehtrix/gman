@@ -927,6 +927,16 @@ drop it for the unshadowed reference. Registered in `tests/glassparams_test.cpp`
 proves the receiver's ratio to its unshadowed reading is (`Kt` * (1 - F))^2 under both
 renderers. Not third-party.
 
+## zbuffercomposite.rib
+
+A partly opaque green quad at camera-space z 5 before a red opaque quad at z 10, 200 by 200 at one
+sample per pixel, under ambient light 1 and `matte`. Inside the green quad (columns 45 to 155, rows
+45 to 155) a pixel reads `Ci + (1 - Os) * red` per channel at alpha 1, whatever order the quads are
+drawn in; red alone (column 30, row 100) reads (255, 0, 0, 255). Comment lines of the form
+`## begin <name>` and `## end <name>` bracket the two quads, so the test can reorder them, and
+it rewrites the `Opacity` line. Registered in `tests/zbuffercomposite_test.cpp`, which renders each variant under
+`gmanzbuffer` and `gmanraytracer` and holds both to one expectation. Not third-party.
+
 ## corpus/
 
 Real RIB from third-party software, fetched once and checked in so tests are

@@ -1833,6 +1833,17 @@ set_tests_properties(samplebuffernonfinite PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+# GMANSampleBuffer composites the partly opaque fragments of a sample over its opaque surface at resolve.
+# See tests/samplebuffercomposite_test.cpp.
+add_executable(gman_samplebuffercomposite samplebuffercomposite_test.cpp)
+target_link_libraries(gman_samplebuffercomposite PRIVATE gman gman_internal_headers)
+
+add_test(NAME samplebuffercomposite COMMAND gman_samplebuffercomposite)
+set_tests_properties(samplebuffercomposite PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS unit
+  TIMEOUT 30)
+
 # RiFormat ignores a NaN or infinite pixel aspect ratio. See
 # tests/formatnonfinite_test.cpp.
 add_executable(gman_formatnonfinite formatnonfinite_test.cpp)
@@ -2308,6 +2319,41 @@ if(GMAN_BUILD_RAYTRACER)
                                       gmanraytracer
     WORKING_DIRECTORY "${GMAN_ZBUFFERVERTEXNORMALS_RAYTRACER_WORKDIR}")
   set_tests_properties(zbuffervertexnormals_raytracer PROPERTIES
+    ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+    LABELS render
+    TIMEOUT 30)
+endif()
+
+# A partly opaque quad composites over the opaque quad behind it, in either draw order, under the z-buffer and the ray tracer.
+add_executable(gman_zbuffercomposite zbuffercomposite_test.cpp)
+target_link_libraries(gman_zbuffercomposite PRIVATE gman TIFF::TIFF)
+add_dependencies(gman_zbuffercomposite gman_matte gman_zbuffer)
+
+set(GMAN_ZBUFFERCOMPOSITE_ZBUFFER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/zbuffercomposite-zbuffer-run")
+file(MAKE_DIRECTORY "${GMAN_ZBUFFERCOMPOSITE_ZBUFFER_WORKDIR}")
+
+add_test(NAME zbuffercomposite_zbuffer
+  COMMAND gman_zbuffercomposite $<TARGET_FILE:gman_cli>
+                                "${CMAKE_CURRENT_SOURCE_DIR}/rib"
+                                gmanzbuffer
+  WORKING_DIRECTORY "${GMAN_ZBUFFERCOMPOSITE_ZBUFFER_WORKDIR}")
+set_tests_properties(zbuffercomposite_zbuffer PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS render
+  TIMEOUT 30)
+
+if(GMAN_BUILD_RAYTRACER)
+  add_dependencies(gman_zbuffercomposite gman_raytracer)
+
+  set(GMAN_ZBUFFERCOMPOSITE_RAYTRACER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/zbuffercomposite-raytracer-run")
+  file(MAKE_DIRECTORY "${GMAN_ZBUFFERCOMPOSITE_RAYTRACER_WORKDIR}")
+
+  add_test(NAME zbuffercomposite_raytracer
+    COMMAND gman_zbuffercomposite $<TARGET_FILE:gman_cli>
+                                  "${CMAKE_CURRENT_SOURCE_DIR}/rib"
+                                  gmanraytracer
+    WORKING_DIRECTORY "${GMAN_ZBUFFERCOMPOSITE_RAYTRACER_WORKDIR}")
+  set_tests_properties(zbuffercomposite_raytracer PROPERTIES
     ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
     LABELS render
     TIMEOUT 30)

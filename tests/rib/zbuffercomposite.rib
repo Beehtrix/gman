@@ -1,0 +1,32 @@
+## A partly opaque green quad before a red opaque quad, the repro of the z-buffer's lost
+## transparency. Ambient light 1 and matte make Ci the surface colour times its Opacity,
+## so a pixel inside the green quad reads Ci + (1 - Os) * red per channel, at alpha 1.
+## The quads sit at world z 0 and 5, camera-space z 5 and 10: the green one covers columns
+## 45 to 155 and rows 45 to 155, the red one columns 18 to 182. `## begin <name>` and
+## `## end <name>` comment lines bracket each quad so the test can reorder them, and the
+## test rewrites the `Opacity` line. Registered in `tests/zbuffercomposite_test.cpp`. Not
+## third-party.
+Display "zbuffercomposite.tif" "file" "rgba"
+Format 200 200 1
+PixelSamples 1 1
+Projection "perspective" "fov" [40]
+Clipping 0.5 50
+Translate 0 0 5
+WorldBegin
+LightSource "ambientlight" 1 "intensity" [1]
+## begin red
+AttributeBegin
+Color [1 0 0]
+Surface "matte"
+Polygon "P" [-3 -3 5  3 -3 5  3 3 5  -3 3 5]
+AttributeEnd
+## end red
+## begin green
+AttributeBegin
+Color [0 1 0]
+Opacity [0.5 0.5 0.5]
+Surface "matte"
+Polygon "P" [-1 -1 0  1 -1 0  1 1 0  -1 1 0]
+AttributeEnd
+## end green
+WorldEnd
