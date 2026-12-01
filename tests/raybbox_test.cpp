@@ -318,15 +318,15 @@ void testHyperboloid() {
   checkFiniteWellOrdered("hyperboloid degenerate (point1 == point2)", degenerate.getBBox());
 }
 
-// ---- paraboloid: zmax < 1 so the correct bound (|rmax| / sqrt(zmax))
-// and the naive one (rmax) disagree ----
+// ---- paraboloid: zmax is small enough that a bound of |rmax| / sqrt(zmax),
+// over twice the radius at zmax, fails the tightness check ----
 void testParaboloid() {
   const auto placement = representativePlacement();
-  auto paraboloid = GMANRayParaboloid(1.0, 0.0, 0.5, 360.0, GMANParameterList(), makeTransform(placement));
+  auto paraboloid = GMANRayParaboloid(1.0, 0.0, 0.2, 360.0, GMANParameterList(), makeTransform(placement));
   checkContainmentAndTightness("paraboloid", paraboloid, placement);
 
   const auto unrotated = unrotatedPlacement();
-  auto paraboloidUnrotated = GMANRayParaboloid(1.0, 0.0, 0.5, 360.0, GMANParameterList(), makeTransform(unrotated));
+  auto paraboloidUnrotated = GMANRayParaboloid(1.0, 0.0, 0.2, 360.0, GMANParameterList(), makeTransform(unrotated));
   checkContainmentAndTightness("paraboloid unrotated", paraboloidUnrotated, unrotated);
 
   GMANMatrix4 singular;

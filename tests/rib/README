@@ -12,6 +12,13 @@ Hyperboloid, Paraboloid, Torus, Disk -- in one scene, each exercising its own
 silhouette), not only the isolated finite-difference proof
 `tests/normals_test.cpp` already covers. Not third-party.
 
+## paraboloidradius.rib
+
+`Paraboloid 1 0.5 2 360` seen broadside under an orthographic camera at 50
+pixels to the unit, so a silhouette column's height is the surface's diameter
+there. `tests/paraboloidrender_test.cpp` holds each renderer's silhouette to
+RenderMan's radius `rmax * sqrt(z / zmax)`. Not third-party.
+
 ## screenwindow.rib
 
 `RiScreenWindow`, `RiCropWindow` and `RiFrameAspectRatio`

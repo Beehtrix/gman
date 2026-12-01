@@ -87,6 +87,10 @@ double dotOf(GMANVector const& a, GMANVector const& b) {
 
 bool isZero(GMANVector const& v) { return v.getX() == 0.0f && v.getY() == 0.0f && v.getZ() == 0.0f; }
 
+bool isFinite(GMANVector const& v) {
+  return std::isfinite(v.getX()) && std::isfinite(v.getY()) && std::isfinite(v.getZ());
+}
+
 GMANMatrix4 placementMatrix() {
   GMANMatrix4 matrix;
   matrix = matrix * gman::rot<RtFloat>(0.5f, 1.0f, 2.0f, 0.5f);
@@ -197,7 +201,7 @@ void checkQuadrics() {
   checkSurface("hyperboloid annulus", annulus, cameraPoint(-0.2f, 0.7f, 0.3f));
 
   GMANRayParaboloid const paraboloid(2.0f, 0.5f, 1.0f, kThetamax, none, transform);
-  checkSurface("paraboloid", paraboloid, cameraPoint(-0.245f, 1.39f, 0.75f));
+  checkSurface("paraboloid", paraboloid, cameraPoint(-0.4f, 1.45f, 0.6f));
 
   GMANRayTorus const torus(1.0f, 0.3f, -120.0f, 160.0f, kThetamax, none, transform);
   checkSurface("torus", torus, cameraPoint(-0.2f, 1.2f, 0.1f));
@@ -293,7 +297,7 @@ void checkUndefinedAxisPoints() {
   check(hit.v == 1.0f, "cone apex: the ray reaches the apex");
   checkZero("cone apex", hit);
 
-  GMANRayParaboloid const paraboloid(2.0f, 0.5f, 1.0f, kThetamax, none, transform);
+  GMANRayParaboloid const paraboloid(2.0f, 0.0f, 1.0f, kThetamax, none, transform);
   hit = axisHit("paraboloid apex", paraboloid);
   check(hit.v == 0.0f, "paraboloid apex: the ray reaches the apex");
   checkZero("paraboloid apex", hit);
@@ -320,15 +324,15 @@ void checkUndefinedAxisPoints() {
     checkZero("polygon without st, collapsing in float", collapsedHit);
   }
 
-  GMANRayParaboloid const nearApex(2.0f, 0.5f, 1.0f, kThetamax, none, transform);
+  GMANRayParaboloid const nearApex(2.0f, 0.0f, 1.0f, kThetamax, none, transform);
   GMANHit nearApexHit;
   const auto nearApexOffset = std::sqrt(RtFloat(0.1) * std::numeric_limits<RtFloat>::epsilon());
-  const auto hitNearApex = nearApex.intersect(rayTo(GMANPoint(nearApexOffset, 0.0f, 5.5f)), nearApexHit);
+  const auto hitNearApex = nearApex.intersect(rayTo(GMANPoint(nearApexOffset, 0.0f, 5.0f)), nearApexHit);
   check(hitNearApex, "paraboloid near its apex: the ray hits");
   if (hitNearApex) {
-    check(nearApexHit.v == 0.0f && std::fabs(nearApexHit.point.getX()) > nearApexOffset / 2,
-          "paraboloid near its apex: z rounds to zmin away from the axis");
-    checkZero("paraboloid near its apex", nearApexHit);
+    check(std::fabs(nearApexHit.point.getX()) > nearApexOffset / 2 && isFinite(nearApexHit.dPdu) &&
+              isFinite(nearApexHit.dPdv) && lengthOf(nearApexHit.dPdv) > 0.0,
+          "paraboloid near its apex: the tangents stay finite and non-zero away from the axis");
   }
 
   RtPoint crossingStart = {-1.0f, 0.0f, 0.3f};

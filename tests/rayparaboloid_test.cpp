@@ -126,6 +126,32 @@ void testFarRootFromInside() {
         "far root: point == (1/sqrt(2), 0, 0.5)");
 }
 
+// ---- check 4b: a zmin above 0 leaves the lower end an open circle of radius
+// rmax * sqrt(zmin / zmax): the axial ray passes through it, and a side ray
+// at z == 0.6 meets the wall at the radius RenderMan defines there, with
+// the tangent rates of that surface. ----
+void testRaisedLowerEndIsOpen() {
+  auto paraboloid = GMANRayParaboloid(1.0, 0.5, 2.0, 360.0, GMANParameterList());
+
+  auto axial = GMANRay(GMANPoint(0.0, 0.0, -5.0), GMANVector(0.0, 0.0, 1.0));
+  GMANHit axialHit;
+  check(!paraboloid.intersect(axial, axialHit), "raised lower end: the axial ray misses");
+
+  auto side = GMANRay(GMANPoint(5.0, 0.0, 0.6), GMANVector(-1.0, 0.0, 0.0));
+  GMANHit hit;
+  const auto hitFound = paraboloid.intersect(side, hit);
+  check(hitFound, "raised lower end: a side ray at z == 0.6 hits");
+
+  const auto radius = (RtFloat)std::sqrt(0.6 / 2.0);
+  check(near(hit.point.getX(), radius) && near(hit.point.getY(), 0.0) && near(hit.point.getZ(), 0.6),
+        "raised lower end: point == (sqrt(0.3), 0, 0.6)");
+  check(near(hit.v, 0.1f / 1.5f), "raised lower end: v == (z - zmin) / (zmax - zmin)");
+
+  const auto radialRate = (RtFloat)(1.5 * radius / (2.0 * 0.6));
+  check(near(hit.dPdv.getX(), radialRate) && near(hit.dPdv.getY(), 0.0) && near(hit.dPdv.getZ(), 1.5),
+        "raised lower end: dPdv == ((zmax - zmin) * r / (2 z), 0, zmax - zmin)");
+}
+
 // ---- check 5a: a rotation places the paraboloid's axis along camera x.
 // Aimed away from the apex: the apex's r == 0 makes its theta too
 // sensitive to rot()'s own floating-point noise to predict by hand. ----
@@ -244,6 +270,7 @@ int main() {
   testOffAxisRoundTrip();
   testBoundsBite();
   testFarRootFromInside();
+  testRaisedLowerEndIsOpen();
   testRotatingTransform();
   testShearTransform();
   testUniformScale();

@@ -42,11 +42,11 @@
 namespace {
 
 void paraboloidTangents(RtFloat zSpan, RtFloat thetamaxRad, RtFloat theta, double px, double py, double radial,
-                        RtFloat v, GMANVector& dPdu, GMANVector& dPdv) {
+                        RtFloat z, GMANVector& dPdu, GMANVector& dPdv) {
   const auto cosTheta = std::cos((double)theta);
   const auto sinTheta = std::sin((double)theta);
   const auto alongU = (double)thetamaxRad;
-  const auto radialRate = radial / (2.0 * (double)v);
+  const auto radialRate = (double)zSpan * radial / (2.0 * (double)z);
   dPdu = GMANVector((RtFloat)(-alongU * py), (RtFloat)(alongU * px), 0.0);
   dPdv = GMANVector((RtFloat)(radialRate * cosTheta), (RtFloat)(radialRate * sinTheta), zSpan);
 }
@@ -60,18 +60,15 @@ GMANRayParaboloid::GMANRayParaboloid(RtFloat rmax, RtFloat zmin, RtFloat zmax, R
   if (!objectToCamera)
     return;
 
-  // x^2 + y^2 == k*(z - zmin), k == rmax^2 / (zmax*(zmax - zmin))
-  // (GMANRayParaboloid::intersect's own substitution): at z == zmax this
-  // gives radius rmax^2/zmax, independent of zmin's sign or ordering
-  // against zmax, so |rmax| / sqrt(zmax) bounds x and y for the full
-  // revolution. sqrt(zmax) is undefined for zmax <= 0 (intersect()'s own
-  // guard already rejects zmax == 0; a negative zmax is the sphere's own
-  // open question): leave the default box rather than compute one.
+  // x^2 + y^2 == rmax^2 * z / zmax, so the radius peaks at |rmax| where
+  // z == zmax and |rmax| bounds x and y for the full revolution. A
+  // negative zmax is the sphere's own open question (intersect()'s own
+  // guard already rejects zmax == 0): leave the default box rather than
+  // compute one.
   if (zmax <= 0.0)
     return;
 
-  const auto r = (RtFloat)(std::fabs(rmax) / std::sqrt((double)zmax));
-  bbox = gman::revolutionBBox(objectToCamera->forward(), r, zmin, zmax);
+  bbox = gman::revolutionBBox(objectToCamera->forward(), rmax, zmin, zmax);
 }
 
 bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
@@ -90,26 +87,23 @@ bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
   const auto objDirection = gman::transformDirection(placement.backward(), ray.getDirection());
 
   // Every surface point satisfies x^2+y^2+z^2 <= r^2 + max(zmin^2,
-  // zmax^2), r == |rmax|/sqrt(|zmax|) (gmanraybbox.h's revolutionBBox's
-  // own r for zmax > 0; the constructor's own default-box guard leaves
-  // zmax <= 0 unbounded there, but intersect() below still needs a finite
-  // radius for any zmax, hence the absolute value).
-  const auto rParaboloid = std::fabs((double)rmax) / std::sqrt(std::fabs((double)zmax));
+  // zmax^2), r == |rmax| * sqrt(max(1, zmin/zmax)): the radius at the end
+  // of the z band farther from the apex.
+  const auto rParaboloid = std::fabs((double)rmax) * std::sqrt(GMANMax(1.0, (double)zmin / zmax));
   const auto boundingRadius = std::sqrt(rParaboloid * rParaboloid + GMANMax((double)zmin * zmin, (double)zmax * zmax));
 
   gman::ShiftedRay shifted;
   if (!gman::shiftIntoBoundingSphere(objOrigin, objDirection, boundingRadius, shifted))
     return false;
 
-  // GMANParaboloid::getLocation's radial factor is rmax*sqrt(v/zmax);
-  // substituting v == (z - zmin) / (zmax - zmin) gives x^2 + y^2 ==
-  // k*(z - zmin), k == rmax^2 / (zmax*(zmax - zmin)) -- quadratic in the
-  // ray parameter t.
-  const auto k = (double)rmax * rmax / ((double)zmax * ((double)zmax - zmin));
+  // GMANParaboloid::getLocation's radius is rmax*sqrt(z/zmax), so every
+  // surface point satisfies x^2 + y^2 == k*z, k == rmax^2 / zmax --
+  // quadratic in the ray parameter t.
+  const auto k = (double)rmax * rmax / zmax;
 
   const auto a = shifted.dx * shifted.dx + shifted.dy * shifted.dy;
   const auto b = 2.0 * (shifted.dx * shifted.ox + shifted.dy * shifted.oy) - k * shifted.dz;
-  const auto c = shifted.ox * shifted.ox + shifted.oy * shifted.oy - k * (shifted.oz - (double)zmin);
+  const auto c = shifted.ox * shifted.ox + shifted.oy * shifted.oy - k * shifted.oz;
 
   // a vanishes for a ray parallel to the axis (dx == dy == 0), the
   // apex-seeking case. gman::solveRayQuadratic's own comment covers the
@@ -139,10 +133,8 @@ bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
       continue;
 
     // The implicit surface's gradient (2x, 2y, -k) points along
-    // GMANParaboloid::getNormal's own (cos theta, sin theta,
-    // -fPrime/(zmax-zmin)) direction: substituting fPrime ==
-    // rmax/(2*sqrt(zmax*v)) and r == rmax*sqrt(v/zmax) gives
-    // -fPrime/(zmax-zmin) == -k/(2*r), the same ratio to (x, y) == r*(cos
+    // GMANParaboloid::getNormal's own (cos theta, sin theta, -dr/dz)
+    // direction: dr/dz == k/(2*r), the same ratio to (x, y) == r*(cos
     // theta, sin theta) that (2x, 2y, -k) carries -- so no division by r
     // is needed, and the apex (r == 0) is not a special case here.
     const auto objNormal = GMANVector((RtFloat)(2.0 * root.px), (RtFloat)(2.0 * root.py), (RtFloat)(-k));
@@ -152,9 +144,9 @@ bool GMANRayParaboloid::intersect(GMANRay const& ray, GMANHit& hit) const {
     const auto v = (z - zmin) / (zmax - zmin);
     GMANVector objDPdu;
     GMANVector objDPdv;
-    if (((RtFloat)root.px != 0.0 || (RtFloat)root.py != 0.0) && v > 0.0)
+    if (((RtFloat)root.px != 0.0 || (RtFloat)root.py != 0.0) && z != 0.0)
       paraboloidTangents(zmax - zmin, thetamaxRad, theta, root.px, root.py,
-                         std::sqrt(root.px * root.px + root.py * root.py), v, objDPdu, objDPdv);
+                         std::sqrt(root.px * root.px + root.py * root.py), z, objDPdu, objDPdv);
 
     GMANHit candidate;
     candidate.t = root.t;

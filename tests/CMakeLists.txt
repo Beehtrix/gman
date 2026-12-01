@@ -824,6 +824,83 @@ set_tests_properties(quadrics PROPERTIES
   LABELS render
   TIMEOUT 30)
 
+# GMANParaboloid's points and normals follow RenderMan's radius,
+# rmax * sqrt(z / zmax), written out from the specification.
+add_executable(gman_paraboloid paraboloid_test.cpp)
+target_link_libraries(gman_paraboloid PRIVATE gman)
+
+add_test(NAME paraboloid COMMAND gman_paraboloid)
+set_tests_properties(paraboloid PROPERTIES
+  LABELS unit
+  TIMEOUT 30)
+
+# `Paraboloid 1 0.5 2 360` broadside under an orthographic camera: every
+# renderer's silhouette matches RenderMan's radius. See
+# tests/paraboloidrender_test.cpp.
+add_executable(gman_paraboloidrender paraboloidrender_test.cpp)
+target_link_libraries(gman_paraboloidrender PRIVATE gman TIFF::TIFF)
+add_dependencies(gman_paraboloidrender gman_zbuffer gman_matte)
+
+set(GMAN_PARABOLOIDRENDER_ZBUFFER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/paraboloidrender-zbuffer-run")
+file(MAKE_DIRECTORY "${GMAN_PARABOLOIDRENDER_ZBUFFER_WORKDIR}")
+
+add_test(NAME paraboloidrender_zbuffer
+  COMMAND gman_paraboloidrender $<TARGET_FILE:gman_cli>
+                                "${CMAKE_CURRENT_SOURCE_DIR}/rib" gmanzbuffer
+  WORKING_DIRECTORY "${GMAN_PARABOLOIDRENDER_ZBUFFER_WORKDIR}")
+set_tests_properties(paraboloidrender_zbuffer PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS render
+  TIMEOUT 30)
+
+if(GMAN_BUILD_RAYTRACER)
+  add_dependencies(gman_paraboloidrender gman_raytracer)
+
+  set(GMAN_PARABOLOIDRENDER_RAYTRACER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/paraboloidrender-raytracer-run")
+  file(MAKE_DIRECTORY "${GMAN_PARABOLOIDRENDER_RAYTRACER_WORKDIR}")
+
+  add_test(NAME paraboloidrender_raytracer
+    COMMAND gman_paraboloidrender $<TARGET_FILE:gman_cli>
+                                  "${CMAKE_CURRENT_SOURCE_DIR}/rib" gmanraytracer
+    WORKING_DIRECTORY "${GMAN_PARABOLOIDRENDER_RAYTRACER_WORKDIR}")
+  set_tests_properties(paraboloidrender_raytracer PROPERTIES
+    ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+    LABELS render
+    TIMEOUT 30)
+endif()
+
+if(GMAN_BUILD_PATHTRACER)
+  add_dependencies(gman_paraboloidrender gman_pathtracer)
+
+  set(GMAN_PARABOLOIDRENDER_PATHTRACER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/paraboloidrender-pathtracer-run")
+  file(MAKE_DIRECTORY "${GMAN_PARABOLOIDRENDER_PATHTRACER_WORKDIR}")
+
+  add_test(NAME paraboloidrender_pathtracer
+    COMMAND gman_paraboloidrender $<TARGET_FILE:gman_cli>
+                                  "${CMAKE_CURRENT_SOURCE_DIR}/rib" gmanpathtracer
+    WORKING_DIRECTORY "${GMAN_PARABOLOIDRENDER_PATHTRACER_WORKDIR}")
+  set_tests_properties(paraboloidrender_pathtracer PROPERTIES
+    ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+    LABELS render
+    TIMEOUT 30)
+endif()
+
+if(GMAN_BUILD_RAYTRACER AND GMAN_BUILD_RADIOSITY)
+  add_dependencies(gman_paraboloidrender gman_radiosity)
+
+  set(GMAN_PARABOLOIDRENDER_RADIOSITY_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/paraboloidrender-radiosity-run")
+  file(MAKE_DIRECTORY "${GMAN_PARABOLOIDRENDER_RADIOSITY_WORKDIR}")
+
+  add_test(NAME paraboloidrender_radiosity
+    COMMAND gman_paraboloidrender $<TARGET_FILE:gman_cli>
+                                  "${CMAKE_CURRENT_SOURCE_DIR}/rib" gmanraytracer radiosity
+    WORKING_DIRECTORY "${GMAN_PARABOLOIDRENDER_RADIOSITY_WORKDIR}")
+  set_tests_properties(paraboloidrender_radiosity PROPERTIES
+    ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+    LABELS render
+    TIMEOUT 60)
+endif()
+
 # Step 3/5: RiScreenWindow + RiCropWindow together under perspective, plus
 # an unrecognized RiFrameAspectRatio proving the skip path does not desync.
 add_executable(gman_screenwindow screenwindow_test.cpp)

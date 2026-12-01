@@ -1,0 +1,16 @@
+## A paraboloid seen from the side under an orthographic camera, 50 pixels to the unit: the silhouette's height in a
+## column is the surface's diameter there.
+Display "paraboloidradius.tif" "file" "rgba"
+Format 300 300 1
+Projection "orthographic"
+ScreenWindow -3 3 -3 3
+Clipping 0.5 50
+Translate 0 0 5
+WorldBegin
+LightSource "ambientlight" 1 "intensity" [1]
+Sides 2
+Color [1 1 1]
+Surface "matte" "Ka" [1] "Kd" [0]
+Rotate 90 0 1 0
+Paraboloid 1 0.5 2 360
+WorldEnd

@@ -143,13 +143,11 @@ gman::Owned<GMANRayCone> buildCone(RtFloat scale, GMANMatrix4 const& placement) 
   return gman::make<GMANRayCone>(2.0f * scale, scale, 360.0f, GMANParameterList(), makeTransform(placement));
 }
 
-// GMANParaboloid::getLocation's own radius at v == 1 (z == zmax) is
-// rmax/sqrt(zmax), not rmax itself -- rmax == scale*sqrt(scale) here keeps
-// that radius, and so the whole shape's own extent, linear in scale the
-// way every other primitive's is.
+// GMANParaboloid::getLocation's own radius at z == zmax is rmax -- rmax ==
+// scale here keeps the whole shape's own extent linear in scale the way
+// every other primitive's is.
 gman::Owned<GMANRayParaboloid> buildParaboloid(RtFloat scale, GMANMatrix4 const& placement) {
-  const auto rmax = scale * (RtFloat)std::sqrt((double)scale);
-  return gman::make<GMANRayParaboloid>(rmax, 0.0f, scale, 360.0f, GMANParameterList(), makeTransform(placement));
+  return gman::make<GMANRayParaboloid>(scale, 0.0f, scale, 360.0f, GMANParameterList(), makeTransform(placement));
 }
 
 // A spanning (non-flat-annulus) hyperboloid: point1 and point2 differ in

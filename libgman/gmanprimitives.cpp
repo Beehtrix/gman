@@ -22,6 +22,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include <cmath>
 #include <cstring>
 #include <format>
 #include <numbers>
@@ -43,12 +44,7 @@ namespace {
 // Every quadric here differentiates its own getLocation and returns
 // normalize(dP/du x dP/dv) -- the convention that makes the outward
 // direction agree across primitives (verified sphere, cylinder and torus
-// against their textbook closed forms). A few primitives hit a coordinate
-// singularity at a pole (dP/du -> 0), where the raw cross product
-// degenerates to zero; guardTangent nudges the parameter away from the
-// singularity before differentiating so the limit, not a division by
-// zero, is what gets normalized.
-inline double guardTangent(double v, double eps = 1e-6) { return (v < eps) ? eps : ((v > 1.0 - eps) ? 1.0 - eps : v); }
+// against their textbook closed forms).
 
 void requireNonNegative(char const* name, RtInt count) {
   if (count < 0) {
@@ -545,28 +541,32 @@ GMANVector GMANNuPatch::getNormal(double u, double v) const {
 ///////////////////////////////////////////////////////////////////////////////
 GMANPoint GMANParaboloid::getLocation(double u, double v) const {
   const auto theta = (RtFloat)(u * (thetamax / 360.0) * 2.0 * std::numbers::pi);
+  const auto z = zmin + (zmax - zmin) * v;
+  const auto ratio = z / zmax;
+  if (ratio < 0.0)
+    return GMANPoint(0.0, 0.0, (RtFloat)z);
 
-  const auto factor = (RtFloat)(rmax * sqrt(v / zmax));
+  const auto factor = (RtFloat)(rmax * sqrt(ratio));
   const auto x = (RtFloat)(factor * cos(theta));
   const auto y = (RtFloat)(factor * sin(theta));
-  const auto z = (RtFloat)(zmin + (zmax - zmin) * v);
 
-  return GMANPoint(x, y, z);
+  return GMANPoint(x, y, (RtFloat)z);
 }
 
 GMANVector GMANParaboloid::getNormal(double u, double v) const {
-  // dP/du x dP/dv reduces to (cos theta, sin theta, -f'(v)/(zmax-zmin)),
-  // where f(v)=rmax*sqrt(v/zmax) is getLocation's radial factor. f'(v)
-  // diverges as v -> 0 (the apex), but the *normalized* direction still has
-  // a well-defined limit there -- (0,0,-+1), the axis -- so guardTangent
-  // keeps the division finite rather than branching on the singularity.
-  const auto vg = guardTangent(v);
-  const auto theta = (RtFloat)(u * (thetamax / 360.0) * 2.0 * std::numbers::pi);
-  const auto fPrime = (RtFloat)(rmax / (2.0 * sqrt(zmax * vg)));
+  // The surface is r = rmax * sqrt(z / zmax), so dP/du x dP/dv is parallel to
+  // (cos theta, sin theta, -dr/dz) with dr/dz = r / (2 z). Scaling that by
+  // 1 / hypot(1, dr/dz) keeps the vector finite as z -> 0, where dr/dz
+  // diverges and the limit is the axis; at z * zmax <= 0 no surface point
+  // has a slope, and the axis direction stands in.
+  const auto z = zmin + (zmax - zmin) * v;
+  if (z * zmax <= 0.0)
+    return GMANVector(0.0, 0.0, -1.0);
 
-  auto n = GMANVector(cos(theta), sin(theta), -fPrime / (zmax - zmin));
-  n.normalize();
-  return n;
+  const auto theta = u * (thetamax / 360.0) * 2.0 * std::numbers::pi;
+  const auto slope = rmax * sqrt(z / zmax) / (2.0 * z);
+  const auto scale = 1.0 / std::hypot(1.0, slope);
+  return GMANVector((RtFloat)(cos(theta) * scale), (RtFloat)(sin(theta) * scale), (RtFloat)(-slope * scale));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////

@@ -89,6 +89,10 @@ constexpr RtFloat kEdgeLengthAbsoluteSlack = 1e-6f;
 // margin testPolygonLookup already uses for its own interior hits.
 constexpr RtFloat kPolygonRoundTripTolerance = 1e-3f;
 
+// Every node of a paraboloid's mesh satisfies x^2 + y^2 = (rmax^2 / zmax) * z
+// to this fraction of rmax^2, the surface's own squared scale.
+constexpr RtFloat kParaboloidNodeTolerance = 1e-4f;
+
 RtFloat pointDistance(GMANPoint const& a, GMANPoint const& b) {
   GMANVector const v(a, b);
   return (RtFloat)std::sqrt(v.dot(v));
@@ -646,6 +650,27 @@ void testParaboloidLookup() {
   checkQuadricLookup("paraboloid", *paraboloid, mesh, rmax, sphereSagBound(maxEdgeLength, rmax));
 }
 
+void testParaboloidNodesLieOnTheSurface() {
+  constexpr RtFloat rmax = 1.0f;
+  constexpr RtFloat zmax = 2.0f;
+  GMANWorld world;
+  world.add(gman::make<GMANRayParaboloid>(rmax, 0.5, zmax, 360.0, GMANParameterList()));
+  GMANRadiosityMesh mesh;
+  mesh.build(world, rmax * 0.1f);
+
+  auto worstResidual = 0.0f;
+  for (std::size_t i = 0; i < mesh.getNodeCount(); ++i) {
+    auto const& position = mesh.getNode(i).position;
+    const auto residual = std::fabs(position.getX() * position.getX() + position.getY() * position.getY() -
+                                    rmax * rmax / zmax * position.getZ());
+    worstResidual = GMANMax(worstResidual, residual);
+  }
+  std::printf("paraboloid nodes: count=%zu worstResidual=%.6g\n", mesh.getNodeCount(), worstResidual);
+  check(mesh.getNodeCount() > 0, "paraboloid: the mesh has nodes");
+  check(worstResidual <= kParaboloidNodeTolerance * rmax * rmax,
+        "paraboloid: every node satisfies x^2 + y^2 = (rmax^2 / zmax) * z");
+}
+
 void testHyperboloidLookup() {
   RtPoint point1 = {1.0, 0.0, -1.0};
   RtPoint point2 = {2.0, 0.0, 2.0};
@@ -899,6 +924,7 @@ int main() {
   testDiskLookup();
   testTorusLookup();
   testParaboloidLookup();
+  testParaboloidNodesLieOnTheSurface();
   testHyperboloidLookup();
   testPolygonLookup();
   testPolygonEdgesAndVertices();
