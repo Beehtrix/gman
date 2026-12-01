@@ -50,22 +50,20 @@
  * from each fixture's own "P".
  *
  * checkTriangleCount below builds its mesh through the factory and calls
- * GMANRasterPrimitiveFactory::getRSPolygonMesh directly (white-box,
- * mirroring normals_test.cpp and patchmesh_test.cpp) to assert
- * (nverts - 2) * 256 diced sub-triangles come out the other side --
- * concave, reversed winding and collinear vertices included, and a
- * duplicate vertex, whose one ear holds a zero-length edge and so dices to
- * 241 facets in place of 256 -- which distinguishes a finished triangulation from a stalled one;
- * a stalled loop would time out under ctest rather than fail an assertion.
+ * GMANRasterPrimitiveFactory::getRSPolygonMesh directly (white-box, mirroring normals_test.cpp and
+ * patchmesh_test.cpp) to assert (nverts - 2) * 256 diced sub-triangles come out the other side --
+ * concave, reversed winding and collinear vertices included, and a duplicate vertex, whose one ear
+ * holds a zero-length edge and so dices to 241 facets in place of 256 -- which distinguishes a
+ * finished triangulation from a stalled one; a stalled loop would time out under ctest rather than
+ * fail an assertion.
  *
  * What each of these reverts breaks, traced by hand rather than asserted
  * below:
- *   - Restoring GMANRasterPrimitiveFactory::getRSPolygonMesh's
- *     triangulation to the fan-from-vertex-0 it replaced fails every
- *     notch-background assertion below (polygon_concave, polygon_concave_cw,
- *     polygon_concave_multi, polygon_collinear all go red) while the
- *     convex pentagon assertions stay green -- the fan is correct for
- *     convex input, wrong only for concave.
+ *   - Restoring GMANRasterPrimitiveFactory::getRSPolygonMesh's triangulation to the
+ *     fan-from-vertex-0 it replaced fails every notch-background assertion below (polygon_concave,
+ *     polygon_concave_cw, polygon_concave_multi, polygon_collinear all go red) while the convex
+ *     pentagon assertions stay green -- the fan is correct for convex input, wrong only for
+ *     concave.
  *   - Reverting to a bare `return nullptr;` instead: the pentagon fixture renders
  *     pure background, failing every coverage and color assertion.
  *   - Reverting the factory's own parameter-list sizing to the literal

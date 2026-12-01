@@ -38,11 +38,10 @@
  * its own expected triangle count rather than rederiving it from the
  * implementation.
  *
- * Placements mirror triangulation_test.cpp's own: scales 1e-5, 1 and 1e4,
- * plus 0.05, where a ring's short and long edges project to different
- * division counts, each axis-aligned at z=0 and rotated 37 degrees about the normalized
- * (1,1,1) axis and translated off the origin by an offset proportional to
- * scale, since a fixed offset would swamp a small-scale ring's own extent.
+ * Placements mirror triangulation_test.cpp's own: scales 1e-5, 1 and 1e4, plus 0.05, where a ring's
+ * short and long edges project to different division counts, each axis-aligned at z=0 and rotated
+ * 37 degrees about the normalized (1,1,1) axis and translated off the origin by an offset
+ * proportional to scale, since a fixed offset would swamp a small-scale ring's own extent.
  */
 
 #include <algorithm>

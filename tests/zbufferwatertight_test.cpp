@@ -73,8 +73,8 @@ double cross(Point const& from, Point const& to, Point const& point) {
 }
 
 double orientation(std::vector<Point> const& polygon) {
-  double area = 0.0;
-  for (std::size_t i = 0; i < polygon.size(); ++i) {
+  auto area = 0.0;
+  for (auto i = std::size_t{0}; i < polygon.size(); ++i) {
     area += cross({0, 0}, polygon[i], polygon[(i + 1) % polygon.size()]);
   }
   return area < 0.0 ? -1.0 : 1.0;
@@ -82,10 +82,10 @@ double orientation(std::vector<Point> const& polygon) {
 
 // Whether the pixel centre lies inside the convex polygon by at least inset pixels.
 bool wellInside(std::vector<Point> const& polygon, double sign, Point const& centre, double inset) {
-  for (std::size_t i = 0; i < polygon.size(); ++i) {
-    Point const& from = polygon[i];
-    Point const& to = polygon[(i + 1) % polygon.size()];
-    const double edgeLength = std::hypot(to.x - from.x, to.y - from.y);
+  for (auto i = std::size_t{0}; i < polygon.size(); ++i) {
+    auto const& from = polygon[i];
+    auto const& to = polygon[(i + 1) % polygon.size()];
+    const auto edgeLength = std::hypot(to.x - from.x, to.y - from.y);
     if (sign * cross(from, to, centre) / edgeLength < inset) {
       return false;
     }
@@ -102,15 +102,15 @@ struct Misses {
 };
 
 Misses misses(GmanImage const& image, Scene const& scene) {
-  const double sign = orientation(scene.silhouette);
-  Misses found;
-  for (std::uint32_t row = 0; row < kImageSize; ++row) {
-    for (std::uint32_t column = 0; column < kImageSize; ++column) {
+  const auto sign = orientation(scene.silhouette);
+  auto found = Misses();
+  for (auto row = std::uint32_t{0}; row < kImageSize; ++row) {
+    for (auto column = std::uint32_t{0}; column < kImageSize; ++column) {
       if (!wellInside(scene.silhouette, sign, {column + 0.5, row + 0.5}, kInset)) {
         continue;
       }
       ++found.inspected;
-      const int alpha = static_cast<int>(TIFFGetA(image.at(column, row)));
+      const auto alpha = static_cast<int>(TIFFGetA(image.at(column, row)));
       if (std::abs(alpha - kOneLayer) <= kTolerance) {
         continue;
       }
@@ -161,7 +161,7 @@ int main(int argc, char* argv[]) {
   const auto ribDir = std::string(argv[2]);
   const auto renderer = std::string(argv[3]);
 
-  for (Scene const& scene : kScenes) {
+  for (auto const& scene : kScenes) {
     checkScene(gman, ribDir, renderer, scene);
   }
   return checkSummary(kSummary);

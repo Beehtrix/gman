@@ -130,7 +130,7 @@ Counts rightTriangleCounts(RtFloat legX, RtFloat legY, double pixelsPerUnit, dou
 
 gman::Owned<GMANPrimitive> runTriangle(Corners const& corners, GMANOptions const& options, GMANAttributes const& attr) {
   auto p = std::vector<RtFloat>();
-  for (GMANPoint const& corner : corners) {
+  for (auto const& corner : corners) {
     p.push_back(corner.getX());
     p.push_back(corner.getY());
     p.push_back(corner.getZ());
