@@ -128,6 +128,62 @@ void testClampCoverage() {
                      "a value inside [0, 1] is used as given");
 }
 
+GMANColor withChannel(int channel, RtFloat value, RtFloat others) {
+  const auto at = [channel, value, others](int c) { return c == channel ? value : others; };
+  return GMANColor(at(0), at(1), at(2));
+}
+
+void testTransmissionNegligible() {
+  constexpr RtFloat cutoff = (RtFloat)(1.0 / 255.0);
+  constexpr RtFloat halfCount = (RtFloat)(0.5 / 255.0);
+  constexpr RtFloat twoCounts = (RtFloat)(2.0 / 255.0);
+  const auto belowCutoff = std::nextafter(cutoff, 0.0f);
+  const auto aboveCutoff = std::nextafter(cutoff, 1.0f);
+  const std::string names[3] = {"red", "green", "blue"};
+  for (int channel = 0; channel < 3; ++channel) {
+    const auto where = "in " + names[channel];
+    check(gman::transmissionNegligible(withChannel(channel, halfCount, 0.0f)), "half a count is negligible " + where);
+    check(gman::transmissionNegligible(withChannel(channel, belowCutoff, 0.0f)),
+          "just below 1/255 is negligible " + where);
+    check(!gman::transmissionNegligible(withChannel(channel, cutoff, 0.0f)),
+          "exactly 1/255 is not negligible " + where);
+    check(!gman::transmissionNegligible(withChannel(channel, aboveCutoff, 0.0f)),
+          "just above 1/255 is not negligible " + where);
+    check(!gman::transmissionNegligible(withChannel(channel, twoCounts, 0.0f)),
+          "two counts are not negligible " + where);
+    check(!gman::transmissionNegligible(withChannel(channel, 0.1f, 0.0f)), "a tenth is not negligible " + where);
+    check(!gman::transmissionNegligible(withChannel(channel, belowCutoff, 1.0f)),
+          "one negligible channel beside two that are not leaves the transmission visible, " + where);
+  }
+  check(gman::transmissionNegligible(GMANColor(0.0f, 0.0f, 0.0f)), "no transmission is negligible");
+  check(gman::transmissionNegligible(GMANColor(belowCutoff, belowCutoff, belowCutoff)),
+        "just below 1/255 in every channel is negligible");
+  check(!gman::transmissionNegligible(GMANColor(1.0f, 1.0f, 1.0f)), "full transmission is not negligible");
+}
+
+void testComposeBehindStacksLayers() {
+  const auto fresh = gman::Composite{};
+  check(identical(fresh.colour, GMANColor(0.0f, 0.0f, 0.0f)) && identical(fresh.transmission, GMANColor(1.0f)),
+        "a fresh composite is black with full transmission");
+  const auto first = gman::composeBehind(fresh, GMANColor(0.5f, 0.25f, 0.125f), GMANColor(0.5f, 0.25f, 0.75f));
+  check(identical(first.colour, GMANColor(0.5f, 0.25f, 0.125f)) &&
+            identical(first.transmission, GMANColor(0.5f, 0.75f, 0.25f)),
+        "a first layer adds its Ci and leaves 1 - Oi: " + describe(first.colour) + " and " +
+            describe(first.transmission));
+  const auto second = gman::composeBehind(first, GMANColor(0.25f, 0.5f, 1.0f), GMANColor(0.5f, 1.0f, 0.0f));
+  check(identical(second.colour, GMANColor(0.625f, 0.625f, 0.375f)),
+        "a layer behind adds its Ci through the transmission left: " + describe(second.colour));
+  check(identical(second.transmission, GMANColor(0.25f, 0.0f, 0.25f)),
+        "a layer behind multiplies the transmission left by 1 - Oi: " + describe(second.transmission));
+  check(identical(first.colour, GMANColor(0.5f, 0.25f, 0.125f)) &&
+            identical(first.transmission, GMANColor(0.5f, 0.75f, 0.25f)),
+        "composeBehind leaves the composite it was given unchanged");
+  const auto opaque = gman::composeBehind(fresh, GMANColor(0.5f, 0.25f, 0.125f), GMANColor(1.0f));
+  const auto hidden = gman::composeBehind(opaque, GMANColor(1.0f), GMANColor(1.0f));
+  check(identical(opaque.transmission, GMANColor(0.0f)) && identical(hidden.colour, opaque.colour),
+        "an opaque layer leaves no transmission, so a layer behind it adds nothing");
+}
+
 } // namespace
 
 int main() {
@@ -136,5 +192,7 @@ int main() {
   testChannelwiseDifference();
   testPartlyOpaque();
   testClampCoverage();
+  testTransmissionNegligible();
+  testComposeBehindStacksLayers();
   return checkSummary("the composite step and the colour operators hold");
 }
