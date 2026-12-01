@@ -126,7 +126,7 @@ bool GMANSampleBuffer::zTestAndSet(int sx, int sy, RtFloat depth, GMANColor cons
 }
 
 bool GMANSampleBuffer::addFragment(int sx, int sy, RtFloat depth, GMANColor const& color, GMANAlpha const& alpha) {
-  const int idx = sampleIndex(sx, sy);
+  const auto idx = sampleIndex(sx, sy);
   if (!(depth < sampleDepth[idx])) {
     return false;
   }
@@ -153,14 +153,14 @@ bool GMANSampleBuffer::addFragment(int sx, int sy, RtFloat depth, GMANColor cons
 }
 
 std::unordered_map<int, GMANSampleBuffer::Composited> GMANSampleBuffer::compositeFragments() const {
-  std::unordered_map<int, Composited> composited;
+  auto composited = std::unordered_map<int, Composited>{};
   for (auto const& [idx, kept] : fragments) {
     auto ordered = kept;
     std::stable_sort(ordered.begin(), ordered.end(),
                      [](Fragment const& a, Fragment const& b) { return a.depth < b.depth; });
 
-    gman::Composite running;
-    for (Fragment const& fragment : ordered) {
+    auto running = gman::Composite{};
+    for (auto const& fragment : ordered) {
       running = gman::composeBehind(running, fragment.colour, asColour(fragment.alpha));
       if (gman::transmissionNegligible(running.transmission)) {
         break;
@@ -243,7 +243,7 @@ RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filt
           // what give every filter a support region, not the call below.
           const RtFloat filtered = filterfunc(dx, dy, xwidth, ywidth);
           const RtFloat weight = std::isfinite(filtered) ? filtered : 0.0f;
-          const int idx = sampleIndex(gx, gy);
+          const auto idx = sampleIndex(gx, gy);
           auto weighted = resolvedSampleAt(idx, composited);
           weighted.colour.scale(weight);
           sum += weighted.colour;

@@ -117,22 +117,22 @@ void testReproInEveryOrder() {
     std::string name;
     GMANAlpha os;
   };
-  std::vector<Case> const cases = {{"Os 0", GMANAlpha(0.0f, 0.0f, 0.0f)},
-                                   {"Os 0.5", GMANAlpha(0.5f, 0.5f, 0.5f)},
-                                   {"Os 1", GMANAlpha(1.0f, 1.0f, 1.0f)},
-                                   {"Os (0.2, 0.5, 0.8)", GMANAlpha(0.2f, 0.5f, 0.8f)},
-                                   {"Os (1, 1, 0.5)", GMANAlpha(1.0f, 1.0f, 0.5f)}};
+  const auto cases = std::vector<Case>{{"Os 0", GMANAlpha(0.0f, 0.0f, 0.0f)},
+                                       {"Os 0.5", GMANAlpha(0.5f, 0.5f, 0.5f)},
+                                       {"Os 1", GMANAlpha(1.0f, 1.0f, 1.0f)},
+                                       {"Os (0.2, 0.5, 0.8)", GMANAlpha(0.2f, 0.5f, 0.8f)},
+                                       {"Os (1, 1, 0.5)", GMANAlpha(1.0f, 1.0f, 0.5f)}};
   for (Case const& c : cases) {
-    Fragment const green = surface(5.0f, kGreen, c.os);
-    GMANColor const expected(green.colour.getRed() + (1.0f - c.os.getRed()), green.colour.getGreen(),
-                             green.colour.getBlue());
+    const auto green = surface(5.0f, kGreen, c.os);
+    const auto expected =
+        GMANColor(green.colour.getRed() + (1.0f - c.os.getRed()), green.colour.getGreen(), green.colour.getBlue());
     checkNear(resolveFragments({kRedBehind, green}), expected, 1.0f, c.name + ", opaque red first");
     checkNear(resolveFragments({green, kRedBehind}), expected, 1.0f, c.name + ", green first");
   }
 }
 
 void testThreeLayersInEveryOrder() {
-  std::array<Fragment, 3> const layers = {kNearLayer, kFarLayer, kRedBehind};
+  const auto layers = std::array<Fragment, 3>{kNearLayer, kFarLayer, kRedBehind};
   std::array<std::size_t, 3> order = {0, 1, 2};
   int arrival = 0;
   do {
@@ -147,8 +147,8 @@ void testThreeLayersInEveryOrder() {
 }
 
 void testNoOpaqueFragment() {
-  GMANColor const background(0.3f, 0.2f, 0.1f);
-  Resolved const pixel = resolveFragments({kFarLayer, kNearLayer}, background);
+  const auto background = GMANColor(0.3f, 0.2f, 0.1f);
+  const auto pixel = resolveFragments({kFarLayer, kNearLayer}, background);
   check(near(pixel.colour, 0.3125f, 0.33f, 0.065f),
         "no opaque fragment: colour is the layers' Ci plus transmission * background, got " + describe(pixel.colour));
   check(near(pixel.alpha, 0.625f, 0.6f, 0.85f),
@@ -158,22 +158,22 @@ void testNoOpaqueFragment() {
 void testBehindTheOpaqueDepth() {
   GMANSampleBuffer buffer(1, 1, 1, 1, kBlack);
   buffer.addFragment(0, 0, 3.0f, kRed, kOpaque);
-  bool const kept = buffer.addFragment(0, 0, 5.0f, GMANColor(0.0f, 0.5f, 0.0f), GMANAlpha(0.5f, 0.5f, 0.5f));
-  Resolved const pixel = resolveOnePixel(buffer, kBlack);
+  const auto kept = buffer.addFragment(0, 0, 5.0f, GMANColor(0.0f, 0.5f, 0.0f), GMANAlpha(0.5f, 0.5f, 0.5f));
+  const auto pixel = resolveOnePixel(buffer, kBlack);
   check(!kept, "a partly opaque fragment behind the opaque depth is dropped");
   check(identical(pixel.colour, kRed) && near(pixel.alpha, 1.0f, 1.0f, 1.0f),
         "behind the opaque depth: the pixel is the opaque sample, got " + describe(pixel.colour));
 }
 
 void testPruning() {
-  Fragment const transparent{5.0f, GMANColor(0.0f, 0.5f, 0.0f), GMANAlpha(0.5f, 0.5f, 0.5f)};
-  Resolved const alone = resolveFragments({{3.0f, kRed, kOpaque}});
-  Resolved const nearer = resolveFragments({transparent, {3.0f, kRed, kOpaque}});
+  const auto transparent = Fragment{5.0f, GMANColor(0.0f, 0.5f, 0.0f), GMANAlpha(0.5f, 0.5f, 0.5f)};
+  const auto alone = resolveFragments({{3.0f, kRed, kOpaque}});
+  const auto nearer = resolveFragments({transparent, {3.0f, kRed, kOpaque}});
   check(identical(nearer.colour, alone.colour) && identical(nearer.alpha, alone.alpha),
         "an opaque fragment in front removes the fragment behind it");
-  Resolved const sameDepthAfter = resolveFragments({transparent, {5.0f, kRed, kOpaque}});
-  Resolved const sameDepthBefore = resolveFragments({{5.0f, kRed, kOpaque}, transparent});
-  Resolved const opaqueAtFive = resolveFragments({{5.0f, kRed, kOpaque}});
+  const auto sameDepthAfter = resolveFragments({transparent, {5.0f, kRed, kOpaque}});
+  const auto sameDepthBefore = resolveFragments({{5.0f, kRed, kOpaque}, transparent});
+  const auto opaqueAtFive = resolveFragments({{5.0f, kRed, kOpaque}});
   check(identical(sameDepthAfter.colour, opaqueAtFive.colour) && identical(sameDepthAfter.alpha, opaqueAtFive.alpha),
         "an opaque fragment at a fragment's depth removes it");
   check(identical(sameDepthBefore.colour, opaqueAtFive.colour) && identical(sameDepthBefore.alpha, opaqueAtFive.alpha),
@@ -181,10 +181,10 @@ void testPruning() {
 }
 
 void testTiesFoldInArrivalOrder() {
-  Fragment const first{4.0f, GMANColor(0.5f, 0.0f, 0.0f), GMANAlpha(0.5f, 0.5f, 0.5f)};
-  Fragment const second{4.0f, GMANColor(0.0f, 0.4f, 0.0f), GMANAlpha(0.4f, 0.4f, 0.4f)};
-  Resolved const firstThenSecond = resolveFragments({first, second});
-  Resolved const secondThenFirst = resolveFragments({second, first});
+  const auto first = Fragment{4.0f, GMANColor(0.5f, 0.0f, 0.0f), GMANAlpha(0.5f, 0.5f, 0.5f)};
+  const auto second = Fragment{4.0f, GMANColor(0.0f, 0.4f, 0.0f), GMANAlpha(0.4f, 0.4f, 0.4f)};
+  const auto firstThenSecond = resolveFragments({first, second});
+  const auto secondThenFirst = resolveFragments({second, first});
   check(near(firstThenSecond.colour, 0.5f, 0.2f, 0.0f),
         "equal depths fold in arrival order, first then second, got " + describe(firstThenSecond.colour));
   check(near(secondThenFirst.colour, 0.3f, 0.4f, 0.0f),
@@ -192,53 +192,52 @@ void testTiesFoldInArrivalOrder() {
 }
 
 void testTheStop() {
-  Fragment const nearlyOpaque = surface(5.0f, kGreen, GMANAlpha(0.999f, 0.999f, 0.999f));
-  Resolved const pixel = resolveFragments({nearlyOpaque, kRedBehind});
+  const auto nearlyOpaque = surface(5.0f, kGreen, GMANAlpha(0.999f, 0.999f, 0.999f));
+  const auto pixel = resolveFragments({nearlyOpaque, kRedBehind});
   checkNear(pixel, GMANColor(0.0f, 0.999f, 0.0f), 0.999f, "a transmission under 1/255 stops the fold");
 }
 
 void testDepth() {
-  Resolved const all = resolveFragments({kRedBehind, kFarLayer, kNearLayer});
+  const auto all = resolveFragments({kRedBehind, kFarLayer, kNearLayer});
   check(all.depth == 2.0f, "the resolved depth is the nearest kept fragment, got " + std::to_string(all.depth));
-  Resolved const opaqueNearest = resolveFragments({{1.0f, kRed, kOpaque}, kFarLayer});
+  const auto opaqueNearest = resolveFragments({{1.0f, kRed, kOpaque}, kFarLayer});
   check(opaqueNearest.depth == 1.0f,
         "the resolved depth is the opaque depth when it is nearest, got " + std::to_string(opaqueNearest.depth));
-  Resolved const layersAlone = resolveFragments({kFarLayer, kNearLayer});
+  const auto layersAlone = resolveFragments({kFarLayer, kNearLayer});
   check(layersAlone.depth == 2.0f,
         "the resolved depth is the nearest fragment with no opaque sample, got " + std::to_string(layersAlone.depth));
-  Resolved const nothing = resolveFragments({});
+  const auto nothing = resolveFragments({});
   check(nothing.depth == RI_INFINITY, "an uncovered pixel resolves to an infinite depth");
 }
 
 void testAlphaReading() {
-  GMANColor const green(0.0f, 1.0f, 0.0f);
-  Resolved const nan = resolveFragments({{5.0f, green, GMANAlpha(kNaN, kNaN, kNaN)}, kRedBehind});
+  const auto green = GMANColor(0.0f, 1.0f, 0.0f);
+  const auto nan = resolveFragments({{5.0f, green, GMANAlpha(kNaN, kNaN, kNaN)}, kRedBehind});
   check(near(nan.colour, 0.0f, 1.0f, 0.0f), "a NaN alpha is opaque, got " + describe(nan.colour));
-  Resolved const above = resolveFragments({{5.0f, green, GMANAlpha(2.0f, 2.0f, 2.0f)}, kRedBehind});
+  const auto above = resolveFragments({{5.0f, green, GMANAlpha(2.0f, 2.0f, 2.0f)}, kRedBehind});
   check(near(above.colour, 0.0f, 1.0f, 0.0f), "an alpha above 1 is opaque, got " + describe(above.colour));
-  Resolved const mixed =
-      resolveFragments({{5.0f, GMANColor(0.0f, 0.5f, 0.0f), GMANAlpha(kNaN, 0.5f, 0.5f)}, kRedBehind});
+  const auto mixed = resolveFragments({{5.0f, GMANColor(0.0f, 0.5f, 0.0f), GMANAlpha(kNaN, 0.5f, 0.5f)}, kRedBehind});
   check(near(mixed.colour, 0.0f, 0.5f, 0.0f),
         "a NaN channel beside a partial one reads 1 in that channel, got " + describe(mixed.colour));
-  Resolved const negative =
+  const auto negative =
       resolveFragments({{5.0f, GMANColor(0.1f, 0.2f, 0.3f), GMANAlpha(-0.5f, -0.5f, -0.5f)}, kRedBehind});
   check(near(negative.colour, 1.1f, 0.2f, 0.3f),
         "a negative alpha reads as 0 and leaves the transmission, got " + describe(negative.colour));
 }
 
 void testNonFiniteColour() {
-  GMANAlpha const half(0.5f, 0.5f, 0.5f);
-  Resolved const nan = resolveFragments({{5.0f, GMANColor(kNaN, 0.25f, 0.5f), half}});
+  const auto half = GMANAlpha(0.5f, 0.5f, 0.5f);
+  const auto nan = resolveFragments({{5.0f, GMANColor(kNaN, 0.25f, 0.5f), half}});
   check(near(nan.colour, 0.0f, 0.25f, 0.5f),
         "a NaN colour channel of a kept fragment reads 0, got " + describe(nan.colour));
-  Resolved const infinite = resolveFragments({{5.0f, GMANColor(kInfinity, 0.25f, -kInfinity), half}});
+  const auto infinite = resolveFragments({{5.0f, GMANColor(kInfinity, 0.25f, -kInfinity), half}});
   check(near(infinite.colour, 0.0f, 0.25f, 0.0f),
         "an infinite colour channel of a kept fragment reads 0, got " + describe(infinite.colour));
 }
 
 void testParityWithZTestAndSet() {
-  GMANColor const withNaN(kNaN, 0.25f, 0.5f);
-  GMANColor const finite(0.3f, 0.6f, 0.9f);
+  const auto withNaN = GMANColor(kNaN, 0.25f, 0.5f);
+  const auto finite = GMANColor(0.3f, 0.6f, 0.9f);
   GMANSampleBuffer viaFragment(2, 2, 1, 1, kBlack);
   GMANSampleBuffer viaZTest(2, 2, 1, 1, kBlack);
   viaFragment.addFragment(0, 0, 4.0f, withNaN, kOpaque);
@@ -258,7 +257,7 @@ void testParityWithZTestAndSet() {
   viaZTest.resolve(&zTestFrame, RiBoxFilter, 1.0f, 1.0f);
   for (int y = 0; y < 2; ++y) {
     for (int x = 0; x < 2; ++x) {
-      std::string const where = "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
+      const auto where = "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
       check(identical(fragmentFrame.getPixel(x, y), zTestFrame.getPixel(x, y)) &&
                 identical(fragmentFrame.getAlpha(x, y), zTestFrame.getAlpha(x, y)) &&
                 viaFragment.getResolvedDepth(x, y) == viaZTest.getResolvedDepth(x, y),
@@ -268,8 +267,8 @@ void testParityWithZTestAndSet() {
 }
 
 void testUntouchedSamples() {
-  GMANColor const finite(0.3f, 0.6f, 0.9f);
-  GMANColor const withNaN(kNaN, 0.25f, 0.5f);
+  const auto finite = GMANColor(0.3f, 0.6f, 0.9f);
+  const auto withNaN = GMANColor(kNaN, 0.25f, 0.5f);
   GMANSampleBuffer mixed(2, 2, 1, 1, kBlack);
   GMANSampleBuffer twin(2, 2, 1, 1, kBlack);
   mixed.addFragment(0, 0, 2.0f, GMANColor(0.0f, 0.4f, 0.0f), GMANAlpha(0.4f, 0.4f, 0.4f));
@@ -286,7 +285,7 @@ void testUntouchedSamples() {
   check(!identical(mixedFrame.getPixel(0, 0), twinFrame.getPixel(0, 0)), "the sample with fragments composites");
   int const untouched[3][2] = {{1, 0}, {0, 1}, {1, 1}};
   for (auto const& at : untouched) {
-    std::string const where = "(" + std::to_string(at[0]) + ", " + std::to_string(at[1]) + ")";
+    const auto where = "(" + std::to_string(at[0]) + ", " + std::to_string(at[1]) + ")";
     check(identical(mixedFrame.getPixel(at[0], at[1]), twinFrame.getPixel(at[0], at[1])) &&
               identical(mixedFrame.getAlpha(at[0], at[1]), twinFrame.getAlpha(at[0], at[1])),
           "a sample with no kept fragment resolves as stored at " + where);
@@ -295,7 +294,7 @@ void testUntouchedSamples() {
   constexpr RtFloat k = 0.1;
   GMANSampleBuffer stored(1, 1, 1, 1, kBlack);
   stored.zTestAndSet(0, 0, 1.0f, kGreen, GMANAlpha(k, k, k));
-  Resolved const pixel = resolveOnePixel(stored, kBlack);
+  const auto pixel = resolveOnePixel(stored, kBlack);
   check(pixel.alpha.getRed() == k && pixel.alpha.getGreen() == k && pixel.alpha.getBlue() == k,
         "a stored alpha of 0.1 resolves to exactly 0.1, got " + std::to_string(pixel.alpha.getRed()));
 }
@@ -305,24 +304,25 @@ void testResolveRepeats() {
   buffer.addFragment(0, 0, 2.0f, kNearLayer.colour, kNearLayer.alpha);
   buffer.addFragment(0, 0, 4.0f, kFarLayer.colour, kFarLayer.alpha);
   buffer.addFragment(0, 0, 10.0f, kRed, kOpaque);
-  Resolved const first = resolveOnePixel(buffer, kBlack);
-  Resolved const second = resolveOnePixel(buffer, kBlack);
+  const auto first = resolveOnePixel(buffer, kBlack);
+  const auto second = resolveOnePixel(buffer, kBlack);
   check(identical(first.colour, second.colour) && identical(first.alpha, second.alpha) && first.depth == second.depth,
         "two resolves write the same pixel");
 }
 
 void testComposeBehind() {
-  gman::Composite const fresh;
+  const auto fresh = gman::Composite{};
   check(identical(fresh.colour, kBlack) && identical(fresh.transmission, GMANColor(1.0f, 1.0f, 1.0f)),
         "a fresh composite is black with full transmission");
-  GMANColor const nearOpacity(kNearLayer.alpha.getRed(), kNearLayer.alpha.getGreen(), kNearLayer.alpha.getBlue());
-  GMANColor const farOpacity(kFarLayer.alpha.getRed(), kFarLayer.alpha.getGreen(), kFarLayer.alpha.getBlue());
-  gman::Composite const once = gman::composeBehind(fresh, kNearLayer.colour, nearOpacity);
+  const auto nearOpacity =
+      GMANColor(kNearLayer.alpha.getRed(), kNearLayer.alpha.getGreen(), kNearLayer.alpha.getBlue());
+  const auto farOpacity = GMANColor(kFarLayer.alpha.getRed(), kFarLayer.alpha.getGreen(), kFarLayer.alpha.getBlue());
+  const auto once = gman::composeBehind(fresh, kNearLayer.colour, nearOpacity);
   check(identical(fresh.colour, kBlack) && identical(fresh.transmission, GMANColor(1.0f, 1.0f, 1.0f)),
         "composeBehind leaves its argument unchanged");
   check(near(once.colour, 0.2f, 0.1f, 0.0f) && near(once.transmission, 0.75f, 0.5f, 0.25f),
         "one layer adds its Ci and shrinks the transmission by its opacity");
-  gman::Composite const twice = gman::composeBehind(once, kFarLayer.colour, farOpacity);
+  const auto twice = gman::composeBehind(once, kFarLayer.colour, farOpacity);
   check(near(twice.colour, 0.2f, 0.25f, 0.05f) && near(twice.transmission, 0.375f, 0.4f, 0.15f),
         "a second layer lies behind the first, got " + describe(twice.colour) + " and " + describe(twice.transmission));
   check(near(once.colour, 0.2f, 0.1f, 0.0f), "composeBehind leaves the running composite unchanged");

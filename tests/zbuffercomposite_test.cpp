@@ -136,15 +136,15 @@ std::string withLine(std::string const& text, std::string const& prefix, std::st
 }
 
 std::string variantRib(Fixture const& fixture, Opacity const& opacity, bool greenFirst, std::string const& display) {
-  std::string const green = withLine(fixture.blocks.at("green"), "Opacity ",
-                                     std::format("Opacity [{} {} {}]", opacity.os[0], opacity.os[1], opacity.os[2]));
+  const auto green = withLine(fixture.blocks.at("green"), "Opacity ",
+                              std::format("Opacity [{} {} {}]", opacity.os[0], opacity.os[1], opacity.os[2]));
   std::string const& red = fixture.blocks.at("red");
-  std::string const head = withLine(fixture.head, "Display ", std::format("Display \"{}\" \"file\" \"rgba\"", display));
+  const auto head = withLine(fixture.head, "Display ", std::format("Display \"{}\" \"file\" \"rgba\"", display));
   return head + (greenFirst ? green + red : red + green) + fixture.tail;
 }
 
 Rgba pixelOf(GmanImage const& image, std::uint32_t column, std::uint32_t row) {
-  std::uint32_t const pixel = image.at(column, row);
+  const auto pixel = image.at(column, row);
   return {static_cast<double>(TIFFGetR(pixel)), static_cast<double>(TIFFGetG(pixel)),
           static_cast<double>(TIFFGetB(pixel)), static_cast<double>(TIFFGetA(pixel))};
 }
@@ -188,31 +188,31 @@ InteriorMiss interiorMisses(GmanImage const& image, Rgba const& expected) {
 
 void checkVariant(std::string const& gman, std::string const& renderer, Fixture const& fixture, Opacity const& opacity,
                   bool greenFirst, std::string const& name) {
-  std::string const label = std::format("{}, Os {}, {} first", renderer, opacity.label, greenFirst ? "green" : "red");
+  const auto label = std::format("{}, Os {}, {} first", renderer, opacity.label, greenFirst ? "green" : "red");
   std::remove((name + ".tif").c_str());
   check(writeFile(name + ".rib", variantRib(fixture, opacity, greenFirst, name + ".tif")), label + ": variant written");
   check(runGman(gman, {"-r", renderer, name + ".rib"}).exitStatus == 0, label + ": renders");
 
-  GmanImage const image = readGmanTIFF(name + ".tif");
+  const auto image = readGmanTIFF(name + ".tif");
   check(image.ok && image.width == kImageSize && image.height == kImageSize, label + ": TIFF read back at 200 x 200");
   if (!image.ok || image.width != kImageSize || image.height != kImageSize) {
     return;
   }
 
-  Rgba const expected = expectedInside(opacity.os);
-  Rgba const centre = pixelOf(image, kCentre, kCentre);
+  const auto expected = expectedInside(opacity.os);
+  const auto centre = pixelOf(image, kCentre, kCentre);
   check(within(centre, expected),
         label + ": pixel (100, 100) reads " + describe(centre) + ", expected " + describe(expected));
 
-  InteriorMiss const miss = interiorMisses(image, expected);
+  const auto miss = interiorMisses(image, expected);
   check(miss.count == 0, label + ": every interior pixel reads the composite, " + std::to_string(miss.count) +
                              " do not, the first at (" + std::to_string(miss.column) + ", " + std::to_string(miss.row) +
                              ")");
 
-  Rgba const redOnly = pixelOf(image, kRedOnlyColumn, kCentre);
+  const auto redOnly = pixelOf(image, kRedOnlyColumn, kCentre);
   check(within(redOnly, {kFullScale, 0.0, 0.0, kFullScale}),
         label + ": pixel (30, 100) reads red, got " + describe(redOnly));
-  Rgba const background = pixelOf(image, kBackgroundCorner, kBackgroundCorner);
+  const auto background = pixelOf(image, kBackgroundCorner, kBackgroundCorner);
   check(within(background, {0.0, 0.0, 0.0, 0.0}),
         label + ": pixel (5, 5) reads the background, got " + describe(background));
 }
@@ -224,11 +224,11 @@ int main(int argc, char* argv[]) {
     std::fprintf(stderr, "usage: %s <gman-binary> <tests/rib-dir> <renderer>\n", argv[0]);
     return 2;
   }
-  std::string const gman = argv[1];
-  std::string const ribDir = argv[2];
-  std::string const renderer = argv[3];
+  const auto gman = std::string(argv[1]);
+  const auto ribDir = std::string(argv[2]);
+  const auto renderer = std::string(argv[3]);
 
-  Fixture const fixture = parseFixture(readFile(ribDir + "/zbuffercomposite.rib"));
+  const auto fixture = parseFixture(readFile(ribDir + "/zbuffercomposite.rib"));
   check(fixture.blocks.size() == 2 && fixture.blocks.contains("red") && fixture.blocks.contains("green"),
         "the fixture holds a red and a green block");
   if (fixture.blocks.size() != 2 || !fixture.blocks.contains("red") || !fixture.blocks.contains("green")) {
@@ -237,7 +237,7 @@ int main(int argc, char* argv[]) {
 
   int index = 0;
   for (Opacity const& opacity : kOpacities) {
-    for (bool const greenFirst : {false, true}) {
+    for (const auto greenFirst : {false, true}) {
       checkVariant(gman, renderer, fixture, opacity, greenFirst, std::format("zbuffercomposite_{}", index++));
     }
   }

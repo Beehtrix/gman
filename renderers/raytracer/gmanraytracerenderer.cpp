@@ -275,7 +275,7 @@ gman::Shading GMANRayTracer::shadeHit(GMANRayPrimitive const& hitPrimitive, GMAN
 
 gman::Composite GMANRayTracer::compositeLayers(GMANRay const& ray, GMANHit const& hit,
                                                GMANRayPrimitive const& hitPrimitive) const {
-  gman::Composite running;
+  auto running = gman::Composite{};
   GMANRay layerRay = ray;
   GMANHit layerHit = hit;
   GMANRayPrimitive const* layerPrimitive = &hitPrimitive;
