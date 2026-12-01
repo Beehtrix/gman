@@ -1617,6 +1617,24 @@ set_tests_properties(polygondicecount PROPERTIES
   LABELS unit
   TIMEOUT 30)
 
+# Two triangles that share an edge put the same vertices on it, and a triangle
+# of any three edge counts dices to a conforming tessellation. See
+# tests/polygonedgedicing_test.cpp.
+add_executable(gman_polygonedgedicing polygonedgedicing_test.cpp)
+target_link_libraries(gman_polygonedgedicing PRIVATE gman gman_raster gman_internal_headers TIFF::TIFF)
+add_dependencies(gman_polygonedgedicing gman_matte gman_paintedplastic)
+
+set(GMAN_POLYGONEDGEDICING_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/polygonedgedicing-run")
+file(MAKE_DIRECTORY "${GMAN_POLYGONEDGEDICING_WORKDIR}")
+
+add_test(NAME polygonedgedicing
+  COMMAND gman_polygonedgedicing
+  WORKING_DIRECTORY "${GMAN_POLYGONEDGEDICING_WORKDIR}")
+set_tests_properties(polygonedgedicing PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS unit
+  TIMEOUT 30)
+
 # The fov warning fires once per RiWorldBegin regardless of polygon count: a
 # two-Polygon perspective scene with no fov prints "FOV not set" exactly
 # once. See tests/polygonfovwarning_test.cpp.
@@ -2445,6 +2463,26 @@ if(GMAN_BUILD_RAYTRACER)
     LABELS render
     TIMEOUT 30)
 endif()
+
+# A partly opaque polygon reads one layer at every sample well inside it, though
+# its ear-clip triangles, or two Polygon requests, share an edge between facets
+# of different sizes. See tests/zbufferwatertight_test.cpp.
+add_executable(gman_zbufferwatertight zbufferwatertight_test.cpp)
+target_link_libraries(gman_zbufferwatertight PRIVATE gman TIFF::TIFF)
+add_dependencies(gman_zbufferwatertight gman_matte gman_zbuffer)
+
+set(GMAN_ZBUFFERWATERTIGHT_ZBUFFER_WORKDIR "${CMAKE_CURRENT_BINARY_DIR}/zbufferwatertight-zbuffer-run")
+file(MAKE_DIRECTORY "${GMAN_ZBUFFERWATERTIGHT_ZBUFFER_WORKDIR}")
+
+add_test(NAME zbufferwatertight_zbuffer
+  COMMAND gman_zbufferwatertight $<TARGET_FILE:gman_cli>
+                                 "${CMAKE_CURRENT_SOURCE_DIR}/rib"
+                                 gmanzbuffer
+  WORKING_DIRECTORY "${GMAN_ZBUFFERWATERTIGHT_ZBUFFER_WORKDIR}")
+set_tests_properties(zbufferwatertight_zbuffer PROPERTIES
+  ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_BINARY_DIR};DYLD_LIBRARY_PATH=${CMAKE_BINARY_DIR}"
+  LABELS render
+  TIMEOUT 30)
 
 # A normal map's light fades to zero at the smooth terminator under both renderers, and the lit face keeps its light.
 add_executable(gman_bumpterminator bumpterminator_test.cpp)

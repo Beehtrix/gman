@@ -1,0 +1,25 @@
+## Two adjacent partly opaque Polygon requests, each a triangle, that share the edge from raster
+## (40, 70) to (130, 160), a 45-degree edge between integral raster coordinates that the first request
+## walks forward and the second backward. At ShadingRate 100 the shared edge, 127 pixels, takes 13
+## divisions; under a per-triangle rule the first triangle, whose longest edge from (40, 70) to (180, 20)
+## is 149 pixels, would dice it at 15 and the second, whose longest edge is the shared one, at 13. One
+## sample per pixel under a 1 by 1 box filter, 200 by 200. Every pixel well inside the union reads one
+## layer, alpha 127. Registered in `tests/zbufferwatertight_test.cpp`. Not third-party.
+Display "zbufferwatertight_adjacent.tif" "file" "rgba"
+Format 200 200 1
+PixelSamples 1 1
+PixelFilter "box" 1 1
+ShadingRate 100
+Projection "perspective" "fov" [90]
+Clipping 0.5 50
+Translate 0 0 5
+WorldBegin
+LightSource "ambientlight" 1 "intensity" [1]
+AttributeBegin
+Color [0 1 0]
+Opacity [0.5 0.5 0.5]
+Surface "matte"
+Polygon "P" [-3 1.5 0  1.5 -3 0  4 4 0]
+Polygon "P" [1.5 -3 0  -3 1.5 0  -1.75 -3 0]
+AttributeEnd
+WorldEnd

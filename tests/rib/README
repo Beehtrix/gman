@@ -977,6 +977,33 @@ reads two layers everywhere on it. Not third-party.
 first column would shade at `s` 0 and read blue-tinted there. Registered in `tests/diceweldrender_test.cpp` under
 `gmanzbuffer` only. Not third-party.
 
+## zbufferwatertight_trapezoid.rib
+
+A partly opaque (Os 0.5) trapezoid `Polygon` in a 200 by 200 frame at one sample per pixel under a 1 by 1 box filter,
+`matte` and ambient light 1, at `ShadingRate 100`, its corners at raster (40, 170), (135, 170), (100, 110) and (60, 110)
+and the ring starting at (60, 110) so that ear clipping leaves the diagonal from (40, 170) to (100, 110). That diagonal
+runs at 45 degrees between integral raster coordinates, so its exact x sits on an integer at every row. A pixel's alpha
+counts the layers written at its sample: one layer reads 127, two 191, none 0. Every pixel at least 3 pixels inside reads
+127. Under a per-triangle dicing rule the triangle holding the 95-pixel base dices at 10 and the one holding the
+85-pixel diagonal at 9, so the diagonal is split two ways and 50 of the 3,285 pixels well inside read none. Registered in
+`tests/zbufferwatertight_test.cpp`. Not third-party.
+
+## zbufferwatertight_quad.rib
+
+A partly opaque convex quadrilateral `Polygon` in the same frame, shading and sampling, whose ear-clip triangles dice at
+16 and 13 under a per-triangle rule: one holds the 164-pixel edge from raster (85, 10) to (50, 170), capped at 16, the
+other its longest edge of 125 pixels. They share the 45-degree diagonal from (50, 170) to (130, 90), which takes 12
+divisions. Every pixel at least 3 pixels inside reads 127; under the per-triangle rule 69 read 191, two layers.
+Registered in `tests/zbufferwatertight_test.cpp`. Not third-party.
+
+## zbufferwatertight_adjacent.rib
+
+Two adjacent partly opaque `Polygon` requests in the same frame, shading and sampling, each a triangle, that share the
+45-degree edge from raster (40, 70) to (130, 160): the first request walks it forward and the second backward. The
+shared edge takes 13 divisions. Under a per-triangle rule the first triangle, whose longest edge is 149 pixels, dices it
+at 15 and the second at 13, and 24 pixels inside the union's silhouette by 3 pixels read 191. Every one of them reads
+127 under the per-edge rule. Registered in `tests/zbufferwatertight_test.cpp`. Not third-party.
+
 ## corpus/
 
 Real RIB from third-party software, fetched once and checked in so tests are

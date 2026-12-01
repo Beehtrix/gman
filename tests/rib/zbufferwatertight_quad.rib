@@ -1,0 +1,25 @@
+## A partly opaque convex quadrilateral Polygon whose two ear-clip triangles would dice at 16 and 13
+## under a per-triangle rule at ShadingRate 100: one holds the 164-pixel edge from raster (85, 10) to
+## (50, 170), capped at 16, the other its longest edge of 125 pixels, ceil(12.5) = 13. The triangles
+## share the diagonal from (50, 170) to (130, 90), 113 pixels at 45 degrees between integral raster
+## coordinates, which takes 12 divisions. The ring starts at (85, 10): ear clipping cuts the first
+## ear first, which leaves that diagonal. One sample per pixel under a 1 by 1 box filter, 200 by 200.
+## Every pixel well inside reads one layer, alpha 127. Registered in `tests/zbufferwatertight_test.cpp`.
+## Not third-party.
+Display "zbufferwatertight_quad.tif" "file" "rgba"
+Format 200 200 1
+PixelSamples 1 1
+PixelFilter "box" 1 1
+ShadingRate 100
+Projection "perspective" "fov" [90]
+Clipping 0.5 50
+Translate 0 0 5
+WorldBegin
+LightSource "ambientlight" 1 "intensity" [1]
+AttributeBegin
+Color [0 1 0]
+Opacity [0.5 0.5 0.5]
+Surface "matte"
+Polygon "P" [-0.75 4.5 0  -2.5 -3.5 0  3.75 -3.75 0  1.5 0.5 0]
+AttributeEnd
+WorldEnd
