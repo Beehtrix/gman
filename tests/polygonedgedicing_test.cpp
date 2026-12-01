@@ -476,18 +476,22 @@ void checkDiagonal() {
   }
 }
 
+// Two triangles p-q-r and q-p-s of a mesh that share the edge p-q, walked
+// forward by the first and backward by the second, on opposite sides of it.
+std::vector<GMANPoint> meshPoints() { return {at(20, 75), at(105, 125), at(45, 25), at(140, 155)}; }
+
 void checkMesh() {
-  const GMANPoint p = at(0, 0);
-  const GMANPoint q = at(95, 0);
-  const GMANPoint r = at(30, 120);
-  const GMANPoint s = at(50, -40);
+  const std::vector<GMANPoint> points = meshPoints();
+  const GMANPoint p = points[0];
+  const GMANPoint q = points[1];
+  const GMANPoint r = points[2];
+  const GMANPoint s = points[3];
   const int m = oracleCount(p, q, kSharedEdgeShadingRate);
   check(m == 10, "mesh: the shared edge takes 10 divisions");
-  check(oracleCounts({p, q, r}, kSharedEdgeShadingRate) == Counts{10, 14, 13} &&
-            oracleCounts({q, p, s}, kSharedEdgeShadingRate) == Counts{10, 7, 7},
+  check(oracleCounts({p, q, r}, kSharedEdgeShadingRate) == Counts{10, 12, 6} &&
+            oracleCounts({q, p, s}, kSharedEdgeShadingRate) == Counts{10, 15, 5},
         "mesh: the two faces' other edges take different counts");
 
-  const std::vector<GMANPoint> points = {p, q, r, s};
   const GMANAttributes attr = plainAttributes(kSharedEdgeShadingRate);
   auto prim = dicePointsPolygons({3, 3}, {0, 1, 2, 1, 0, 3}, points, {}, attr);
   GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
@@ -562,12 +566,11 @@ void checkAttributes() {
   auto light = gman::make<GMANLight>(GMAN_LIGHT_AMBIENT, GMANColor(1.0f, 1.0f, 1.0f), GMANPoint(), GMANVector());
   attr.setIlluminate(gmanLightSourceMgr().add(std::move(light)), RI_TRUE);
 
-  const GMANPoint p = at(0, 0);
-  const GMANPoint q = at(95, 0);
-  const GMANPoint r = at(30, 120);
-  const GMANPoint s = at(50, -40);
+  const std::vector<GMANPoint> points = meshPoints();
+  const GMANPoint p = points[0];
+  const GMANPoint q = points[1];
   const std::vector<RtFloat> st = {0.1f, 0.1f, 0.9f, 0.1f, 0.4f, 0.9f, 0.6f, 0.0f};
-  auto prim = dicePointsPolygons({3, 3}, {0, 1, 2, 1, 0, 3}, {p, q, r, s}, st, attr);
+  auto prim = dicePointsPolygons({3, 3}, {0, 1, 2, 1, 0, 3}, points, st, attr);
   GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, "attributes: getRSPolygonMesh returns an object");
   if (object == nullptr) {
