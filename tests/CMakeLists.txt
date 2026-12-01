@@ -1604,9 +1604,9 @@ set_tests_properties(orthowindow PROPERTIES
   LABELS render
   TIMEOUT 30)
 
-# Pins gmanrasterprimitivefactory.cpp's diceCountFor: n =
-# clamp(ceil(L / sqrt(ShadingRate)), 1, 16), L an ear-clipped triangle's
-# longest raster-space edge. See tests/polygondicecount_test.cpp.
+# Pins gmanrasterprimitivefactory.cpp's diceCountFor: one polygon edge's
+# divisions, clamp(ceil(L / sqrt(ShadingRate)), 1, 16), L the edge's own
+# raster-space length. See tests/polygondicecount_test.cpp.
 add_executable(gman_polygondicecount polygondicecount_test.cpp)
 target_link_libraries(gman_polygondicecount PRIVATE gman gman_raster gman_internal_headers)
 add_test(NAME polygondicecount COMMAND gman_polygondicecount)

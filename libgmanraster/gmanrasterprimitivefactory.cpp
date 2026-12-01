@@ -76,12 +76,11 @@ namespace {
 // 1e-6 radians is 0.00006 degrees.
 const RtFloat kTriangulationTolerance = (RtFloat)1.0e-6;
 
-// buildPolygonObject's own dicing resolution: divisions per edge of each
-// ear-clipped triangle's barycentric grid. diceCountFor sizes it to the
-// triangle's own raster-space extent and the current ShadingRate; this is
-// both the cap that sizing clamps against and the fallback when no
-// projection can be resolved -- the same fixed count gman::kParametricDiceCount
-// gives createParametric's quadrics.
+// buildPolygonObject's own dicing resolution: the most divisions one polygon
+// edge takes. diceCountFor sizes an edge to its own raster-space length and
+// the current ShadingRate; this is both the cap that sizing clamps against and
+// the fallback when no projection can be resolved -- the same fixed count
+// gman::kParametricDiceCount gives createParametric's quadrics.
 const RtInt kPolygonDiceN = 16;
 
 // getRSPatchMesh's own corners: RiTextureCoordinates spans a single
@@ -128,52 +127,51 @@ RtFloat rasterDistance(GMANPoint const& a, GMANPoint const& b) {
   return std::sqrt(dx * dx + dy * dy);
 }
 
-// One ear-clipped triangle's own divisions per edge: clamp(ceil(L /
-// sqrt(ShadingRate)), 1, kPolygonDiceN), L the longest of its three
-// raster-space edges. Falls back to the cap -- today's fixed behaviour --
-// whenever the rule cannot be evaluated: no projection resolved, a
-// non-positive ShadingRate, a non-finite L, or (perspective only) a corner
-// at or behind the eye, where a projection is meaningless.
-RtInt diceCountFor(GMANPoint const& p0, GMANPoint const& p1, GMANPoint const& p2, RasterProjection const& dicing) {
+bool sameLocation(GMANPoint const& a, GMANPoint const& b) {
+  return a.getX() == b.getX() && a.getY() == b.getY() && a.getZ() == b.getZ();
+}
+
+bool locationPrecedes(GMANPoint const& a, GMANPoint const& b) {
+  if (a.getX() != b.getX()) {
+    return a.getX() < b.getX();
+  }
+  if (a.getY() != b.getY()) {
+    return a.getY() < b.getY();
+  }
+  return a.getZ() < b.getZ();
+}
+
+// One polygon edge's own divisions: clamp(ceil(L / sqrt(ShadingRate)), 1,
+// kPolygonDiceN), L the edge's raster-space length. The count depends on the
+// edge's two endpoints alone, whichever order they arrive in, so every
+// triangle that shares the edge splits it into the same pieces. Two equal
+// endpoints make a zero-length edge of one division. Falls back to the cap --
+// today's fixed behaviour -- whenever the rule cannot be evaluated: no
+// projection resolved, a non-positive ShadingRate, a non-finite L, or
+// (perspective only) an endpoint at or behind the eye, where a projection is
+// meaningless.
+RtInt diceCountFor(GMANPoint const& a, GMANPoint const& b, RasterProjection const& dicing) {
+  if (sameLocation(a, b)) {
+    return 1;
+  }
   if (!dicing.projector || !(dicing.shadingRate > (RtFloat)0.0)) {
     return kPolygonDiceN;
   }
-  if (dicing.perspective && (p0.getZ() <= (RtFloat)0.0 || p1.getZ() <= (RtFloat)0.0 || p2.getZ() <= (RtFloat)0.0)) {
+  if (dicing.perspective && (a.getZ() <= (RtFloat)0.0 || b.getZ() <= (RtFloat)0.0)) {
     return kPolygonDiceN;
   }
 
-  const auto r0 = dicing.projector->project(p0);
-  const auto r1 = dicing.projector->project(p1);
-  const auto r2 = dicing.projector->project(p2);
-  const auto e01 = rasterDistance(r0, r1);
-  const auto e12 = rasterDistance(r1, r2);
-  const auto e20 = rasterDistance(r2, r0);
-  // Each edge is checked on its own: a NaN or infinite edge fails every ">"
-  // comparison, so folding it into a running max the way a finite edge
-  // would silently drops it instead of forcing the fallback below.
-  if (!std::isfinite(e01) || !std::isfinite(e12) || !std::isfinite(e20)) {
+  const auto length = rasterDistance(dicing.projector->project(a), dicing.projector->project(b));
+  if (!std::isfinite(length)) {
     return kPolygonDiceN;
-  }
-  auto L = e01;
-  if (e12 > L) {
-    L = e12;
-  }
-  if (e20 > L) {
-    L = e20;
   }
 
   // Clamped in real (double) arithmetic before ever becoming an RtInt: L
   // can be finite and still project past what an int can hold (a huge
   // scale, or a screen window narrow enough to blow up the raster scale),
   // and converting an out-of-range double to int is undefined behaviour.
-  auto n = std::ceil((double)L / std::sqrt((double)dicing.shadingRate));
-  if (n < 1.0) {
-    n = 1.0;
-  }
-  if (n > (double)kPolygonDiceN) {
-    n = (double)kPolygonDiceN;
-  }
-  return (RtInt)n;
+  const auto n = std::ceil((double)length / std::sqrt((double)dicing.shadingRate));
+  return (RtInt)std::clamp(n, 1.0, (double)kPolygonDiceN);
 }
 
 // The bilinear interpolation RiTextureCoordinates' own corner rule spells
@@ -395,9 +393,9 @@ std::vector<PolygonVertexTexCoord> resolvePolygonTextureCoordinates(GMANParamete
   return coords;
 }
 
-// Row-major index into one ear-clipped triangle's own (n+1)(n+2)/2-point
-// barycentric grid: row a (0..n) holds n-a+1 points (b = 0..n-a), so row a
-// starts right after every shorter row before it.
+// Row-major index into a triangle's own (n+1)(n+2)/2-point barycentric grid
+// of n divisions per side: row a (0..n) holds n-a+1 points (b = 0..n-a), so
+// row a starts right after every shorter row before it.
 RtInt dicedGridIndex(RtInt a, RtInt b, RtInt n) { return a * (n + 1) - a * (a - 1) / 2 + b; }
 
 // Shades vertex at its own stored location (the caller sets that first)
@@ -436,21 +434,35 @@ void addFace(std::vector<GMANFace*>& faces, GMANVertex* corners[GMAN_NFACE_VERTS
   faces.push_back(face);
 }
 
-// One new, freshly shaded grid vertex at barycentric weights (w0, w1, w2)
+GMANVertex* newShadedVertex(GMANPoint const& location, GMANNormal const& shadingNormal, GMANNormal const& normal,
+                            GMANVector const& normalVec, RtFloat u, RtFloat v, RtFloat s, RtFloat t,
+                            gman::Appearance const& appearance, GMANMatrix4 const& cameraToWorld) {
+  const auto vertex = new GMANVertex();
+  vertex->setLocation(location);
+  vertex->setNormal(normalVec);
+  shadeVertex(*vertex, shadingNormal, normal, u, v, s, t, appearance, cameraToWorld);
+  return vertex;
+}
+
+// One new, freshly shaded interior vertex at barycentric weights (w0, w1, w2)
 // against a diced triangle's own three corners -- P, u, v, s and t each the
 // same affine combination of those three corners' own values. The shading
 // normal is the normalised blend of cornerNormals by the same weights, or the
-// face's own normal when cornerNormals is empty or the blend fails.
+// face's own normal when cornerNormals is empty or the blend fails. A vertex
+// on a triangle's edge comes from dicedEdgeVertex instead: the k-th of m
+// division points of the edge between two vertices, counted from the one that
+// sorts first by camera-space (x, y, z), each of P, u, v, s, t and the
+// shading-normal blend the affine combination of those two vertices' own
+// values at weights (m - k) / m and k / m. That one function computes every
+// edge vertex, with std::fma fixing each sum's rounding, so two triangles that
+// share an edge get bit-identical vertices on it whatever the compiler's
+// contraction setting.
 GMANVertex* dicedGridVertex(GMANPoint const& p0, GMANPoint const& p1, GMANPoint const& p2,
                             PolygonVertexTexCoord const& tc0, PolygonVertexTexCoord const& tc1,
                             PolygonVertexTexCoord const& tc2, RtFloat w0, RtFloat w1, RtFloat w2,
                             std::optional<std::array<GMANVector, 3>> const& cornerNormals, GMANNormal const& normal,
                             GMANVector const& normalVec, gman::Appearance const& appearance,
                             GMANMatrix4 const& cameraToWorld) {
-  const auto vertex = new GMANVertex();
-  vertex->setLocation(p0 * w0 + p1 * w1 + p2 * w2);
-  vertex->setNormal(normalVec);
-
   const auto u = tc0.u * w0 + tc1.u * w1 + tc2.u * w2;
   const auto v = tc0.v * w0 + tc1.v * w1 + tc2.v * w2;
   const auto s = tc0.s * w0 + tc1.s * w1 + tc2.s * w2;
@@ -459,25 +471,154 @@ GMANVertex* dicedGridVertex(GMANPoint const& p0, GMANPoint const& p1, GMANPoint 
       cornerNormals
           ? shadingNormalOf((*cornerNormals)[0] * w0 + (*cornerNormals)[1] * w1 + (*cornerNormals)[2] * w2, normal)
           : normal;
-  shadeVertex(*vertex, shadingNormal, normal, u, v, s, t, appearance, cameraToWorld);
-  return vertex;
+  return newShadedVertex(p0 * w0 + p1 * w1 + p2 * w2, shadingNormal, normal, normalVec, u, v, s, t, appearance,
+                         cameraToWorld);
+}
+
+RtFloat edgeBlend(RtFloat lo, RtFloat hi, RtFloat loWeight, RtFloat hiWeight) {
+  return std::fma(hi, hiWeight, lo * loWeight);
+}
+
+GMANVertex* dicedEdgeVertex(RtInt lo, RtInt hi, RtInt k, RtInt m, std::vector<GMANPoint> const& vertexLocations,
+                            std::vector<PolygonVertexTexCoord> const& texCoords,
+                            std::vector<GMANVector> const& vertexNormals, GMANNormal const& normal,
+                            GMANVector const& normalVec, gman::Appearance const& appearance,
+                            GMANMatrix4 const& cameraToWorld) {
+  const auto hiWeight = (RtFloat)k / (RtFloat)m;
+  const auto loWeight = (RtFloat)(m - k) / (RtFloat)m;
+  const auto blend = [loWeight, hiWeight](RtFloat a, RtFloat b) { return edgeBlend(a, b, loWeight, hiWeight); };
+
+  auto const& p0 = vertexLocations[lo];
+  auto const& p1 = vertexLocations[hi];
+  auto const& tc0 = texCoords[lo];
+  auto const& tc1 = texCoords[hi];
+  const auto location =
+      GMANPoint(blend(p0.getX(), p1.getX()), blend(p0.getY(), p1.getY()), blend(p0.getZ(), p1.getZ()));
+
+  auto shadingNormal = normal;
+  if (!vertexNormals.empty()) {
+    auto const& n0 = vertexNormals[lo];
+    auto const& n1 = vertexNormals[hi];
+    const auto blended =
+        GMANVector(blend(n0.getX(), n1.getX()), blend(n0.getY(), n1.getY()), blend(n0.getZ(), n1.getZ()));
+    shadingNormal = shadingNormalOf(blended, normal);
+  }
+  return newShadedVertex(location, shadingNormal, normal, normalVec, blend(tc0.u, tc1.u), blend(tc0.v, tc1.v),
+                         blend(tc0.s, tc1.s), blend(tc0.t, tc1.t), appearance, cameraToWorld);
+}
+
+using VertexRow = std::vector<GMANVertex*>;
+
+VertexRow diceEdge(RtInt from, RtInt to, RtInt count, std::vector<GMANPoint> const& vertexLocations,
+                   std::vector<PolygonVertexTexCoord> const& texCoords, std::vector<GMANVector> const& vertexNormals,
+                   GMANNormal const& normal, GMANVector const& normalVec, gman::Appearance const& appearance,
+                   GMANMatrix4 const& cameraToWorld, std::vector<GMANVertex*>& vertices) {
+  auto row = VertexRow(count + 1);
+  row.front() = vertices[from];
+  row.back() = vertices[to];
+
+  const auto fromIsLesser = !locationPrecedes(vertexLocations[to], vertexLocations[from]);
+  const auto lo = fromIsLesser ? from : to;
+  const auto hi = fromIsLesser ? to : from;
+  for (auto k = 1; k < count; k++) {
+    const auto fromLo = fromIsLesser ? k : count - k;
+    row[k] = dicedEdgeVertex(lo, hi, fromLo, count, vertexLocations, texCoords, vertexNormals, normal, normalVec,
+                             appearance, cameraToWorld);
+    vertices.push_back(row[k]);
+  }
+  return row;
+}
+
+struct FacetSink {
+  std::vector<GMANFace*>& faces;
+  GMANSurface* surface;
+  RtInt sides;
+  RtToken orientation;
+
+  void add(GMANVertex* a, GMANVertex* b, GMANVertex* c) const {
+    GMANVertex* corners[GMAN_NFACE_VERTS] = {a, b, c, c};
+    addFace(faces, corners, surface, sides, orientation);
+  }
+};
+
+// Splits each unit cell of an n-division triangular grid into an "up"
+// triangle (a,b), (a+1,b), (a,b+1) and, unless it is the row's last cell, a
+// "down" triangle (a+1,b), (a+1,b+1), (a,b+1) -- the standard triangulated
+// grid, n*n facets total. GMANFace's fixed 4-vertex shape repeats the 3rd slot
+// in the 4th, the same idiom every quadric's pole face already uses for a
+// degenerate triangle.
+void addGridFacets(std::vector<GMANVertex*> const& grid, RtInt n, FacetSink const& sink) {
+  for (auto a = 0; a < n; a++) {
+    for (auto b = 0; b < n - a; b++) {
+      sink.add(grid[dicedGridIndex(a, b, n)], grid[dicedGridIndex(a + 1, b, n)], grid[dicedGridIndex(a, b + 1, n)]);
+      if (b < n - a - 1) {
+        sink.add(grid[dicedGridIndex(a + 1, b, n)], grid[dicedGridIndex(a + 1, b + 1, n)],
+                 grid[dicedGridIndex(a, b + 1, n)]);
+      }
+    }
+  }
+}
+
+void stitchBand(VertexRow const& outer, VertexRow const& inner, FacetSink const& sink) {
+  const auto outerSteps = (RtInt)outer.size() - 1;
+  const auto innerSteps = (RtInt)inner.size() - 1;
+  auto i = 0;
+  auto j = 0;
+  while (i < outerSteps || j < innerSteps) {
+    const auto advanceOuter = j == innerSteps || (i < outerSteps && (i + 1) * innerSteps <= (j + 1) * outerSteps);
+    if (advanceOuter) {
+      sink.add(outer[i], outer[i + 1], inner[j]);
+      i++;
+    } else {
+      sink.add(outer[i], inner[j + 1], inner[j]);
+      j++;
+    }
+  }
+}
+
+RtInt longestCount(std::array<RtInt, 3> const& counts) { return std::max({counts[0], counts[1], counts[2]}); }
+
+bool equalCounts(std::array<RtInt, 3> const& counts) { return counts[0] == counts[1] && counts[1] == counts[2]; }
+
+RtInt diceFacetCount(std::array<RtInt, 3> const& counts) {
+  const auto n = longestCount(counts);
+  if (equalCounts(counts)) {
+    return n * n;
+  }
+  const auto boundary = counts[0] + counts[1] + counts[2];
+  if (n == 2) {
+    return boundary - 2;
+  }
+  const auto inner = n - 3;
+  return inner * inner + 3 * inner + boundary;
 }
 
 // Dices one ear-clipped triangle (corners i0, i1, i2, indexing
-// vertexLocations/texCoords/vertexNormals/vertices) into its own
-// n-per-edge barycentric grid -- n the caller's own diceCountFor result for
-// this triangle -- appending every newly shaded interior or edge-interior
-// vertex to vertices and every sub-triangle's face to faceList. Reuses the
-// triangle's three corners' own GMANVertex objects unchanged at the grid's
-// three corners rather than duplicating them; each ear-clipped triangle
-// dices independently, even along a common diagonal, and owns its
-// edge-interior and interior vertices.
+// vertexLocations/texCoords/vertexNormals/vertices) into facets, counts the
+// divisions of its edges i0-i1, i1-i2 and i2-i0, appending every newly shaded
+// vertex to vertices and every facet to faceList. Each edge takes its vertices
+// from diceEdge, so two triangles that share an edge, an ear-clip diagonal or
+// an edge between two faces, put the same vertices on it whichever way each
+// walks it. The triangle's own three corners reuse their GMANVertex objects;
+// every other vertex is the triangle's own, even along a common diagonal.
+//
+// Three equal counts n keep the barycentric grid: n*n facets, an interior
+// vertex at weights (a/n, b/n). Unequal counts, n the largest, emit at most
+// n*n facets, every one wound as the grid's are and every facet edge either on
+// the triangle's boundary or shared with exactly one other facet. From n = 3
+// on, the vertices of the grid's lattice off the boundary ring form an inner
+// grid of n - 3 divisions, and a band on each side of the triangle is stitched
+// from its boundary row to the inner grid's parallel one (stitchBand): (n-3)^2
+// facets inside plus one per step of either row of each band. With n = 2 the
+// boundary ring is fanned from the midpoint of a divided edge, its vertex
+// count less two facets.
 void dicePolygonTriangle(RtInt i0, RtInt i1, RtInt i2, std::vector<GMANPoint> const& vertexLocations,
                          std::vector<PolygonVertexTexCoord> const& texCoords,
                          std::vector<GMANVector> const& vertexNormals, GMANNormal const& normal,
                          GMANVector const& normalVec, gman::Appearance const& appearance,
                          GMANMatrix4 const& cameraToWorld, RtInt sides, RtToken orientation, GMANSurface* surface,
-                         std::vector<GMANVertex*>& vertices, std::vector<GMANFace*>& faceList, RtInt n) {
+                         std::vector<GMANVertex*>& vertices, std::vector<GMANFace*>& faceList,
+                         std::array<RtInt, 3> const& counts) {
   auto const& p0 = vertexLocations[i0];
   auto const& p1 = vertexLocations[i1];
   auto const& p2 = vertexLocations[i2];
@@ -489,51 +630,76 @@ void dicePolygonTriangle(RtInt i0, RtInt i1, RtInt i2, std::vector<GMANPoint> co
     cornerNormals = std::array<GMANVector, 3>{vertexNormals[i0], vertexNormals[i1], vertexNormals[i2]};
   }
 
-  auto grid = std::vector<GMANVertex*>((n + 1) * (n + 2) / 2);
-  for (auto a = 0; a <= n; a++) {
-    for (auto b = 0; b <= n - a; b++) {
-      const auto idx = dicedGridIndex(a, b, n);
-      if (a == 0 && b == 0) {
-        grid[idx] = vertices[i0];
-      } else if (a == n && b == 0) {
-        grid[idx] = vertices[i1];
-      } else if (a == 0 && b == n) {
-        grid[idx] = vertices[i2];
-      } else {
-        const auto w1 = (RtFloat)a / (RtFloat)n;
-        const auto w2 = (RtFloat)b / (RtFloat)n;
-        const auto w0 = (RtFloat)1.0 - w1 - w2;
-        grid[idx] = dicedGridVertex(p0, p1, p2, tc0, tc1, tc2, w0, w1, w2, cornerNormals, normal, normalVec, appearance,
-                                    cameraToWorld);
-        vertices.push_back(grid[idx]);
-      }
-    }
+  const auto interiorVertex = [&](RtInt a, RtInt b, RtInt n) {
+    const auto w1 = (RtFloat)a / (RtFloat)n;
+    const auto w2 = (RtFloat)b / (RtFloat)n;
+    const auto w0 = (RtFloat)1.0 - w1 - w2;
+    const auto vertex = dicedGridVertex(p0, p1, p2, tc0, tc1, tc2, w0, w1, w2, cornerNormals, normal, normalVec,
+                                        appearance, cameraToWorld);
+    vertices.push_back(vertex);
+    return vertex;
+  };
+
+  const std::array<std::array<RtInt, 2>, 3> ends = {{{i0, i1}, {i1, i2}, {i2, i0}}};
+  auto edges = std::array<VertexRow, 3>();
+  for (auto e = 0; e < 3; e++) {
+    edges[e] = diceEdge(ends[e][0], ends[e][1], counts[e], vertexLocations, texCoords, vertexNormals, normal, normalVec,
+                        appearance, cameraToWorld, vertices);
   }
 
-  // Splits each unit cell into an "up" triangle (a,b), (a+1,b), (a,b+1)
-  // and, unless it is the row's last cell, a "down" triangle (a+1,b),
-  // (a+1,b+1), (a,b+1) -- the standard triangulated grid, n*n sub-triangles
-  // total. GMANFace's fixed 4-vertex shape repeats the 3rd slot in the 4th,
-  // the same idiom every quadric's pole face already uses for a
-  // degenerate triangle.
-  for (auto a = 0; a < n; a++) {
-    for (auto b = 0; b < n - a; b++) {
-      GMANVertex* up[4];
-      up[0] = grid[dicedGridIndex(a, b, n)];
-      up[1] = grid[dicedGridIndex(a + 1, b, n)];
-      up[2] = grid[dicedGridIndex(a, b + 1, n)];
-      up[3] = up[2];
-      addFace(faceList, up, surface, sides, orientation);
+  const auto sink = FacetSink{faceList, surface, sides, orientation};
+  const auto n = longestCount(counts);
 
-      if (b < n - a - 1) {
-        GMANVertex* down[4];
-        down[0] = grid[dicedGridIndex(a + 1, b, n)];
-        down[1] = grid[dicedGridIndex(a + 1, b + 1, n)];
-        down[2] = grid[dicedGridIndex(a, b + 1, n)];
-        down[3] = down[2];
-        addFace(faceList, down, surface, sides, orientation);
+  if (equalCounts(counts)) {
+    auto grid = std::vector<GMANVertex*>((n + 1) * (n + 2) / 2);
+    for (auto a = 0; a <= n; a++) {
+      for (auto b = 0; b <= n - a; b++) {
+        auto& slot = grid[dicedGridIndex(a, b, n)];
+        if (b == 0) {
+          slot = edges[0][a];
+        } else if (a == 0) {
+          slot = edges[2][n - b];
+        } else if (a + b == n) {
+          slot = edges[1][b];
+        } else {
+          slot = interiorVertex(a, b, n);
+        }
       }
     }
+    addGridFacets(grid, n, sink);
+    return;
+  }
+
+  if (n == 2) {
+    auto ring = VertexRow();
+    for (auto const& edge : edges) {
+      ring.insert(ring.end(), edge.begin(), edge.end() - 1);
+    }
+    const auto divided = std::find(counts.begin(), counts.end(), 2) - counts.begin();
+    std::rotate(ring.begin(), std::find(ring.begin(), ring.end(), edges[divided][1]), ring.end());
+    for (std::size_t t = 1; t + 1 < ring.size(); t++) {
+      sink.add(ring[0], ring[t], ring[t + 1]);
+    }
+    return;
+  }
+
+  const auto inner = n - 3;
+  auto grid = std::vector<GMANVertex*>((inner + 1) * (inner + 2) / 2);
+  for (auto a = 0; a <= inner; a++) {
+    for (auto b = 0; b <= inner - a; b++) {
+      grid[dicedGridIndex(a, b, inner)] = interiorVertex(a + 1, b + 1, n);
+    }
+  }
+  addGridFacets(grid, inner, sink);
+
+  auto innerEdges = std::array<VertexRow, 3>{VertexRow(inner + 1), VertexRow(inner + 1), VertexRow(inner + 1)};
+  for (auto k = 0; k <= inner; k++) {
+    innerEdges[0][k] = grid[dicedGridIndex(k, 0, inner)];
+    innerEdges[1][k] = grid[dicedGridIndex(inner - k, k, inner)];
+    innerEdges[2][k] = grid[dicedGridIndex(0, inner - k, inner)];
+  }
+  for (auto e = 0; e < 3; e++) {
+    stitchBand(edges[e], innerEdges[e], sink);
   }
 }
 
@@ -552,6 +718,10 @@ struct FaceChains {
 // entry at a bridge -- triangulateEarClipping's own comment already covers
 // the resulting duplicate position and zero-area corner), each ear-clipped
 // triangle then diced and shaded across its own face (dicePolygonTriangle).
+// Each triangle's three edges are sized one by one (diceCountFor), so the
+// triangle carries no count of its own and any two triangles that share an
+// edge, the diagonal of one polygon or the edge between two faces, divide it
+// alike.
 // ring indexes vertexLocations rather than a face's own vertex array, so the
 // two ring slots a bridge duplicates share one GMANVertex and one shaded
 // colour instead of splitting the surface. texCoords is index-aligned with
@@ -588,15 +758,17 @@ FaceChains buildPolygonObject(std::vector<GMANPoint> const& vertexLocations, std
   }
   auto triangles = triangulateEarClipping(ringPoints, normalVec);
 
-  // Each triangle's own n, found before any dicing so faceList reserves
+  // Each triangle's edge counts, found before any dicing so faceList reserves
   // its exact total instead of every triangle's worst case at the cap.
-  auto diceCounts = std::vector<RtInt>(triangles.size());
+  auto diceCounts = std::vector<std::array<RtInt, 3>>(triangles.size());
   std::size_t totalFaces = 0;
   for (std::size_t i = 0; i < triangles.size(); i++) {
     auto const& tri = triangles[i];
-    diceCounts[i] = diceCountFor(vertexLocations[ring[tri[0]]], vertexLocations[ring[tri[1]]],
-                                 vertexLocations[ring[tri[2]]], dicing);
-    totalFaces += (std::size_t)diceCounts[i] * (std::size_t)diceCounts[i];
+    auto const& a = vertexLocations[ring[tri[0]]];
+    auto const& b = vertexLocations[ring[tri[1]]];
+    auto const& c = vertexLocations[ring[tri[2]]];
+    diceCounts[i] = {diceCountFor(a, b, dicing), diceCountFor(b, c, dicing), diceCountFor(c, a, dicing)};
+    totalFaces += (std::size_t)diceFacetCount(diceCounts[i]);
   }
 
   std::vector<GMANFace*> faceList;

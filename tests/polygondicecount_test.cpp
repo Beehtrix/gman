@@ -19,25 +19,25 @@
  */
 
 /*
- * gmanrasterprimitivefactory.cpp's diceCountFor: n =
- * clamp(ceil(L / sqrt(ShadingRate)), 1, 16), L the longest of an
- * ear-clipped triangle's three raster-space edges, dicing into n*n faces.
- * This suite builds its mesh through the factory and calls
- * GMANRasterPrimitiveFactory::getRSPolygonMesh directly (white-box,
- * mirroring polygon_test.cpp's own checkTriangleCount) with a three-vertex
- * "P" -- one ear-clipped triangle, so its face count is exactly n*n -- and
- * a GMANOptions carrying a known perspective projection (fov 60 rather than 90,
- * so a stray hardcoded 90 fails loudly) and resolution.
+ * gmanrasterprimitivefactory.cpp's diceCountFor sizes each polygon edge on
+ * its own: clamp(ceil(L / sqrt(ShadingRate)), 1, 16), L the edge's
+ * raster-space length. This suite builds a single triangle through the
+ * factory (GMANRasterPrimitiveFactory::getRSPolygonMesh, called directly) and
+ * counts the vertices that lie on each of its three edges, corners included:
+ * an edge of count m carries m + 1. A triangle of counts (a, b, c) emits at
+ * most max(a, b, c)^2 facets, exactly that many when the three counts agree.
  *
- * Every triangle is a right isosceles triangle at a fixed camera-space
- * depth (z=10), legs along x and y, so its longest edge is always the
- * hypotenuse and the projection is exactly affine across it (constant
- * depth): raster L = (xres / (right-left)) * (1 / tan(fov/2)) * (leg *
- * sqrt(2)) / z. Each case picks leg so L lands at its own target pixel
- * count, verified against this same formula, independent of
- * diceCountFor.
+ * The oracle never calls diceCountFor. Perspective cases are right triangles
+ * at a fixed camera-space depth (z=10), legs along x and y, so the projection
+ * is exactly affine across them: raster L = (xres / (right-left)) * (1 /
+ * tan(fov/2)) * length / z, with fov 60 rather than 90 so a stray hardcoded 90
+ * fails loudly. Each case picks its legs so every edge lands at a target
+ * pixel count half a pixel or so off an integer, then reads the expected
+ * counts back from the legs as RtFloat stores them. One orthographic case at
+ * 64 pixels per world unit puts a leg on an exact integer.
  */
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -65,9 +65,14 @@ const RtFloat kFov = 60.0f;
 const RtInt kXres = 200;
 const RtInt kYres = 200;
 const RtFloat kDepth = 10.0f;
+const RtInt kOrthographicRes = 128;
+const double kOrthographicScale = 64.0;
+const int kDiceCap = 16;
+const double kEdgeTolerance = 1e-4;
 
-// A perspective GMANOptions at kFov, format kXres x kYres (default screen
-// window, +/-1 both axes at aspect 1) unless overridden.
+using Corners = std::array<GMANPoint, 3>;
+using Counts = std::array<int, 3>;
+
 GMANOptions makeOptions(bool nonDefaultScreenWindow) {
   GMANOptions options;
   options.setFormat(kXres, kYres, 1);
@@ -80,43 +85,56 @@ GMANOptions makeOptions(bool nonDefaultScreenWindow) {
   options.setProjection("perspective", pl);
 
   if (nonDefaultScreenWindow) {
-    // Halves the default screen window (+/-1 to +/-0.5) without touching
-    // the raster resolution GMANOptions::getRasterInfo derives from
-    // format/FrameAspectRatio alone: this doubles the raster-space scale
-    // below, so a caller that ignored ScreenWindow (fell back to the
-    // default) would compute half of every raster edge this suite checks.
+    // Halves the default screen window without touching the raster
+    // resolution GMANOptions::getRasterInfo derives from format alone, which
+    // doubles the raster scale below: a caller that ignored ScreenWindow
+    // would size every edge at half what this suite expects.
     options.setScreenWindow(-0.5f, 0.5f, -0.5f, 0.5f);
   }
   return options;
 }
 
-// This suite's own raster-space scale (px per world unit at kDepth),
-// independent of diceCountFor: (xres / windowWidth) * (1 / tan(fov/2)) /
-// depth. windowWidth is 2 at the default screen window, 1 when halved.
+GMANOptions makeOrthographicOptions() {
+  GMANOptions options;
+  options.setFormat(kOrthographicRes, kOrthographicRes, 1);
+  return options;
+}
+
+// Pixels per world unit at kDepth under the perspective options.
 double rasterScale(bool nonDefaultScreenWindow) {
   const double windowWidth = nonDefaultScreenWindow ? 1.0 : 2.0;
   const double invT = 1.0 / std::tan((kFov / 2.0) * std::numbers::pi / 180.0);
   return (kXres / windowWidth) * invT / kDepth;
 }
 
-// The world-space leg length of a right isoceles triangle (legs along x,
-// y, apex at the origin) whose hypotenuse projects to targetPixels at
-// kDepth, under this suite's own rasterScale.
 RtFloat legFor(double targetPixels, bool nonDefaultScreenWindow) {
-  return (RtFloat)(targetPixels / (rasterScale(nonDefaultScreenWindow) * std::numbers::sqrt2));
+  return (RtFloat)(targetPixels / rasterScale(nonDefaultScreenWindow));
 }
 
-// A right isosceles triangle (apex at object origin, legs along x and y)
-// at camera-space depth z: corners (0,0,z), (leg,0,z), (0,leg,z), unless
-// behindEyeCorner names one corner (0, 1 or 2) to move to camera-space
-// z=-1 instead -- diceCountFor's own fallback trigger.
-gman::Owned<GMANPrimitive> runTriangle(RtFloat leg, RtFloat z, GMANOptions const& options, GMANAttributes const& attr,
-                                       int behindEyeCorner = -1) {
-  RtFloat zs[3] = {z, z, z};
-  if (behindEyeCorner >= 0) {
-    zs[behindEyeCorner] = -1.0f;
+int oracleCount(double pixels, double shadingRate) {
+  const double divisions = std::ceil(pixels / std::sqrt(shadingRate));
+  return (int)std::clamp(divisions, 1.0, (double)kDiceCap);
+}
+
+Corners rightTriangle(RtFloat legX, RtFloat legY, RtFloat z) {
+  return {GMANPoint(0, 0, z), GMANPoint(legX, 0, z), GMANPoint(0, legY, z)};
+}
+
+// Counts of the edges corner0-corner1, corner1-corner2, corner2-corner0 of
+// rightTriangle(legX, legY, ...) at pixelsPerUnit raster pixels per world unit.
+Counts rightTriangleCounts(RtFloat legX, RtFloat legY, double pixelsPerUnit, double shadingRate) {
+  const double x = (double)legX * pixelsPerUnit;
+  const double y = (double)legY * pixelsPerUnit;
+  return {oracleCount(x, shadingRate), oracleCount(std::hypot(x, y), shadingRate), oracleCount(y, shadingRate)};
+}
+
+gman::Owned<GMANPrimitive> runTriangle(Corners const& corners, GMANOptions const& options, GMANAttributes const& attr) {
+  std::vector<RtFloat> p;
+  for (GMANPoint const& corner : corners) {
+    p.push_back(corner.getX());
+    p.push_back(corner.getY());
+    p.push_back(corner.getZ());
   }
-  std::vector<RtFloat> p = {0, 0, zs[0], leg, 0, zs[1], 0, leg, zs[2]};
 
   GMANDictionary dictionary;
   RtToken tokens[1] = {RI_P};
@@ -127,28 +145,6 @@ gman::Owned<GMANPrimitive> runTriangle(RtFloat leg, RtFloat z, GMANOptions const
   GMANOptions optionsCopy = options;
   GMANAttributes attrCopy = attr;
   check(mesh.has_value(), "runTriangle: the factory builds a mesh");
-  if (!mesh.has_value()) {
-    return nullptr;
-  }
-  return mgr.getRSPolygonMesh(*mesh, optionsCopy, attrCopy, transform);
-}
-
-// nine world-space coordinates (three corners, x, y, z each) as-is: the
-// NaN-corner fallback case below needs an explicit y and z per corner,
-// which runTriangle's own shared leg/z parameters cannot express.
-gman::Owned<GMANPrimitive> runTriangleCorners(std::array<RtFloat, 9> const& p, GMANOptions const& options,
-                                              GMANAttributes const& attr) {
-  std::vector<RtFloat> pv(p.begin(), p.end());
-
-  GMANDictionary dictionary;
-  RtToken tokens[1] = {RI_P};
-  RtPointer parms[1] = {pv.data()};
-  std::optional<GMANPolygonMesh> const mesh = gman::polygonMesh(3, dictionary, 1, tokens, parms, nullptr);
-  GMANTransform transform;
-  GMANRasterPrimitiveFactory mgr;
-  GMANOptions optionsCopy = options;
-  GMANAttributes attrCopy = attr;
-  check(mesh.has_value(), "runTriangleCorners: the factory builds a mesh");
   if (!mesh.has_value()) {
     return nullptr;
   }
@@ -167,90 +163,191 @@ int countFaces(GMANObject* object) {
   return count;
 }
 
-void checkFaces(std::string const& label, gman::Owned<GMANPrimitive> prim, int expected) {
+std::vector<GMANVertex*> vertexChain(GMANObject* object) {
+  std::vector<GMANVertex*> chain;
+  for (GMANVertex* v = object->getVert(); v != nullptr; v = v->getNext()) {
+    chain.push_back(v);
+  }
+  return chain;
+}
+
+double distanceToSegment(GMANPoint const& p, GMANPoint const& a, GMANPoint const& b) {
+  const double abx = (double)b.getX() - a.getX();
+  const double aby = (double)b.getY() - a.getY();
+  const double abz = (double)b.getZ() - a.getZ();
+  const double apx = (double)p.getX() - a.getX();
+  const double apy = (double)p.getY() - a.getY();
+  const double apz = (double)p.getZ() - a.getZ();
+  const double lengthSquared = abx * abx + aby * aby + abz * abz;
+  const double along = std::clamp((apx * abx + apy * aby + apz * abz) / lengthSquared, 0.0, 1.0);
+  const double dx = apx - along * abx;
+  const double dy = apy - along * aby;
+  const double dz = apz - along * abz;
+  return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+double edgeLength(GMANPoint const& a, GMANPoint const& b) {
+  const double dx = (double)b.getX() - a.getX();
+  const double dy = (double)b.getY() - a.getY();
+  const double dz = (double)b.getZ() - a.getZ();
+  return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+int verticesOnEdge(std::vector<GMANVertex*> const& chain, GMANPoint const& a, GMANPoint const& b) {
+  const double tolerance = kEdgeTolerance * edgeLength(a, b);
+  int count = 0;
+  for (GMANVertex* v : chain) {
+    if (distanceToSegment(v->getLocation(), a, b) <= tolerance) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+// One triangle diced under options and attr: each edge whose endpoints are
+// finite carries counts[edge] + 1 vertices, and the facet count sits within
+// [a + b + c - 2, max^2], at max^2 exactly when the counts agree.
+void checkTriangle(std::string const& label, Corners const& corners, GMANOptions const& options,
+                   GMANAttributes const& attr, Counts const& counts) {
+  auto prim = runTriangle(corners, options, attr);
   GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, label + ": getRSPolygonMesh returns an object");
   if (object == nullptr) {
     return;
   }
+
+  const std::vector<GMANVertex*> chain = vertexChain(object);
+  for (int edge = 0; edge < 3; ++edge) {
+    GMANPoint const& a = corners[edge];
+    GMANPoint const& b = corners[(edge + 1) % 3];
+    const bool finite = std::isfinite(edgeLength(a, b));
+    if (!finite) {
+      continue;
+    }
+    const int onEdge = verticesOnEdge(chain, a, b);
+    check(onEdge == counts[edge] + 1, label + ": edge " + std::to_string(edge) + " carries " +
+                                          std::to_string(counts[edge] + 1) + " vertices (got " +
+                                          std::to_string(onEdge) + ")");
+  }
+
+  const int largest = *std::max_element(counts.begin(), counts.end());
+  const int boundary = counts[0] + counts[1] + counts[2];
   const int faces = countFaces(object);
-  check(faces == expected, label + ": expected " + std::to_string(expected) + " faces, got " + std::to_string(faces));
+  const bool equalCounts = counts[0] == counts[1] && counts[1] == counts[2];
+  check(faces <= largest * largest,
+        label + ": at most " + std::to_string(largest * largest) + " facets (got " + std::to_string(faces) + ")");
+  check(faces >= boundary - 2,
+        label + ": at least " + std::to_string(boundary - 2) + " facets (got " + std::to_string(faces) + ")");
+  if (equalCounts) {
+    check(faces == largest * largest, label + ": equal counts dice to " + std::to_string(largest * largest) +
+                                          " facets (got " + std::to_string(faces) + ")");
+  }
 }
 
 } // namespace
 
 int main() {
-  GMANOptions options = makeOptions(/*nonDefaultScreenWindow=*/false);
-  GMANAttributes defaultAttr; // ShadingRate = 1
+  const GMANOptions options = makeOptions(/*nonDefaultScreenWindow=*/false);
+  const GMANAttributes defaultAttr; // ShadingRate = 1
+  const double scale = rasterScale(false);
 
-  const RtFloat legSmall = legFor(1.5, false); // dices below 16 unless a fallback overrides it
-  const RtFloat leg7_5 = legFor(7.5, false);
+  // Legs and hypotenuse under one pixel: every edge one division, one facet.
+  {
+    const RtFloat legX = legFor(0.4, false);
+    const RtFloat legY = legFor(0.3, false);
+    checkTriangle("edges under 1px, count 1", rightTriangle(legX, legY, kDepth), options, defaultAttr,
+                  rightTriangleCounts(legX, legY, scale, 1.0));
+  }
 
-  // 1.5px longest edge: n = ceil(1.5 / 1) = 2, 4 faces.
-  checkFaces("1.5px longest edge, n=2", runTriangle(legSmall, kDepth, options, defaultAttr), 4);
+  // 7.2px legs sit just past an integer: ceil(7.2) = 8, and the 10.18px
+  // hypotenuse takes 11.
+  {
+    const RtFloat leg = legFor(7.2, false);
+    checkTriangle("7.2px legs, just past an integer", rightTriangle(leg, leg, kDepth), options, defaultAttr,
+                  rightTriangleCounts(leg, leg, scale, 1.0));
+  }
 
-  // 7.5px longest edge: n = ceil(7.5 / 1) = 8, 64 faces.
-  checkFaces("7.5px longest edge, n=8", runTriangle(leg7_5, kDepth, options, defaultAttr), 64);
+  // 20px legs: every edge capped at 16, the equal-counts grid.
+  {
+    const RtFloat leg = legFor(20.0, false);
+    checkTriangle("20px legs, capped at 16", rightTriangle(leg, leg, kDepth), options, defaultAttr,
+                  rightTriangleCounts(leg, leg, scale, 1.0));
+  }
 
-  // Past 16px: capped at n=16, 256 faces.
-  checkFaces("20px longest edge, capped at n=16", runTriangle(legFor(20.0, false), kDepth, options, defaultAttr), 256);
+  // The three edges of one triangle each divide on their own: 5.4px, 10.75px
+  // and 9.3px edges take 6, 11 and 10.
+  const RtFloat legX = legFor(5.4, false);
+  const RtFloat legY = legFor(9.3, false);
+  checkTriangle("three different counts", rightTriangle(legX, legY, kDepth), options, defaultAttr,
+                rightTriangleCounts(legX, legY, scale, 1.0));
 
-  // The same 7.5px triangle under ShadingRate 4: n = ceil(7.5 / sqrt(4)) =
-  // ceil(3.75) = 4, 16 faces.
+  // The same triangle under ShadingRate 4: each count halves, rounded up.
   GMANAttributes shadingRate4;
   shadingRate4.setShadingRate(4.0f);
-  checkFaces("7.5px longest edge, ShadingRate 4, n=4", runTriangle(leg7_5, kDepth, options, shadingRate4), 16);
+  checkTriangle("three different counts, ShadingRate 4", rightTriangle(legX, legY, kDepth), options, shadingRate4,
+                rightTriangleCounts(legX, legY, scale, 4.0));
 
-  // The 1.5px triangle, one corner behind the eye: the perspective
-  // position fallback, 256 faces despite what its raster size alone would
-  // dice to.
-  checkFaces("small triangle, corner behind the eye, n=16",
-             runTriangle(legSmall, kDepth, options, defaultAttr, /*behindEyeCorner=*/2), 256);
+  // A halved ScreenWindow doubles the raster scale. These legs and hypotenuse
+  // take 5, 9 and 10 divisions under it and 3, 5 and 5 at the default window,
+  // so a window that went unread fails each edge.
+  {
+    const GMANOptions windowedOptions = makeOptions(/*nonDefaultScreenWindow=*/true);
+    const RtFloat windowedLegX = legFor(4.6, true);
+    const RtFloat windowedLegY = legFor(8.3, true);
+    checkTriangle("halved ScreenWindow", rightTriangle(windowedLegX, windowedLegY, kDepth), windowedOptions,
+                  defaultAttr, rightTriangleCounts(windowedLegX, windowedLegY, rasterScale(true), 1.0));
+  }
 
-  // The 1.5px triangle under ShadingRate 0 and -1: the non-positive
-  // ShadingRate fallback, 256 faces each.
-  GMANAttributes shadingRate0;
-  shadingRate0.setShadingRate(0.0f);
-  checkFaces("small triangle, ShadingRate 0, n=16", runTriangle(legSmall, kDepth, options, shadingRate0), 256);
+  // Orthographic at 64 pixels per world unit puts a leg of 0.125 units on
+  // exactly 8 pixels: the count is 8, not 9, and the 11.3px hypotenuse takes 12.
+  {
+    const GMANOptions orthographicOptions = makeOrthographicOptions();
+    checkTriangle("orthographic leg on exactly 8px", rightTriangle(0.125f, 0.125f, kDepth), orthographicOptions,
+                  defaultAttr, rightTriangleCounts(0.125f, 0.125f, kOrthographicScale, 1.0));
+  }
 
-  GMANAttributes shadingRateNeg1;
-  shadingRateNeg1.setShadingRate(-1.0f);
-  checkFaces("small triangle, ShadingRate -1, n=16", runTriangle(legSmall, kDepth, options, shadingRateNeg1), 256);
+  // One corner behind the eye: the two edges at it fall back to 16 and the
+  // third keeps the count its own length gives.
+  {
+    const RtFloat leg = legFor(5.4, false);
+    Corners corners = rightTriangle(leg, leg, kDepth);
+    corners[2] = GMANPoint(0, leg, -1.0f);
+    const Counts counts = {oracleCount((double)leg * scale, 1.0), kDiceCap, kDiceCap};
+    checkTriangle("corner behind the eye", corners, options, defaultAttr, counts);
+  }
 
-  // A non-default ScreenWindow, halving the window without touching the
-  // raster resolution GMANOptions derives from format alone: doubles this
-  // suite's own raster scale, so a triangle whose default-window
-  // hypotenuse would be 19px (comfortably capped either way) proves the
-  // window is actually read, not a fov/format-only shortcut, by landing
-  // at the ceil(9.5)=10-per-edge count instead of staying at the cap. The
-  // target sits half a pixel off an integer so the ceil does not depend on
-  // how RtFloat rounds the leg.
-  GMANOptions windowedOptions = makeOptions(/*nonDefaultScreenWindow=*/true);
-  const RtFloat legWindowed = legFor(9.5, true);
-  checkFaces("9.5px longest edge under a halved ScreenWindow, n=10",
-             runTriangle(legWindowed, kDepth, windowedOptions, defaultAttr), 100);
+  // A non-positive ShadingRate sizes every edge at the cap.
+  {
+    const RtFloat leg = legFor(1.5, false);
+    GMANAttributes shadingRate0;
+    shadingRate0.setShadingRate(0.0f);
+    checkTriangle("ShadingRate 0", rightTriangle(leg, leg, kDepth), options, shadingRate0,
+                  {kDiceCap, kDiceCap, kDiceCap});
+    GMANAttributes shadingRateNeg1;
+    shadingRateNeg1.setShadingRate(-1.0f);
+    checkTriangle("ShadingRate -1", rightTriangle(leg, leg, kDepth), options, shadingRateNeg1,
+                  {kDiceCap, kDiceCap, kDiceCap});
+  }
 
-  // A finite longest edge past INT_MAX pixels (a huge but legitimate
-  // world-space triangle, not a degenerate or infinite one): the clamp to
-  // [1, 16] has to happen before the ceil()'d ratio ever becomes an
-  // RtInt, or converting an out-of-range double to int is undefined
-  // behaviour (caught under UBSan; this platform's own conversion
-  // happens to saturate, so the count alone does not falsify the old
-  // code -- the sanitizer does).
-  const RtFloat legHuge = legFor(3.0e9, false);
-  checkFaces("longest edge past INT_MAX pixels, still finite, capped at n=16",
-             runTriangle(legHuge, kDepth, options, defaultAttr), 256);
+  // Edges finite and past INT_MAX pixels (a huge but legitimate triangle): the
+  // clamp to [1, 16] happens before the ceil'd ratio becomes an RtInt, or
+  // the conversion is undefined behaviour that only a sanitizer catches.
+  {
+    const RtFloat leg = legFor(3.0e9, false);
+    checkTriangle("edges past INT_MAX pixels, capped at 16", rightTriangle(leg, leg, kDepth), options, defaultAttr,
+                  {kDiceCap, kDiceCap, kDiceCap});
+  }
 
-  // A corner whose y and z are both infinite (as if each had been given
-  // something like 1e39, past float's own range) projects to a NaN raster
-  // point: the perspective divide's numerator and denominator are each
-  // infinite, and infinity over infinity is NaN. Both edges the corner
-  // touches are NaN too, and a NaN edge fails every ">" comparison a
-  // running max relies on, so tracking the longest edge that way misses
-  // it -- it has to be tested for directly, per edge.
-  const RtFloat inf = std::numeric_limits<RtFloat>::infinity();
-  const std::array<RtFloat, 9> nanCorner = {0, 0, kDepth, legFor(7.5, false), 0, kDepth, 0, inf, inf};
-  checkFaces("one corner projects to NaN, capped at n=16", runTriangleCorners(nanCorner, options, defaultAttr), 256);
+  // A corner whose y and z are infinite projects to a NaN raster point, as
+  // does every edge at it: those edges take the fallback of 16, and the edge
+  // between the finite corners keeps its own count.
+  {
+    const RtFloat leg = legFor(5.4, false);
+    const RtFloat inf = std::numeric_limits<RtFloat>::infinity();
+    const Corners corners = {GMANPoint(0, 0, kDepth), GMANPoint(leg, 0, kDepth), GMANPoint(0, inf, inf)};
+    const Counts counts = {oracleCount((double)leg * scale, 1.0), kDiceCap, kDiceCap};
+    checkTriangle("an endpoint projecting to NaN", corners, options, defaultAttr, counts);
+  }
 
   return checkSummary("polygondicecount holds");
 }

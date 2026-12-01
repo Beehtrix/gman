@@ -53,9 +53,10 @@
  * GMANRasterPrimitiveFactory::getRSPolygonMesh directly (white-box,
  * mirroring normals_test.cpp and patchmesh_test.cpp) to assert
  * (nverts - 2) * 256 diced sub-triangles come out the other side --
- * concave, reversed winding, collinear or duplicate vertices included --
- * which distinguishes a finished triangulation from a stalled one; a
- * stalled loop would time out under ctest rather than fail an assertion.
+ * concave, reversed winding and collinear vertices included, and a
+ * duplicate vertex, whose one ear holds a zero-length edge and so dices to
+ * fewer -- which distinguishes a finished triangulation from a stalled one;
+ * a stalled loop would time out under ctest rather than fail an assertion.
  *
  * What each of these reverts breaks, traced by hand rather than asserted
  * below:
@@ -290,18 +291,18 @@ int countFaces(GMANObject* object) {
   return count;
 }
 
-// Each ear-clipped triangle dices per its own raster-space size and the
-// current ShadingRate, capped at 16 divisions per edge (256 sub-triangles)
-// -- gmanrasterprimitivefactory.cpp's diceCountFor. Every ring below is
-// checked here under GMANOptions' own default (orthographic, 640x480) and
-// an identity transform, where every ear's longest edge -- even the
-// shortest one, the duplicate-vertex ring's own zero-length edge aside,
-// which is no ear's longest -- projects past several
-// hundred raster pixels, so every ear still hits the cap and this
-// constant still holds.
+// Each edge of an ear-clipped triangle dices per its own raster-space length
+// and the current ShadingRate, capped at 16 divisions -- gmanrasterprimitivefactory.cpp's
+// diceCountFor. Every ring below is checked here under GMANOptions' own
+// default (orthographic, 640x480) and an identity transform, where every
+// ring edge projects past several hundred raster pixels, so every ear holds
+// three capped edges and dices to 16 * 16 = 256 sub-triangles. The
+// duplicate-vertex ring's one zero-length edge is the exception: its ear
+// holds edges of 1, 16 and 16 divisions, which dice to at most 256.
 const int kSubTrianglesPerEar = 256;
 
-void checkTriangleCount(const std::string& label, std::vector<RtFloat> p, RtInt nverts) {
+// mixedEars names how many of the ring's ears hold an edge under the cap.
+void checkTriangleCount(const std::string& label, std::vector<RtFloat> p, RtInt nverts, int mixedEars = 0) {
   GMANDictionary dictionary;
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {p.data()};
@@ -322,9 +323,18 @@ void checkTriangleCount(const std::string& label, std::vector<RtFloat> p, RtInt 
 
   int faces = countFaces(object);
   const int expected = (nverts - 2) * kSubTrianglesPerEar;
-  check(faces == expected, label + ": " + std::to_string(nverts) + " vertices yield " + std::to_string(nverts - 2) +
-                               " ear-clipped triangles, diced to " + std::to_string(expected) + " (got " +
-                               std::to_string(faces) + ")");
+  if (mixedEars == 0) {
+    check(faces == expected, label + ": " + std::to_string(nverts) + " vertices yield " + std::to_string(nverts - 2) +
+                                 " ear-clipped triangles, diced to " + std::to_string(expected) + " (got " +
+                                 std::to_string(faces) + ")");
+    return;
+  }
+  const int uncapped = (nverts - 2 - mixedEars) * kSubTrianglesPerEar;
+  check(faces <= expected && faces > uncapped,
+        label + ": " + std::to_string(nverts) + " vertices yield " + std::to_string(nverts - 2) +
+            " ear-clipped triangles, " + std::to_string(mixedEars) + " of them under the cap, diced to " +
+            std::to_string(uncapped) + " < faces <= " + std::to_string(expected) + " (got " + std::to_string(faces) +
+            ")");
 }
 
 } // namespace
@@ -383,7 +393,7 @@ int main(int argc, char* argv[]) {
   checkTriangleCount("concave L with a collinear vertex",
                      {1, -1, 0, 1, -0.5, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, -1, 1, 0, -1, -1, 0}, 7);
   checkTriangleCount("concave L with a duplicate vertex",
-                     {1, -1, 0, 1, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, -1, 1, 0, -1, -1, 0}, 7);
+                     {1, -1, 0, 1, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, -1, 1, 0, -1, -1, 0}, 7, /*mixedEars=*/1);
 
   return checkSummary("polygon holds");
 }
