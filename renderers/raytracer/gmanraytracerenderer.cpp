@@ -273,8 +273,8 @@ gman::Shading GMANRayTracer::shadeHit(GMANRayPrimitive const& hitPrimitive, GMAN
   return shading;
 }
 
-GMANRayTracer::Composited GMANRayTracer::compositeLayers(GMANRay const& ray, GMANHit const& hit,
-                                                         GMANRayPrimitive const& hitPrimitive) const {
+gman::Composite GMANRayTracer::compositeLayers(GMANRay const& ray, GMANHit const& hit,
+                                               GMANRayPrimitive const& hitPrimitive) const {
   gman::Composite running;
   GMANRay layerRay = ray;
   GMANHit layerHit = hit;
@@ -302,7 +302,7 @@ GMANRayTracer::Composited GMANRayTracer::compositeLayers(GMANRay const& ray, GMA
       break;
     }
   }
-  return Composited{running.colour, running.transmission};
+  return running;
 }
 
 /*
