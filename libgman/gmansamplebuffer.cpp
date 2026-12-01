@@ -174,15 +174,6 @@ std::unordered_map<int, GMANSampleBuffer::Composited> GMANSampleBuffer::composit
   return composited;
 }
 
-GMANSampleBuffer::Composited
-GMANSampleBuffer::resolvedSampleAt(int idx, std::unordered_map<int, Composited> const& composited) const {
-  const auto folded = composited.find(idx);
-  if (folded != composited.end()) {
-    return folded->second;
-  }
-  return {sampleColor[idx], sampleAlpha[idx], sampleDepth[idx]};
-}
-
 void GMANSampleBuffer::foldFragmentDepths(std::unordered_map<int, Composited> const& composited) {
   for (auto const& [idx, sample] : composited) {
     auto& depth = resolvedDepth[pixelIndex((idx % sampleWidth) / xsamples, (idx / sampleWidth) / ysamples)];
@@ -244,11 +235,17 @@ RtVoid GMANSampleBuffer::resolve(GMANFrameBuffer* frameBuffer, RtFilterFunc filt
           const RtFloat filtered = filterfunc(dx, dy, xwidth, ywidth);
           const RtFloat weight = std::isfinite(filtered) ? filtered : 0.0f;
           const auto idx = sampleIndex(gx, gy);
-          auto weighted = resolvedSampleAt(idx, composited);
-          weighted.colour.scale(weight);
-          sum += weighted.colour;
-          weighted.alpha.scale(weight);
-          alphaSum += weighted.alpha;
+          GMANColor weighted = sampleColor[idx];
+          GMANAlpha weightedAlpha = sampleAlpha[idx];
+          const auto folded = composited.find(idx);
+          if (folded != composited.end()) {
+            weighted = folded->second.colour;
+            weightedAlpha = folded->second.alpha;
+          }
+          weighted.scale(weight);
+          sum += weighted;
+          weightedAlpha.scale(weight);
+          alphaSum += weightedAlpha;
           weightSum += weight;
         }
       }
