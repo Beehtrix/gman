@@ -211,7 +211,7 @@ std::map<GMANVertex const*, int> indexVertices(GMANObject* object, int nverts) {
 }
 
 bool allEarsHoldExpectedFacets(std::vector<Ear> const& ears, GMANOptions const& options, RtFloat shadingRate) {
-  for (Ear const& ear : ears) {
+  for (auto const& ear : ears) {
     if (!earHoldsExpectedFacets(ear, options, shadingRate)) {
       return false;
     }
@@ -281,11 +281,11 @@ std::vector<std::vector<int>> checkPlacement(const std::string& label, const std
     }
   }
 
-  const std::vector<Ear> ears = recoverEars(object, index);
-  std::vector<std::vector<int>> triples;
-  bool cornersOk = true;
-  for (Ear const& ear : ears) {
-    std::vector<int> triple;
+  const auto ears = recoverEars(object, index);
+  auto triples = std::vector<std::vector<int>>();
+  auto cornersOk = true;
+  for (auto const& ear : ears) {
+    auto triple = std::vector<int>();
     for (auto const& corner : ear.corners) {
       triple.push_back(corner.first);
     }
@@ -325,7 +325,7 @@ std::vector<std::vector<int>> checkPlacement(const std::string& label, const std
 // sequence of index triples -- the invariant this whole task exists to
 // establish.
 void runRing(const std::string& name, const std::vector<GMANPoint>& canonical, bool assertTripleIdentity) {
-  std::vector<std::vector<int>> reference;
+  auto reference = std::vector<std::vector<int>>();
   bool haveReference = false;
 
   for (double scale : kScales) {
@@ -333,7 +333,7 @@ void runRing(const std::string& name, const std::vector<GMANPoint>& canonical, b
       char buf[256];
       std::snprintf(buf, sizeof(buf), "%s (scale=%.0e, %s)", name.c_str(), scale, rotated ? "rotated" : "axis-aligned");
       std::vector<GMANPoint> ring = placeRing(canonical, scale, rotated);
-      std::vector<std::vector<int>> triples = checkPlacement(buf, ring);
+      auto triples = checkPlacement(buf, ring);
 
       if (!assertTripleIdentity) {
         continue;
@@ -533,7 +533,7 @@ void runDegenerateInput() {
   GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, "asymmetric bow-tie: getRSPolygonMesh returns an object");
   if (object != nullptr) {
-    const std::vector<Ear> ears = recoverEars(object, indexVertices(object, (int)bowtie.size()));
+    const auto ears = recoverEars(object, indexVertices(object, (int)bowtie.size()));
     check(ears.size() == bowtie.size() - 2 &&
               allEarsHoldExpectedFacets(ears, bowtieOptions, bowtieAttr.getShadingRate()),
           "asymmetric bow-tie: the clipAt<0 fallback still emits n-2 ear-clipped "

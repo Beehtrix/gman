@@ -281,12 +281,12 @@ std::vector<std::vector<int>> checkPlacement(const std::string& label, const std
     }
   }
 
-  const std::vector<Ear> ears = recoverEars(object, index);
-  std::vector<std::vector<int>> triples;
-  bool cornersOk = true;
-  bool diceCountOk = true;
-  for (Ear const& ear : ears) {
-    std::vector<int> triple;
+  const auto ears = recoverEars(object, index);
+  auto triples = std::vector<std::vector<int>>();
+  auto cornersOk = true;
+  auto diceCountOk = true;
+  for (auto const& ear : ears) {
+    auto triple = std::vector<int>();
     for (auto const& corner : ear.corners) {
       triple.push_back(corner.first);
     }
@@ -328,7 +328,7 @@ std::vector<std::vector<int>> checkPlacement(const std::string& label, const std
 // identical sequence of chain-index triples.
 void runCase(const std::string& name, const std::vector<std::vector<GMANPoint>>& canonical,
              const std::vector<bool>& kept, bool assertTripleIdentity) {
-  std::vector<std::vector<int>> reference;
+  auto reference = std::vector<std::vector<int>>();
   bool haveReference = false;
 
   for (double scale : kScales) {
@@ -336,7 +336,7 @@ void runCase(const std::string& name, const std::vector<std::vector<GMANPoint>>&
       char buf[256];
       std::snprintf(buf, sizeof(buf), "%s (scale=%.0e, %s)", name.c_str(), scale, rotated ? "rotated" : "axis-aligned");
       std::vector<std::vector<GMANPoint>> loops = placeLoops(canonical, scale, rotated);
-      std::vector<std::vector<int>> triples = checkPlacement(buf, loops, kept);
+      auto triples = checkPlacement(buf, loops, kept);
 
       if (!assertTripleIdentity) {
         continue;

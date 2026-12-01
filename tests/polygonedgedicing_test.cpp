@@ -73,14 +73,14 @@
 
 namespace {
 
-const RtFloat kFov = 60.0f;
-const RtInt kXres = 200;
-const RtInt kYres = 200;
-const RtFloat kDepth = 10.0f;
-const int kDiceCap = 16;
-const double kSharedEdgeShadingRate = 100.0;
-const double kEdgeTolerance = 1e-4;
-const double kTextureColourTolerance = 1e-6;
+constexpr RtFloat kFov = 60.0f;
+constexpr RtInt kXres = 200;
+constexpr RtInt kYres = 200;
+constexpr RtFloat kDepth = 10.0f;
+constexpr int kDiceCap = 16;
+constexpr RtFloat kSharedEdgeShadingRate = 100.0;
+constexpr RtFloat kEdgeTolerance = 1e-4;
+constexpr RtFloat kTextureColourTolerance = 1e-6;
 
 using Vec = std::array<double, 3>;
 using Facet = std::array<GMANVertex const*, 3>;
@@ -88,20 +88,20 @@ using Counts = std::array<int, 3>;
 using Corners = std::array<GMANPoint, 3>;
 
 GMANOptions makeOptions() {
-  GMANOptions options;
+  auto options = GMANOptions();
   options.setFormat(kXres, kYres, 1);
 
-  GMANDictionary dictionary;
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_FOV};
-  RtFloat fovValue = kFov;
+  auto fovValue = kFov;
   RtPointer parms[1] = {&fovValue};
-  GMANParameterList pl(dictionary, 1, tokens, parms);
+  auto pl = GMANParameterList(dictionary, 1, tokens, parms);
   options.setProjection("perspective", pl);
   return options;
 }
 
 double rasterScale() {
-  const double invT = 1.0 / std::tan((kFov / 2.0) * std::numbers::pi / 180.0);
+  const auto invT = 1.0 / std::tan((kFov / 2.0) * std::numbers::pi / 180.0);
   return (kXres / 2.0) * invT / kDepth;
 }
 
@@ -126,7 +126,7 @@ Vec cross(Vec const& a, Vec const& b) {
 double length(Vec const& a) { return std::sqrt(dot(a, a)); }
 
 int oracleCount(GMANPoint const& a, GMANPoint const& b, double shadingRate) {
-  const double pixels = rasterScale() * length(minus(vec(a), vec(b)));
+  const auto pixels = rasterScale() * length(minus(vec(a), vec(b)));
   return (int)std::clamp(std::ceil(pixels / std::sqrt(shadingRate)), 1.0, (double)kDiceCap);
 }
 
@@ -136,7 +136,7 @@ Counts oracleCounts(Corners const& corners, double shadingRate) {
 }
 
 GMANAttributes plainAttributes(double shadingRate) {
-  GMANAttributes attr;
+  auto attr = GMANAttributes();
   attr.setShadingRate((RtFloat)shadingRate);
   return attr;
 }
@@ -144,14 +144,14 @@ GMANAttributes plainAttributes(double shadingRate) {
 // A triangle of the given raster-pixel edge lengths: corner 0 at the origin,
 // corner 1 along +x, corner 2 above.
 Corners triangleOf(double e01, double e12, double e20) {
-  const double x = (e01 * e01 + e20 * e20 - e12 * e12) / (2.0 * e01);
-  const double y = std::sqrt(e20 * e20 - x * x);
+  const auto x = (e01 * e01 + e20 * e20 - e12 * e12) / (2.0 * e01);
+  const auto y = std::sqrt(e20 * e20 - x * x);
   return {at(0, 0), at(e01, 0), at(x, y)};
 }
 
 std::vector<RtFloat> flatten(std::vector<GMANPoint> const& points) {
-  std::vector<RtFloat> p;
-  for (GMANPoint const& point : points) {
+  auto p = std::vector<RtFloat>();
+  for (auto const& point : points) {
     p.push_back(point.getX());
     p.push_back(point.getY());
     p.push_back(point.getZ());
@@ -164,15 +164,15 @@ gman::Owned<GMANPrimitive> dice(std::optional<GMANPolygonMesh> const& mesh, GMAN
   if (!mesh.has_value()) {
     return nullptr;
   }
-  const GMANOptions options = makeOptions();
-  const GMANTransform transform;
-  GMANRasterPrimitiveFactory factory;
+  const auto options = makeOptions();
+  const auto transform = GMANTransform();
+  auto factory = GMANRasterPrimitiveFactory();
   return factory.getRSPolygonMesh(*mesh, options, attr, transform);
 }
 
 gman::Owned<GMANPrimitive> dicePolygon(std::vector<GMANPoint> const& ring, GMANAttributes const& attr) {
-  std::vector<RtFloat> p = flatten(ring);
-  GMANDictionary dictionary;
+  auto p = flatten(ring);
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {p.data()};
   return dice(gman::polygonMesh((RtInt)ring.size(), dictionary, 1, tokens, parms, nullptr), attr);
@@ -180,14 +180,14 @@ gman::Owned<GMANPrimitive> dicePolygon(std::vector<GMANPoint> const& ring, GMANA
 
 gman::Owned<GMANPrimitive> diceGeneralPolygon(std::vector<std::vector<GMANPoint>> const& loops,
                                               GMANAttributes const& attr) {
-  std::vector<RtInt> nverts;
-  std::vector<GMANPoint> points;
-  for (std::vector<GMANPoint> const& loop : loops) {
+  auto nverts = std::vector<RtInt>();
+  auto points = std::vector<GMANPoint>();
+  for (auto const& loop : loops) {
     nverts.push_back((RtInt)loop.size());
     points.insert(points.end(), loop.begin(), loop.end());
   }
-  std::vector<RtFloat> p = flatten(points);
-  GMANDictionary dictionary;
+  auto p = flatten(points);
+  auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {p.data()};
   return dice(gman::generalPolygonMesh((RtInt)loops.size(), nverts.data(), dictionary, 1, tokens, parms, nullptr),
@@ -199,64 +199,64 @@ gman::Owned<GMANPrimitive> diceGeneralPolygon(std::vector<std::vector<GMANPoint>
 gman::Owned<GMANPrimitive> dicePointsPolygons(std::vector<RtInt> nverts, std::vector<RtInt> verts,
                                               std::vector<GMANPoint> const& points, std::vector<RtFloat> st,
                                               GMANAttributes const& attr) {
-  std::vector<RtFloat> p = flatten(points);
-  GMANDictionary dictionary;
+  auto p = flatten(points);
+  auto dictionary = GMANDictionary();
   RtToken tokens[2] = {RI_P, const_cast<RtToken>("st")};
   RtPointer parms[2] = {p.data(), st.data()};
-  const RtInt n = st.empty() ? 1 : 2;
+  const auto n = st.empty() ? 1 : 2;
   return dice(gman::pointsPolygonsMesh((RtInt)nverts.size(), nverts.data(), verts.data(), dictionary, n, tokens, parms,
                                        nullptr),
               attr);
 }
 
 std::vector<Facet> facetsOf(GMANBody* body) {
-  std::vector<Facet> facets;
-  GMANSurface* surface = body ? body->getSurface() : nullptr;
-  for (GMANFace* face = surface ? surface->getFace() : nullptr; face != nullptr; face = face->getNext()) {
+  auto facets = std::vector<Facet>();
+  auto* surface = body ? body->getSurface() : nullptr;
+  for (auto* face = surface ? surface->getFace() : nullptr; face != nullptr; face = face->getNext()) {
     facets.push_back({face->getVertex(0), face->getVertex(1), face->getVertex(2)});
   }
   return facets;
 }
 
 std::vector<GMANVertex const*> verticesOf(std::vector<Facet> const& facets) {
-  std::set<GMANVertex const*> unique;
-  for (Facet const& facet : facets) {
+  auto unique = std::set<GMANVertex const*>();
+  for (auto const& facet : facets) {
     unique.insert(facet.begin(), facet.end());
   }
   return std::vector<GMANVertex const*>(unique.begin(), unique.end());
 }
 
 std::vector<GMANVertex const*> chainOf(GMANObject* object) {
-  std::vector<GMANVertex const*> chain;
-  for (GMANVertex* v = object->getVert(); v != nullptr; v = v->getNext()) {
+  auto chain = std::vector<GMANVertex const*>();
+  for (auto* v = object->getVert(); v != nullptr; v = v->getNext()) {
     chain.push_back(v);
   }
   return chain;
 }
 
 double facetArea(Facet const& facet) {
-  const Vec a = vec(facet[0]->getLocation());
+  const auto a = vec(facet[0]->getLocation());
   return 0.5 * length(cross(minus(vec(facet[1]->getLocation()), a), minus(vec(facet[2]->getLocation()), a)));
 }
 
 Vec facetNormal(Facet const& facet) {
-  const Vec a = vec(facet[0]->getLocation());
+  const auto a = vec(facet[0]->getLocation());
   return cross(minus(vec(facet[1]->getLocation()), a), minus(vec(facet[2]->getLocation()), a));
 }
 
 // Barycentric weights (w0, w1, w2) of p against the triangle a, b, c.
 Vec barycentric(Vec const& a, Vec const& b, Vec const& c, Vec const& p) {
-  const Vec v0 = minus(b, a);
-  const Vec v1 = minus(c, a);
-  const Vec v2 = minus(p, a);
-  const double d00 = dot(v0, v0);
-  const double d01 = dot(v0, v1);
-  const double d11 = dot(v1, v1);
-  const double d20 = dot(v2, v0);
-  const double d21 = dot(v2, v1);
-  const double denominator = d00 * d11 - d01 * d01;
-  const double w1 = (d11 * d20 - d01 * d21) / denominator;
-  const double w2 = (d00 * d21 - d01 * d20) / denominator;
+  const auto v0 = minus(b, a);
+  const auto v1 = minus(c, a);
+  const auto v2 = minus(p, a);
+  const auto d00 = dot(v0, v0);
+  const auto d01 = dot(v0, v1);
+  const auto d11 = dot(v1, v1);
+  const auto d20 = dot(v2, v0);
+  const auto d21 = dot(v2, v1);
+  const auto denominator = d00 * d11 - d01 * d01;
+  const auto w1 = (d11 * d20 - d01 * d21) / denominator;
+  const auto w2 = (d00 * d21 - d01 * d20) / denominator;
   return {1.0 - w1 - w2, w1, w2};
 }
 
@@ -270,22 +270,22 @@ VertexPair edgeKey(GMANVertex const* a, GMANVertex const* b) {
 // the budget, area, winding, edge-to-edge meeting and, for equal counts,
 // the barycentric grid.
 void checkTessellation(std::string const& label, Corners const& corners, Counts const& intended) {
-  const GMANAttributes attr = plainAttributes(1.0);
+  const auto attr = plainAttributes(1.0);
   check(oracleCounts(corners, 1.0) == intended, label + ": the fixture's edges take their intended counts");
 
   auto prim = dicePolygon({corners[0], corners[1], corners[2]}, attr);
-  GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
+  auto* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, label + ": getRSPolygonMesh returns an object");
   if (object == nullptr) {
     return;
   }
 
-  const std::vector<Facet> facets = facetsOf(object->getBody());
-  const std::vector<GMANVertex const*> vertices = verticesOf(facets);
-  const int largest = *std::max_element(intended.begin(), intended.end());
-  const int boundary = intended[0] + intended[1] + intended[2];
-  const bool equalCounts = intended[0] == intended[1] && intended[1] == intended[2];
-  const int faceCount = (int)facets.size();
+  const auto facets = facetsOf(object->getBody());
+  const auto vertices = verticesOf(facets);
+  const auto largest = *std::max_element(intended.begin(), intended.end());
+  const auto boundary = intended[0] + intended[1] + intended[2];
+  const auto equalCounts = intended[0] == intended[1] && intended[1] == intended[2];
+  const auto faceCount = (int)facets.size();
 
   check(faceCount <= largest * largest,
         label + ": at most " + std::to_string(largest * largest) + " facets (got " + std::to_string(faceCount) + ")");
@@ -293,15 +293,15 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
         label + ": at least " + std::to_string(boundary - 2) + " facets (got " + std::to_string(faceCount) + ")");
   check(vertices.size() == chainOf(object).size(), label + ": every vertex of the object is a corner of some facet");
 
-  const Vec a = vec(corners[0]);
-  const Vec b = vec(corners[1]);
-  const Vec c = vec(corners[2]);
-  const Vec triangleNormal = cross(minus(b, a), minus(c, a));
-  const double triangleArea = 0.5 * length(triangleNormal);
+  const auto a = vec(corners[0]);
+  const auto b = vec(corners[1]);
+  const auto c = vec(corners[2]);
+  const auto triangleNormal = cross(minus(b, a), minus(c, a));
+  const auto triangleArea = 0.5 * length(triangleNormal);
 
-  double summedArea = 0.0;
-  bool windsWithTriangle = true;
-  for (Facet const& facet : facets) {
+  auto summedArea = 0.0;
+  auto windsWithTriangle = true;
+  for (auto const& facet : facets) {
     summedArea += facetArea(facet);
     windsWithTriangle = windsWithTriangle && dot(facetNormal(facet), triangleNormal) > 0.0;
   }
@@ -310,23 +310,23 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
             std::to_string(triangleArea) + ")");
   check(windsWithTriangle, label + ": every facet's normal agrees with the triangle's");
 
-  bool inside = true;
-  for (GMANVertex const* v : vertices) {
-    const Vec w = barycentric(a, b, c, vec(v->getLocation()));
-    for (double weight : w) {
+  auto inside = true;
+  for (auto const* v : vertices) {
+    const auto w = barycentric(a, b, c, vec(v->getLocation()));
+    for (auto weight : w) {
       inside = inside && weight >= -1e-4 && weight <= 1.0 + 1e-4;
     }
   }
   check(inside, label + ": every vertex lies inside the triangle");
 
-  std::map<VertexPair, int> uses;
-  for (Facet const& facet : facets) {
-    for (int k = 0; k < 3; ++k) {
+  auto uses = std::map<VertexPair, int>();
+  for (auto const& facet : facets) {
+    for (auto k = 0; k < 3; ++k) {
       ++uses[edgeKey(facet[k], facet[(k + 1) % 3])];
     }
   }
-  int onBoundary = 0;
-  bool conforming = true;
+  auto onBoundary = 0;
+  auto conforming = true;
   for (auto const& use : uses) {
     onBoundary += use.second == 1 ? 1 : 0;
     conforming = conforming && use.second <= 2;
@@ -338,20 +338,20 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
   if (!equalCounts) {
     return;
   }
-  const int n = largest;
+  const auto n = largest;
   check(faceCount == n * n, label + ": equal counts dice to " + std::to_string(n * n) + " facets");
   check((int)vertices.size() == (n + 1) * (n + 2) / 2,
         label + ": equal counts dice to " + std::to_string((n + 1) * (n + 2) / 2) + " vertices");
 
-  const double longest = std::max({length(minus(a, b)), length(minus(b, c)), length(minus(c, a))});
-  std::map<GMANVertex const*, int> latticeId;
-  std::set<int> claimed;
-  bool onLattice = true;
-  for (GMANVertex const* v : vertices) {
-    const Vec w = barycentric(a, b, c, vec(v->getLocation()));
-    const int i = (int)std::lround(w[1] * n);
-    const int j = (int)std::lround(w[2] * n);
-    const Vec expected =
+  const auto longest = std::max({length(minus(a, b)), length(minus(b, c)), length(minus(c, a))});
+  auto latticeId = std::map<GMANVertex const*, int>();
+  auto claimed = std::set<int>();
+  auto onLattice = true;
+  for (auto const* v : vertices) {
+    const auto w = barycentric(a, b, c, vec(v->getLocation()));
+    const auto i = (int)std::lround(w[1] * n);
+    const auto j = (int)std::lround(w[2] * n);
+    const auto expected =
         plus(plus(scaled(a, 1.0 - (double)i / n - (double)j / n), scaled(b, (double)i / n)), scaled(c, (double)j / n));
     onLattice =
         onLattice && i >= 0 && j >= 0 && i + j <= n && length(minus(expected, vec(v->getLocation()))) <= 1e-5 * longest;
@@ -361,22 +361,22 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
   check(onLattice && (int)claimed.size() == (int)vertices.size(),
         label + ": every vertex sits at the grid's weights (a/n, b/n), one per lattice point");
 
-  std::set<std::array<int, 3>> cells;
-  for (int i = 0; i < n; ++i) {
-    for (int j = 0; j < n - i; ++j) {
-      std::array<int, 3> up = {i * (n + 1) + j, (i + 1) * (n + 1) + j, i * (n + 1) + j + 1};
+  auto cells = std::set<std::array<int, 3>>();
+  for (auto i = 0; i < n; ++i) {
+    for (auto j = 0; j < n - i; ++j) {
+      auto up = std::array<int, 3>{i * (n + 1) + j, (i + 1) * (n + 1) + j, i * (n + 1) + j + 1};
       std::sort(up.begin(), up.end());
       cells.insert(up);
       if (j < n - i - 1) {
-        std::array<int, 3> down = {(i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1};
+        auto down = std::array<int, 3>{(i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1};
         std::sort(down.begin(), down.end());
         cells.insert(down);
       }
     }
   }
-  std::set<std::array<int, 3>> emitted;
-  for (Facet const& facet : facets) {
-    std::array<int, 3> ids = {latticeId[facet[0]], latticeId[facet[1]], latticeId[facet[2]]};
+  auto emitted = std::set<std::array<int, 3>>();
+  for (auto const& facet : facets) {
+    auto ids = std::array<int, 3>{latticeId[facet[0]], latticeId[facet[1]], latticeId[facet[2]]};
     std::sort(ids.begin(), ids.end());
     emitted.insert(ids);
   }
@@ -384,22 +384,22 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
 }
 
 double along(GMANVertex const* v, GMANPoint const& a, GMANPoint const& b) {
-  const Vec ab = minus(vec(b), vec(a));
+  const auto ab = minus(vec(b), vec(a));
   return dot(minus(vec(v->getLocation()), vec(a)), ab) / dot(ab, ab);
 }
 
 double distanceToSegment(GMANVertex const* v, GMANPoint const& a, GMANPoint const& b) {
-  const Vec ab = minus(vec(b), vec(a));
-  const double t = std::clamp(along(v, a, b), 0.0, 1.0);
+  const auto ab = minus(vec(b), vec(a));
+  const auto t = std::clamp(along(v, a, b), 0.0, 1.0);
   return length(minus(minus(vec(v->getLocation()), vec(a)), scaled(ab, t)));
 }
 
 // The vertices lying on the segment a-b, in order along it.
 std::vector<GMANVertex const*> onSegment(std::vector<GMANVertex const*> const& vertices, GMANPoint const& a,
                                          GMANPoint const& b) {
-  const double tolerance = kEdgeTolerance * length(minus(vec(a), vec(b)));
-  std::vector<GMANVertex const*> found;
-  for (GMANVertex const* v : vertices) {
+  const auto tolerance = kEdgeTolerance * length(minus(vec(a), vec(b)));
+  auto found = std::vector<GMANVertex const*>();
+  for (auto const* v : vertices) {
     if (distanceToSegment(v, a, b) <= tolerance) {
       found.push_back(v);
     }
@@ -410,8 +410,8 @@ std::vector<GMANVertex const*> onSegment(std::vector<GMANVertex const*> const& v
 }
 
 bool sameLocation(GMANVertex const* x, GMANVertex const* y) {
-  GMANPoint const& p = x->getLocation();
-  GMANPoint const& q = y->getLocation();
+  auto const& p = x->getLocation();
+  auto const& q = y->getLocation();
   return p.getX() == q.getX() && p.getY() == q.getY() && p.getZ() == q.getZ();
 }
 
@@ -421,15 +421,15 @@ bool sameLocation(GMANVertex const* x, GMANVertex const* y) {
 // pairs, one from each triangle, equal in x, y and z exactly.
 void checkSharedEdgeOneObject(std::string const& label, GMANObject* object, GMANPoint const& a, GMANPoint const& b,
                               int m) {
-  const std::vector<GMANVertex const*> found = onSegment(chainOf(object), a, b);
+  const auto found = onSegment(chainOf(object), a, b);
   check((int)found.size() == 2 * m, label + ": " + std::to_string(2 * m) + " vertices on the shared edge (got " +
                                         std::to_string(found.size()) + ")");
   if ((int)found.size() != 2 * m) {
     return;
   }
-  bool paired = true;
-  bool distinct = true;
-  for (int k = 1; k < m; ++k) {
+  auto paired = true;
+  auto distinct = true;
+  for (auto k = 1; k < m; ++k) {
     paired = paired && sameLocation(found[2 * k - 1], found[2 * k]);
     distinct = distinct && found[2 * k - 1] != found[2 * k];
   }
@@ -442,34 +442,34 @@ void checkSharedEdgeOneObject(std::string const& label, GMANObject* object, GMAN
 void checkSharedEdgeTwoSides(std::string const& label, std::vector<GMANVertex const*> const& sideA,
                              std::vector<GMANVertex const*> const& sideB, GMANPoint const& a, GMANPoint const& b,
                              int m) {
-  const std::vector<GMANVertex const*> foundA = onSegment(sideA, a, b);
-  const std::vector<GMANVertex const*> foundB = onSegment(sideB, a, b);
+  const auto foundA = onSegment(sideA, a, b);
+  const auto foundB = onSegment(sideB, a, b);
   check((int)foundA.size() == m + 1 && (int)foundB.size() == m + 1,
         label + ": " + std::to_string(m + 1) + " vertices on the shared edge from each side (got " +
             std::to_string(foundA.size()) + " and " + std::to_string(foundB.size()) + ")");
   if (foundA.size() != foundB.size()) {
     return;
   }
-  bool equal = true;
-  for (std::size_t k = 0; k < foundA.size(); ++k) {
+  auto equal = true;
+  for (auto k = std::size_t{0}; k < foundA.size(); ++k) {
     equal = equal && sameLocation(foundA[k], foundB[k]);
   }
   check(equal, label + ": the two sides' vertices on the shared edge are equal in x, y and z exactly");
 }
 
 void checkDiagonal() {
-  const GMANPoint v0 = at(0, 0);
-  const GMANPoint v1 = at(120, -50);
-  const GMANPoint v2 = at(62, 0);
-  const GMANPoint v3 = at(50, 80);
-  const int m = oracleCount(v0, v2, kSharedEdgeShadingRate);
+  const auto v0 = at(0, 0);
+  const auto v1 = at(120, -50);
+  const auto v2 = at(62, 0);
+  const auto v3 = at(50, 80);
+  const auto m = oracleCount(v0, v2, kSharedEdgeShadingRate);
   check(m == 7, "diagonal: the shared edge takes 7 divisions");
   check(oracleCounts({v0, v1, v2}, kSharedEdgeShadingRate) == Counts{13, 8, 7} &&
             oracleCounts({v0, v2, v3}, kSharedEdgeShadingRate) == Counts{7, 9, 10},
         "diagonal: the two triangles' other edges take different counts");
 
   auto prim = dicePolygon({v0, v1, v2, v3}, plainAttributes(kSharedEdgeShadingRate));
-  GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
+  auto* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, "diagonal: getRSPolygonMesh returns an object");
   if (object != nullptr) {
     checkSharedEdgeOneObject("diagonal of one Polygon", object, v0, v2, m);
@@ -481,26 +481,26 @@ void checkDiagonal() {
 std::vector<GMANPoint> meshPoints() { return {at(20, 75), at(105, 125), at(45, 25), at(140, 155)}; }
 
 void checkMesh() {
-  const std::vector<GMANPoint> points = meshPoints();
-  const GMANPoint p = points[0];
-  const GMANPoint q = points[1];
-  const GMANPoint r = points[2];
-  const GMANPoint s = points[3];
-  const int m = oracleCount(p, q, kSharedEdgeShadingRate);
+  const auto points = meshPoints();
+  const auto p = points[0];
+  const auto q = points[1];
+  const auto r = points[2];
+  const auto s = points[3];
+  const auto m = oracleCount(p, q, kSharedEdgeShadingRate);
   check(m == 10, "mesh: the shared edge takes 10 divisions");
   check(oracleCounts({p, q, r}, kSharedEdgeShadingRate) == Counts{10, 12, 6} &&
             oracleCounts({q, p, s}, kSharedEdgeShadingRate) == Counts{10, 15, 5},
         "mesh: the two faces' other edges take different counts");
 
-  const GMANAttributes attr = plainAttributes(kSharedEdgeShadingRate);
+  const auto attr = plainAttributes(kSharedEdgeShadingRate);
   auto prim = dicePointsPolygons({3, 3}, {0, 1, 2, 1, 0, 3}, points, {}, attr);
-  GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
+  auto* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, "mesh: getRSPolygonMesh returns an object");
   if (object == nullptr) {
     return;
   }
-  GMANBody* bodyA = object->getBody();
-  GMANBody* bodyB = bodyA ? bodyA->getNext() : nullptr;
+  auto* bodyA = object->getBody();
+  auto* bodyB = bodyA ? bodyA->getNext() : nullptr;
   check(bodyA != nullptr && bodyB != nullptr, "mesh: two bodies, one per face");
   if (bodyA == nullptr || bodyB == nullptr) {
     return;
@@ -510,15 +510,15 @@ void checkMesh() {
 }
 
 void checkBridge() {
-  const std::vector<GMANPoint> outer = {at(0, 0), at(120, 0), at(150, 60), at(120, 120), at(0, 120)};
-  const std::vector<GMANPoint> hole = {at(66, 60), at(48, 78), at(30, 60), at(48, 42)};
-  const GMANPoint bridgeOuter = at(150, 60);
-  const GMANPoint bridgeHole = at(66, 60);
-  const int m = oracleCount(bridgeOuter, bridgeHole, kSharedEdgeShadingRate);
+  const auto outer = std::vector<GMANPoint>{at(0, 0), at(120, 0), at(150, 60), at(120, 120), at(0, 120)};
+  const auto hole = std::vector<GMANPoint>{at(66, 60), at(48, 78), at(30, 60), at(48, 42)};
+  const auto bridgeOuter = at(150, 60);
+  const auto bridgeHole = at(66, 60);
+  const auto m = oracleCount(bridgeOuter, bridgeHole, kSharedEdgeShadingRate);
   check(m == 9, "bridge: the bridge takes 9 divisions");
 
   auto prim = diceGeneralPolygon({outer, hole}, plainAttributes(kSharedEdgeShadingRate));
-  GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
+  auto* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, "bridge: getRSPolygonMesh returns an object");
   if (object != nullptr) {
     checkSharedEdgeOneObject("bridge of a GeneralPolygon hole", object, bridgeOuter, bridgeHole, m);
@@ -528,21 +528,21 @@ void checkBridge() {
 // Two Polygon requests, one equilateral so its three edges take one count and
 // dice as the grid, one of mixed counts, share the edge p-q.
 void checkSeparatePolygons() {
-  const GMANPoint p = at(0, 0);
-  const GMANPoint q = at(85, 0);
-  const GMANPoint r = at(42.5, 73.612);
-  const GMANPoint s = at(40, -110);
-  const int m = oracleCount(p, q, kSharedEdgeShadingRate);
+  const auto p = at(0, 0);
+  const auto q = at(85, 0);
+  const auto r = at(42.5, 73.612);
+  const auto s = at(40, -110);
+  const auto m = oracleCount(p, q, kSharedEdgeShadingRate);
   check(m == 9, "separate Polygons: the shared edge takes 9 divisions");
   check(oracleCounts({p, q, r}, kSharedEdgeShadingRate) == Counts{9, 9, 9} &&
             oracleCounts({p, q, s}, kSharedEdgeShadingRate) == Counts{9, 12, 12},
         "separate Polygons: one triangle takes equal counts and the other mixed counts");
 
-  const GMANAttributes attr = plainAttributes(kSharedEdgeShadingRate);
+  const auto attr = plainAttributes(kSharedEdgeShadingRate);
   auto primA = dicePolygon({p, q, r}, attr);
   auto primB = dicePolygon({p, q, s}, attr);
-  GMANObject* objectA = dynamic_cast<GMANObject*>(primA.get());
-  GMANObject* objectB = dynamic_cast<GMANObject*>(primB.get());
+  auto* objectA = dynamic_cast<GMANObject*>(primA.get());
+  auto* objectB = dynamic_cast<GMANObject*>(primB.get());
   check(objectA != nullptr && objectB != nullptr, "separate Polygons: both requests return an object");
   if (objectA == nullptr || objectB == nullptr) {
     return;
@@ -554,11 +554,11 @@ void checkSeparatePolygons() {
 // colour a vertex takes depends on its s and t, so equal colours along the
 // shared edge show both sides read the same endpoint values.
 void checkAttributes() {
-  const std::string texture = "polygonedgedicing_checker.tif";
+  const auto texture = std::string("polygonedgedicing_checker.tif");
   check(writeCheckerTexture(texture), "attributes: the checker texture writes");
 
-  GMANAttributes attr = plainAttributes(kSharedEdgeShadingRate);
-  static GMANDictionary dictionary;
+  auto attr = plainAttributes(kSharedEdgeShadingRate);
+  static auto dictionary = GMANDictionary();
   RtToken tokens[1] = {RI_TEXTURENAME};
   char* names[1] = {const_cast<char*>(texture.c_str())};
   RtPointer parms[1] = {names};
@@ -566,36 +566,36 @@ void checkAttributes() {
   auto light = gman::make<GMANLight>(GMAN_LIGHT_AMBIENT, GMANColor(1.0f, 1.0f, 1.0f), GMANPoint(), GMANVector());
   attr.setIlluminate(gmanLightSourceMgr().add(std::move(light)), RI_TRUE);
 
-  const std::vector<GMANPoint> points = meshPoints();
-  const GMANPoint p = points[0];
-  const GMANPoint q = points[1];
-  const std::vector<RtFloat> st = {0.1f, 0.1f, 0.9f, 0.1f, 0.4f, 0.9f, 0.6f, 0.0f};
+  const auto points = meshPoints();
+  const auto p = points[0];
+  const auto q = points[1];
+  const auto st = std::vector<RtFloat>{0.1f, 0.1f, 0.9f, 0.1f, 0.4f, 0.9f, 0.6f, 0.0f};
   auto prim = dicePointsPolygons({3, 3}, {0, 1, 2, 1, 0, 3}, points, st, attr);
-  GMANObject* object = dynamic_cast<GMANObject*>(prim.get());
+  auto* object = dynamic_cast<GMANObject*>(prim.get());
   check(object != nullptr, "attributes: getRSPolygonMesh returns an object");
   if (object == nullptr) {
     return;
   }
-  GMANBody* bodyA = object->getBody();
-  GMANBody* bodyB = bodyA ? bodyA->getNext() : nullptr;
+  auto* bodyA = object->getBody();
+  auto* bodyB = bodyA ? bodyA->getNext() : nullptr;
   if (bodyA == nullptr || bodyB == nullptr) {
     check(false, "attributes: two bodies, one per face");
     return;
   }
 
-  const std::vector<GMANVertex const*> sideA = onSegment(verticesOf(facetsOf(bodyA)), p, q);
-  const std::vector<GMANVertex const*> sideB = onSegment(verticesOf(facetsOf(bodyB)), p, q);
+  const auto sideA = onSegment(verticesOf(facetsOf(bodyA)), p, q);
+  const auto sideB = onSegment(verticesOf(facetsOf(bodyB)), p, q);
   check(sideA.size() == sideB.size() && sideA.size() > 2, "attributes: both faces carry vertices on the shared edge");
   if (sideA.size() != sideB.size()) {
     return;
   }
 
-  double worstDifference = 0.0;
-  double spread = 0.0;
-  GMANColor const first = sideA.front()->getColor();
-  for (std::size_t k = 0; k < sideA.size(); ++k) {
-    GMANColor const ca = sideA[k]->getColor();
-    GMANColor const cb = sideB[k]->getColor();
+  auto worstDifference = 0.0;
+  auto spread = 0.0;
+  const auto first = sideA.front()->getColor();
+  for (auto k = std::size_t{0}; k < sideA.size(); ++k) {
+    const auto ca = sideA[k]->getColor();
+    const auto cb = sideB[k]->getColor();
     worstDifference =
         std::max({worstDifference, (double)std::fabs(ca.getRed() - cb.getRed()),
                   (double)std::fabs(ca.getGreen() - cb.getGreen()), (double)std::fabs(ca.getBlue() - cb.getBlue())});
