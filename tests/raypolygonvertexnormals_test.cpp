@@ -431,8 +431,8 @@ void testUniformNormalOnTetrahedronShadesFlat() {
     GMANVector centroid;
     for (std::size_t corner = 0; corner < 3; ++corner) {
       auto const index = (std::size_t)geometry.verts[3 * face + corner];
-      centroid +=
-          GMANVector(geometry.points[3 * index], geometry.points[3 * index + 1], geometry.points[3 * index + 2]);
+      centroid = centroid +
+                 GMANVector(geometry.points[3 * index], geometry.points[3 * index + 1], geometry.points[3 * index + 2]);
     }
     GMANHit hit;
     bool const found =

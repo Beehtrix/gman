@@ -46,9 +46,7 @@ GMANPoint VSOrthographic::project(GMANPoint const& p) {
   auto x = a.getX();
   auto y = a.getY();
   screenToRaster(x, y);
-  a.setX(x);
-  a.setY(y);
-  return a;
+  return a.withX(x).withY(y);
 }
 GMANRay VSOrthographic::cameraRay(RtFloat x, RtFloat y) const {
   rasterToScreen(x, y);

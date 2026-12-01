@@ -446,7 +446,7 @@ void testMeshLookupThroughBVH() {
         GMANPoint blended(0, 0, 0);
         for (int k = 0; k < 4; ++k) {
           GMANPoint const& corner = mesh.getNode(location.corners[k]).position;
-          blended += corner * location.weights[k];
+          blended = blended + corner * location.weights[k];
         }
         RtFloat const error = pointDistance(blended, hit.point);
         maxPositionError = GMANMax(maxPositionError, error);

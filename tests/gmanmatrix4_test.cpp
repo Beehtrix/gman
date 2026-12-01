@@ -230,10 +230,10 @@ void testVector4TimesEqualsMatrixRowVector() {
   auto bezier = GMANMatrix4(RiBezierBasis);
 
   auto pa = GMANVector4(0.125, 0.25, 0.5, 1.0);
-  pa *= bezier;
+  pa = pa * bezier;
 
   check(near(pa.getX(), 0.125) && near(pa.getY(), 0.375) && near(pa.getZ(), 0.375) && near(pa.getW(), 0.125),
-        "GMANVector4 *= GMANMatrix4 matches the hand-computed row-vector "
+        "GMANVector4 * GMANMatrix4 matches the hand-computed row-vector "
         "product, not the pre-fix no-op");
 }
 

@@ -154,7 +154,7 @@ void testHitNormalIsNewellDirection() {
   std::vector<GMANPoint> lVerts = {GMANPoint(0.0, 0.0, 0.0), GMANPoint(2.0, 0.0, 0.0), GMANPoint(2.0, 1.0, 0.0),
                                    GMANPoint(1.0, 1.0, 0.0), GMANPoint(1.0, 2.0, 0.0), GMANPoint(0.0, 2.0, 0.0)};
   GMANVector expected = gman::newellNormal(lVerts);
-  expected /= expected.magnitude();
+  expected = expected / expected.magnitude();
 
   GMANRayPolygon shape(lVerts, GMANParameterList());
   GMANRay armRay(GMANPoint(0.5, 1.5, -5.0), GMANVector(0.0, 0.0, 1.0));

@@ -280,9 +280,7 @@ bool GMANZBufferRenderer::getVertexInfo(GMANOutputPolygon& out) {
     y -= rasterOriginY;
     x *= xsamples;
     y *= ysamples;
-    vert->posn.setX(x);
-    vert->posn.setY(y);
-    vert->posn.setZ(posn.getZ());
+    vert->posn = GMANPoint(x, y, posn.getZ());
 
     // convert to screen coordinates
     vert->screen.x = (int)vert->posn.getX();

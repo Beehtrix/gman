@@ -72,8 +72,8 @@ GMANPoint GMANBasis::bicubic(RtFloat u, RtFloat v, RtFloat const* pts) const {
   GMANVector4 q[4];
   auto pa = GMANVector4(u * u * u, u * u, u, 1.0);
   auto pb = GMANVector4(v * v * v, v * v, v, 1.0);
-  pa *= uBasis;
-  pb *= vBasis;
+  pa = pa * uBasis;
+  pb = pb * vBasis;
 
   for (auto i = 0; i < 4; i++) {
     GMANVector4 p1(&pts[0 + i * 12]), p2(&pts[3 + i * 12]), p3(&pts[6 + i * 12]), p4(&pts[9 + i * 12]);
@@ -87,8 +87,8 @@ GMANPoint GMANBasis::bicubicZ(RtFloat u, RtFloat v, RtFloat const* pts) const {
   GMANVector4 q[4];
   auto pa = GMANVector4(u * u * u, u * u, u, 1.0);
   auto pb = GMANVector4(v * v * v, v * v, v, 1.0);
-  pa *= uBasis;
-  pb *= vBasis;
+  pa = pa * uBasis;
+  pb = pb * vBasis;
 
   for (auto i = 0; i < 4; i++) {
     auto p1 = GMANVector(0.000, (1.0 / 3) * i, pts[0 + i * 4]);
@@ -105,8 +105,8 @@ GMANPoint GMANBasis::bicubicW(RtFloat u, RtFloat v, RtFloat const* pts) const {
   GMANVector4 q[4];
   auto pa = GMANVector4(u * u * u, u * u, u, 1.0);
   auto pb = GMANVector4(v * v * v, v * v, v, 1.0);
-  pa *= uBasis;
-  pb *= vBasis;
+  pa = pa * uBasis;
+  pb = pb * vBasis;
 
   for (auto i = 0; i < 4; i++) {
     GMANVector4 p1(&pts[0 + i * 16]), p2(&pts[4 + i * 16]), p3(&pts[8 + i * 16]), p4(&pts[12 + i * 16]);
@@ -182,8 +182,8 @@ GMANPoint GMANBasis::bicubicMesh(RtFloat u, RtFloat v, RtInt nu, bool uwrap, RtI
   GMANVector q[4];
   auto pa = GMANVector4(newU * newU * newU, newU * newU, newU, 1.0);
   auto pb = GMANVector4(newV * newV * newV, newV * newV, newV, 1.0);
-  pa *= uBasis;
-  pb *= vBasis;
+  pa = pa * uBasis;
+  pb = pb * vBasis;
 
   RtInt ofst;
   for (auto i = 0; i < 4; i++) {
@@ -222,8 +222,8 @@ GMANPoint GMANBasis::bicubicMeshZ(RtFloat u, RtFloat v, RtInt nu, RtInt nv, RtFl
   GMANVector q[4];
   auto pa = GMANVector4(newU * newU * newU, newU * newU, newU, 1.0);
   auto pb = GMANVector4(newV * newV * newV, newV * newV, newV, 1.0);
-  pa *= uBasis;
-  pb *= vBasis;
+  pa = pa * uBasis;
+  pb = pb * vBasis;
 
   RtFloat scu = 1.0 / (nu - 1);
   RtFloat scv = 1.0 / (nv - 1);
@@ -275,8 +275,8 @@ GMANPoint GMANBasis::bicubicMeshW(RtFloat u, RtFloat v, RtInt nu, bool uwrap, Rt
   GMANVector4 q[4];
   auto pa = GMANVector4(newU * newU * newU, newU * newU, newU, 1.0);
   auto pb = GMANVector4(newV * newV * newV, newV * newV, newV, 1.0);
-  pa *= uBasis;
-  pb *= vBasis;
+  pa = pa * uBasis;
+  pb = pb * vBasis;
 
   RtInt ofst;
   for (auto i = 0; i < 4; i++) {

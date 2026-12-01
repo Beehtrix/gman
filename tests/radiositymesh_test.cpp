@@ -542,7 +542,7 @@ void checkQuadricLookup(char const* name, RayPrimitive& primitive, GMANRadiosity
     auto blended = GMANPoint(0, 0, 0);
     for (auto k = 0; k < 4; ++k) {
       auto const& corner = mesh.getNode(location.corners[k]).position;
-      blended += corner * location.weights[k];
+      blended = blended + corner * location.weights[k];
     }
     maxPositionError = GMANMax(maxPositionError, pointDistance(blended, hit.point));
   }
@@ -742,7 +742,7 @@ void testPolygonLookup() {
     auto blended = GMANPoint(0, 0, 0);
     for (auto k = 0; k < 4; ++k) {
       auto const& corner = mesh.getNode(location.corners[k]).position;
-      blended += corner * location.weights[k];
+      blended = blended + corner * location.weights[k];
     }
     maxPositionError = GMANMax(maxPositionError, pointDistance(blended, hitPoint));
   }
@@ -807,7 +807,7 @@ void testPolygonEdgesAndVertices() {
     auto blended = GMANPoint(0, 0, 0);
     for (auto k = 0; k < 4; ++k) {
       auto const& corner = mesh.getNode(location.corners[k]).position;
-      blended += corner * location.weights[k];
+      blended = blended + corner * location.weights[k];
     }
     maxPositionError = GMANMax(maxPositionError, pointDistance(blended, point));
   }
@@ -890,8 +890,8 @@ void testNonUniformScaleNormal() {
   auto blendedNormal = GMANVector(0, 0, 0);
   for (auto k = 0; k < 4; ++k) {
     auto const& n = mesh.getNode(location.corners[k]).normal;
-    blendedNormal +=
-        GMANVector(n.getX() * location.weights[k], n.getY() * location.weights[k], n.getZ() * location.weights[k]);
+    blendedNormal = blendedNormal + GMANVector(n.getX() * location.weights[k], n.getY() * location.weights[k],
+                                               n.getZ() * location.weights[k]);
   }
   const auto blendedLength = (RtFloat)std::sqrt(blendedNormal.dot(blendedNormal));
   if (blendedLength > 0) {

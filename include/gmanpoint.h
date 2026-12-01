@@ -130,20 +130,10 @@ public:
   }
 
   // geometric addition of two points
-  Point operator+(Point const& p) const {
-    Point res(*this);
-
-    res += p;
-    return res;
-  }
+  Point operator+(Point const& p) const { return Point(x + p.x, y + p.y, z + p.z); }
 
   // scale point by a constant
-  Point operator*(T f) const {
-    Point res(*this);
-
-    res *= f;
-    return res;
-  }
+  Point operator*(T f) const { return Point(x * f, y * f, z * f); }
 
   // transform THIS point using matrix
   Point& operator*=(Matrix4<T> const& m);

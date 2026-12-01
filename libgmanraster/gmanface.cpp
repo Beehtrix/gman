@@ -105,9 +105,9 @@ bool faceVisible(GMANViewingSystem const& camera, GMANFace const& face) {
 
   GMANVector centroid(0.0, 0.0, 0.0);
   for (int i = 0; i < GMAN_NFACE_VERTS; ++i) {
-    centroid += GMANVector(face.getVertex(i)->getLocation());
+    centroid = centroid + GMANVector(face.getVertex(i)->getLocation());
   }
-  centroid *= (1.0 / GMAN_NFACE_VERTS);
+  centroid = centroid * (1.0 / GMAN_NFACE_VERTS);
 
   bool facingCamera = camera.facesCamera(centroid, face.getNormal());
   if (face.getOrientation() == RI_INSIDE) {

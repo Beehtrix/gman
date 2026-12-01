@@ -115,7 +115,7 @@ RtFloat lambertPdf(RtFloat cosThetaO, RtFloat cosThetaI) {
 GMANVector lambertSample(TangentFrame const& frame, RtFloat cosThetaO, RtFloat u1, RtFloat u2) {
   GMANVector local = cosineHemisphere(u1, u2);
   if (cosThetaO < 0.0f) {
-    local.setZ(-local.getZ());
+    local = local.withZ(-local.getZ());
   }
   return frame.toWorld(local);
 }

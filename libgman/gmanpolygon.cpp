@@ -102,9 +102,9 @@ GMANVector newellNormal(std::vector<GMANPoint> const& ring) {
   for (std::size_t i = 0; i < n; i++) {
     GMANPoint const& cur = ring[i];
     GMANPoint const& next = ring[(i + 1) % n];
-    sum.setX(sum.getX() + (cur.getY() - next.getY()) * (cur.getZ() + next.getZ()));
-    sum.setY(sum.getY() + (cur.getZ() - next.getZ()) * (cur.getX() + next.getX()));
-    sum.setZ(sum.getZ() + (cur.getX() - next.getX()) * (cur.getY() + next.getY()));
+    sum = GMANVector(sum.getX() + (cur.getY() - next.getY()) * (cur.getZ() + next.getZ()),
+                     sum.getY() + (cur.getZ() - next.getZ()) * (cur.getX() + next.getX()),
+                     sum.getZ() + (cur.getX() - next.getX()) * (cur.getY() + next.getY()));
   }
   return sum;
 }

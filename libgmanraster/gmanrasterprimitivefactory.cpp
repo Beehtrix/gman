@@ -867,8 +867,7 @@ PlanarFrame outerFrame(std::vector<GMANPoint> const& outer, GMANVector const& no
     auto edge = GMANVector(outer[i], outer[(i + 1) % outer.size()]);
     auto len = edge.magnitude();
     if (len > kTriangulationTolerance * outerBboxSide) {
-      uDir = edge;
-      uDir /= len;
+      uDir = edge / len;
       foundEdge = true;
     } else if (len > longestEdge) {
       longestEdge = len;
@@ -876,7 +875,7 @@ PlanarFrame outerFrame(std::vector<GMANPoint> const& outer, GMANVector const& no
     }
   }
   if (!foundEdge && longestEdge > (RtFloat)0.0) {
-    uDir /= longestEdge;
+    uDir = uDir / longestEdge;
   }
   auto vDir = normalVec.cross(uDir);
   return PlanarFrame{outer[0], uDir, vDir};

@@ -209,7 +209,7 @@ void testFaceNotMesh() {
   check(hitPrimitive == hit.primitive, "face k: hitPrimitive equals hit.primitive");
 
   GMANVector expectedNormal = gman::newellNormal(faceRing(points, faces[1]));
-  expectedNormal /= expectedNormal.magnitude();
+  expectedNormal = expectedNormal / expectedNormal.magnitude();
   check(near(hit.t, 4.0), "face k: t == 4, the analytic distance from the ray's own origin");
   check(sameDirection(hit.normal, expectedNormal), "face k: the hit normal matches the face's own analytic plane");
 
@@ -246,7 +246,7 @@ void testFanAgreesWithMeshAndAnalytic() {
 
   for (FaceCase const& c : cases) {
     GMANVector expectedNormal = gman::newellNormal(faceRing(points, faces[c.faceIndex]));
-    expectedNormal /= expectedNormal.magnitude();
+    expectedNormal = expectedNormal / expectedNormal.magnitude();
 
     for (RtFloat u : offsets) {
       for (RtFloat v : offsets) {

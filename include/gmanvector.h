@@ -102,11 +102,8 @@ public:
   Vector(Point<T> const& p) { *this = p; }
 
   /* construct a vector from two points V = b - a */
-  Vector(Point<T> const& a, Point<T> const& b) {
-    setX(b.getX() - a.getX());
-    setY(b.getY() - a.getY());
-    setZ(b.getZ() - a.getZ());
-  }
+  Vector(Point<T> const& a, Point<T> const& b)
+      : x(b.getX() - a.getX()), y(b.getY() - a.getY()), z(b.getZ() - a.getZ()) {}
 
   // dtor
   ~Vector() {}
@@ -158,9 +155,9 @@ public:
   }
 
   Vector& operator=(Point<T> const& p) {
-    setX(p.getX());
-    setY(p.getY());
-    setZ(p.getZ());
+    x = p.getX();
+    y = p.getY();
+    z = p.getZ();
 
     return *this;
   }
@@ -185,15 +182,15 @@ public:
   Vector& normalize() {
     const auto length = magnitude();
     if (std::isnormal(length)) {
-      *this /= length;
+      *this = *this / length;
       return *this;
     }
     const auto peak = finitePeak(std::array<T, 3>{x, y, z});
     if (!(peak > 0)) {
       return *this;
     }
-    *this /= peak;
-    *this /= magnitude();
+    *this = *this / peak;
+    *this = *this / magnitude();
     return *this;
   }
 
@@ -229,9 +226,9 @@ public:
 
   // assign a Vector
   Vector& operator=(Vector const& v) {
-    setX(v.getX());
-    setY(v.getY());
-    setZ(v.getZ());
+    x = v.getX();
+    y = v.getY();
+    z = v.getZ();
 
     return *this;
   }

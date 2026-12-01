@@ -185,7 +185,7 @@ std::optional<GMANPoint> smoothSurfaceOrigin(std::vector<GMANPoint> const& ring,
   for (std::size_t i = 0; i < corners.size(); ++i) {
     GMANVector const& normal = normals[corners[i]];
     RtFloat const above = std::max((RtFloat)0.0, GMANVector(hitPoint, ring[corners[i]]).dot(normal));
-    lift += normal * (weights[i] * above);
+    lift = lift + normal * (weights[i] * above);
   }
   GMANPoint const origin(hitPoint.getX() + lift.getX(), hitPoint.getY() + lift.getY(), hitPoint.getZ() + lift.getZ());
   if (!std::isfinite(origin.getX()) || !std::isfinite(origin.getY()) || !std::isfinite(origin.getZ()))
@@ -210,10 +210,14 @@ void fanTangents(std::vector<GMANPoint> const& ring, std::vector<std::pair<RtFlo
 
   GMANVector const edge1(ring[0], ring[fan.b]);
   GMANVector const edge2(ring[0], ring[fan.c]);
+  std::array<RtFloat, GMANVector::NCOORDS> sTangent{};
+  std::array<RtFloat, GMANVector::NCOORDS> tTangent{};
   for (std::size_t axis = 0; axis < GMANVector::NCOORDS; ++axis) {
-    dPds[axis] = (RtFloat)((dt2 * edge1[axis] - dt1 * edge2[axis]) / determinant);
-    dPdt[axis] = (RtFloat)((ds1 * edge2[axis] - ds2 * edge1[axis]) / determinant);
+    sTangent[axis] = (RtFloat)((dt2 * edge1[axis] - dt1 * edge2[axis]) / determinant);
+    tTangent[axis] = (RtFloat)((ds1 * edge2[axis] - ds2 * edge1[axis]) / determinant);
   }
+  dPds = GMANVector(sTangent.data());
+  dPdt = GMANVector(tTangent.data());
 }
 
 // Even-odd (crossing number) test on the ring's projection to the plane

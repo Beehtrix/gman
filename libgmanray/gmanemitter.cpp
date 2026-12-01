@@ -605,16 +605,14 @@ std::optional<SolidAngleDraw> drawMeshBySolidAngle(GMANRayPolygonMesh const& mes
 
 // p carried into object space by the inverse of objectToCamera, in WideReal.
 WideVector objectPoint(InvertibleMatrix const& objectToCamera, GMANPoint const& p) {
-  auto row = Vector4<WideReal>(p.getX(), p.getY(), p.getZ(), 1.0);
-  row *= Matrix4<WideReal>(objectToCamera.backward());
+  const auto row = Vector4<WideReal>(p.getX(), p.getY(), p.getZ(), 1.0) * Matrix4<WideReal>(objectToCamera.backward());
   return WideVector(row);
 }
 
 // An object-space point placed in camera space by objectToCamera, a placement
 // in WideReal.
 WideVector placedPoint(Matrix4<WideReal> const& objectToCamera, WideVector const& q) {
-  auto row = Vector4<WideReal>(q.getX(), q.getY(), q.getZ(), 1.0);
-  row *= objectToCamera;
+  const auto row = Vector4<WideReal>(q.getX(), q.getY(), q.getZ(), 1.0) * objectToCamera;
   return WideVector(row);
 }
 
@@ -837,8 +835,7 @@ std::optional<SphereCone> sphereCone(WideVector const& q, WideReal radius) {
 // w -> L w / |L w|, 1 for a rigid or uniformly scaled placement.
 WideReal directionDensityScale(InvertibleMatrix const& objectToCamera, WideVector const& w) {
   auto linear = Matrix4<WideReal>(objectToCamera.forward());
-  auto direction = Vector4<WideReal>(w.getX(), w.getY(), w.getZ(), 0.0);
-  direction *= linear;
+  const auto direction = Vector4<WideReal>(w.getX(), w.getY(), w.getZ(), 0.0) * linear;
   const auto placed = WideVector(direction).magnitude();
   return placed * placed * placed / std::fabs(objectToCamera.determinant());
 }

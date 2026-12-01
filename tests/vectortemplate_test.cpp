@@ -93,7 +93,7 @@ template <typename T> void testCopyConstruct() {
 template <typename T> void testCopyConstructIsIndependent() {
   const auto source = gman::Vector<T>(1, 2, 3);
   auto copy = source;
-  copy.setX(99);
+  copy = copy.withX(99);
   expectExact(label<T>("Vector(Vector const&) copies, not aliases"), source, {1, 2, 3});
 }
 

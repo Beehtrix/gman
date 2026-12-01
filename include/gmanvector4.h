@@ -149,17 +149,17 @@ public:
   };
 
   Vector4& operator=(Vector<T> const& v) {
-    this->setX(v.getX());
-    this->setY(v.getY());
-    this->setZ(v.getZ());
+    this->x = v.getX();
+    this->y = v.getY();
+    this->z = v.getZ();
     w = 1.0;
     return *this;
   }
 
   Vector4& operator=(Vector4 const& v) {
-    this->setX(v.getX());
-    this->setY(v.getY());
-    this->setZ(v.getZ());
+    this->x = v.getX();
+    this->y = v.getY();
+    this->z = v.getZ();
     w = v.w;
     return *this;
   }
@@ -205,15 +205,15 @@ public:
   Vector4& normalize() {
     const auto length = magnitude();
     if (std::isnormal(length)) {
-      *this /= length;
+      *this = *this / length;
       return *this;
     }
     const auto peak = Vector<T>::finitePeak(std::array<T, 4>{this->x, this->y, this->z, w});
     if (!(peak > 0)) {
       return *this;
     }
-    *this /= peak;
-    *this /= magnitude();
+    *this = *this / peak;
+    *this = *this / magnitude();
     return *this;
   }
 
@@ -246,18 +246,10 @@ public:
   }
 
   // perform perspective division on point
-  void perspective(Point<T>& p) {
-    p.setX(this->x / w);
-    p.setY(this->y / w);
-    p.setZ(this->z / w);
-  }
+  void perspective(Point<T>& p) { p = Point<T>(this->x / w, this->y / w, this->z / w); }
 
   // perform perspective division on vector
-  void perspective(Vector<T>& v) const {
-    v.setX(this->x / w);
-    v.setY(this->y / w);
-    v.setZ(this->z / w);
-  }
+  void perspective(Vector<T>& v) const { v = Vector<T>(this->x / w, this->y / w, this->z / w); }
 };
 
 } // namespace gman
