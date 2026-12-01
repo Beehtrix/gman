@@ -384,10 +384,11 @@ void testIndicesNotOrder() {
   }
 
   check(countBodies(object) == 2, "indices, not order: two bodies");
-  // Each quad's diagonal, its two ear-clipped triangles' shared and
-  // longest edge, projects to about 339px under GMANOptions' own default
-  // (orthographic, 640x480) -- past the 16-division cap, so both dice at
-  // 256: 2 * 256 = 512 sub-triangles per quad, 1024 total.
+  // Every edge of each quad's two ear-clipped triangles projects past 16px
+  // under GMANOptions' own default (orthographic, 640x480): the sides to
+  // 240px and the shared diagonal to about 339px. Each edge takes the full 16
+  // divisions, so both ears dice at 16 * 16 = 256: 2 * 256 = 512
+  // sub-triangles per quad, 1024 total.
   check(countFaces(object) == 2 * 256 * 2, "indices, not order: 1024 diced sub-triangles total (two "
                                            "256-facet ears per quad)");
   std::vector<GMANVertex*> chain = vertexChain(object);
@@ -461,9 +462,10 @@ void testOneBadFace() {
   if (object != nullptr) {
     check(countBodies(object) == 2, "one bad face: the collinear middle face is skipped, the other "
                                     "two survive");
-    // Both surviving triangles' longest edge, sqrt(5) world units, projects
-    // to about 537px under GMANOptions' own default (see the "indices, not
-    // order" case above) -- past the 16-division cap.
+    // Every edge of both surviving triangles projects past 16px under
+    // GMANOptions' own default (see the "indices, not order" case above): the
+    // base to 480px and the two sides, sqrt(5) world units, to about 537px.
+    // Each edge takes the full 16 divisions.
     check(countFaces(object) == 2 * 256, "one bad face: one 256-facet diced triangle per surviving face");
     const std::vector<GMANPoint> face0Ring = {points[0], points[1], points[2]};
     const std::vector<GMANPoint> face2Ring = {points[6], points[7], points[8]};

@@ -55,7 +55,7 @@
  * (nverts - 2) * 256 diced sub-triangles come out the other side --
  * concave, reversed winding and collinear vertices included, and a
  * duplicate vertex, whose one ear holds a zero-length edge and so dices to
- * fewer -- which distinguishes a finished triangulation from a stalled one;
+ * 241 facets in place of 256 -- which distinguishes a finished triangulation from a stalled one;
  * a stalled loop would time out under ctest rather than fail an assertion.
  *
  * What each of these reverts breaks, traced by hand rather than asserted
@@ -74,6 +74,7 @@
  *     render or a crash on its own.
  */
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -85,6 +86,7 @@
 #include <tiffio.h>
 
 #include "check.h"
+#include "earrecovery.h"
 #include "gmanattributes.h"
 #include "gmandictionary.h"
 #include "gmanobject.h"
@@ -298,11 +300,14 @@ int countFaces(GMANObject* object) {
 // ring edge projects past several hundred raster pixels, so every ear holds
 // three capped edges and dices to 16 * 16 = 256 sub-triangles. The
 // duplicate-vertex ring's one zero-length edge is the exception: its ear
-// holds edges of 1, 16 and 16 divisions, which dice to at most 256.
+// holds edges of 1, 16 and 16 divisions, which dice to 13 * 13 + 3 * 13 + 33
+// = 241 facets.
 const int kSubTrianglesPerEar = 256;
 
-// mixedEars names how many of the ring's ears hold an edge under the cap.
-void checkTriangleCount(const std::string& label, std::vector<RtFloat> p, RtInt nverts, int mixedEars = 0) {
+// mixedEars lists the edge counts of each of the ring's ears that hold an
+// edge under the cap; every other ear dices to kSubTrianglesPerEar.
+void checkTriangleCount(const std::string& label, std::vector<RtFloat> p, RtInt nverts,
+                        std::vector<std::array<int, 3>> const& mixedEars = {}) {
   GMANDictionary dictionary;
   RtToken tokens[1] = {RI_P};
   RtPointer parms[1] = {p.data()};
@@ -322,19 +327,14 @@ void checkTriangleCount(const std::string& label, std::vector<RtFloat> p, RtInt 
   check(object != nullptr, label + ": getRSPolygonMesh returns an object");
 
   int faces = countFaces(object);
-  const int expected = (nverts - 2) * kSubTrianglesPerEar;
-  if (mixedEars == 0) {
-    check(faces == expected, label + ": " + std::to_string(nverts) + " vertices yield " + std::to_string(nverts - 2) +
-                                 " ear-clipped triangles, diced to " + std::to_string(expected) + " (got " +
-                                 std::to_string(faces) + ")");
-    return;
+  auto expected = (nverts - 2 - (int)mixedEars.size()) * kSubTrianglesPerEar;
+  for (auto const& counts : mixedEars) {
+    expected += earrecovery::expectedEarFacets(counts);
   }
-  const int uncapped = (nverts - 2 - mixedEars) * kSubTrianglesPerEar;
-  check(faces <= expected && faces > uncapped,
-        label + ": " + std::to_string(nverts) + " vertices yield " + std::to_string(nverts - 2) +
-            " ear-clipped triangles, " + std::to_string(mixedEars) + " of them under the cap, diced to " +
-            std::to_string(uncapped) + " < faces <= " + std::to_string(expected) + " (got " + std::to_string(faces) +
-            ")");
+  check(faces == expected, label + ": " + std::to_string(nverts) + " vertices yield " + std::to_string(nverts - 2) +
+                               " ear-clipped triangles, " + std::to_string(mixedEars.size()) +
+                               " of them under the cap, diced to " + std::to_string(expected) + " (got " +
+                               std::to_string(faces) + ")");
 }
 
 } // namespace
@@ -393,7 +393,7 @@ int main(int argc, char* argv[]) {
   checkTriangleCount("concave L with a collinear vertex",
                      {1, -1, 0, 1, -0.5, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, -1, 1, 0, -1, -1, 0}, 7);
   checkTriangleCount("concave L with a duplicate vertex",
-                     {1, -1, 0, 1, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, -1, 1, 0, -1, -1, 0}, 7, /*mixedEars=*/1);
+                     {1, -1, 0, 1, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, -1, 1, 0, -1, -1, 0}, 7, {{1, 16, 16}});
 
   return checkSummary("polygon holds");
 }

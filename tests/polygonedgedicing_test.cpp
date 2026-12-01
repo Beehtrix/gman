@@ -268,7 +268,7 @@ VertexPair edgeKey(GMANVertex const* a, GMANVertex const* b) {
 
 // The facets of a diced triangle with edge counts, against the triangle itself:
 // the budget, area, winding, edge-to-edge meeting and, for equal counts,
-// today's grid.
+// the barycentric grid.
 void checkTessellation(std::string const& label, Corners const& corners, Counts const& intended) {
   const GMANAttributes attr = plainAttributes(1.0);
   check(oracleCounts(corners, 1.0) == intended, label + ": the fixture's edges take their intended counts");
@@ -359,7 +359,7 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
     claimed.insert(i * (n + 1) + j);
   }
   check(onLattice && (int)claimed.size() == (int)vertices.size(),
-        label + ": every vertex sits at today's weights (a/n, b/n), one per lattice point");
+        label + ": every vertex sits at the grid's weights (a/n, b/n), one per lattice point");
 
   std::set<std::array<int, 3>> cells;
   for (int i = 0; i < n; ++i) {
@@ -380,7 +380,7 @@ void checkTessellation(std::string const& label, Corners const& corners, Counts 
     std::sort(ids.begin(), ids.end());
     emitted.insert(ids);
   }
-  check(emitted == cells, label + ": every facet is one of today's n * n cells");
+  check(emitted == cells, label + ": every facet is one of the grid's n * n cells");
 }
 
 double along(GMANVertex const* v, GMANPoint const& a, GMANPoint const& b) {
@@ -612,7 +612,7 @@ void checkAttributes() {
 } // namespace
 
 int main() {
-  // Equal counts (n, n, n): today's grid.
+  // Equal counts (n, n, n): the barycentric grid.
   checkTessellation("counts (1, 1, 1)", triangleOf(0.5, 0.5, 0.5), {1, 1, 1});
   checkTessellation("counts (2, 2, 2)", triangleOf(1.5, 1.5, 1.5), {2, 2, 2});
   checkTessellation("counts (3, 3, 3)", triangleOf(2.5, 2.5, 2.5), {3, 3, 3});

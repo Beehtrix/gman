@@ -39,7 +39,8 @@
  * implementation.
  *
  * Placements mirror triangulation_test.cpp's own: scales 1e-5, 1 and 1e4,
- * each axis-aligned at z=0 and rotated 37 degrees about the normalized
+ * plus 0.05, where a ring's short and long edges project to different
+ * division counts, each axis-aligned at z=0 and rotated 37 degrees about the normalized
  * (1,1,1) axis and translated off the origin by an offset proportional to
  * scale, since a fixed offset would swamp a small-scale ring's own extent.
  */
@@ -56,6 +57,7 @@
 #include <vector>
 
 #include "check.h"
+#include "earrecovery.h"
 #include "gmanattributes.h"
 #include "gmandictionary.h"
 #include "gmanobject.h"
@@ -69,7 +71,9 @@
 
 namespace {
 
-const double kScales[] = {1e-5, 1.0, 1e4};
+using namespace earrecovery;
+
+const double kScales[] = {1e-5, 0.05, 1.0, 1e4};
 
 // A relative area tolerance absorbing float round-off across the scale
 // range under test, not the geometry.
@@ -82,49 +86,6 @@ const double kAreaRelTol = 1e-3;
 const double kOrientationAreaExemption = 1e-6;
 
 const double kRotationDegrees = 37.0;
-
-// This suite's own dicing-count oracle for one polygon edge, independent of
-// diceCountFor (gmanrasterprimitivefactory.cpp):
-// clamp(ceil(L / sqrt(ShadingRate)), 1, 16), L the edge's own raster-space
-// length. Orthographic screen-to-raster
-// (GMANViewingSystem::screenToRaster): this suite calls no RiProjectionV, so
-// GMANOptions' own default projection applies, and raster x, y pass straight
-// through a camera-space point's own x, y, unaffected by z -- the
-// perspective behind-the-eye fallback does not arise.
-int expectedEdgeDiceN(GMANPoint const& p0, GMANPoint const& p1, GMANOptions const& options, RtFloat shadingRate) {
-  const GMANOptions::ScreenWindowStruct sw = options.getScreenWindow();
-  const GMANOptions::RasterInfo ri = options.getRasterInfo();
-  auto raster = [&](GMANPoint const& p) {
-    return std::make_pair(ri.xres * (p.getX() - sw.left) / (sw.right - sw.left),
-                          ri.yres - ri.yres * (p.getY() - sw.bottom) / (sw.top - sw.bottom));
-  };
-
-  std::pair<double, double> const r0 = raster(p0), r1 = raster(p1);
-  double const dx = r0.first - r1.first;
-  double const dy = r0.second - r1.second;
-  double const L = std::sqrt(dx * dx + dy * dy);
-  if (!(shadingRate > (RtFloat)0.0) || !std::isfinite(L)) {
-    return 16;
-  }
-  // Clamped in double before the RtInt conversion: mirrors
-  // gmanrasterprimitivefactory.cpp's own diceCountFor, since L can be
-  // finite and still past what an int can hold.
-  return (int)std::clamp(std::ceil(L / std::sqrt((double)shadingRate)), 1.0, 16.0);
-}
-
-// The three edge counts of one ear-clipped triangle from its distinct
-// corners. Two distinct corners are a triangle with a zero-length edge, whose
-// other two edges are the same edge twice.
-std::array<int, 3> expectedEarCounts(std::vector<GMANPoint> const& corners, GMANOptions const& options,
-                                     RtFloat shadingRate) {
-  if (corners.size() == 2) {
-    const int c = expectedEdgeDiceN(corners[0], corners[1], options, shadingRate);
-    return {1, c, c};
-  }
-  return {expectedEdgeDiceN(corners[0], corners[1], options, shadingRate),
-          expectedEdgeDiceN(corners[1], corners[2], options, shadingRate),
-          expectedEdgeDiceN(corners[2], corners[0], options, shadingRate)};
-}
 
 // Rodrigues' rotation formula in double precision, independent of the
 // RtFloat arithmetic under test -- triangulation_test.cpp's own helper.
@@ -244,91 +205,6 @@ std::map<GMANVertex const*, int> indexVertices(GMANObject* object, int chainLeng
   return index;
 }
 
-// One ear-clipped triangle's facets: how many there are and the distinct
-// chain vertices among their corners, keyed by chain index (so sorted) with
-// their locations.
-struct Ear {
-  int faces = 0;
-  std::map<int, GMANPoint> corners;
-};
-
-// Groups a diced face's facets by the ear-clipped triangle they came from.
-// Each triangle owns every vertex it creates beyond its own corners, so
-// facets that share such a vertex belong to one triangle, and a facet of
-// corners alone is a triangle of its own. Ears come out in the order their
-// first facet appears; index maps each pre-dicing chain vertex to its chain
-// position.
-std::vector<Ear> recoverEars(GMANObject* object, std::map<GMANVertex const*, int> const& index) {
-  std::vector<GMANFace*> faces;
-  GMANSurface* surface = object->getBody() ? object->getBody()->getSurface() : nullptr;
-  for (GMANFace* face = surface ? surface->getFace() : nullptr; face != nullptr; face = face->getNext()) {
-    faces.push_back(face);
-  }
-
-  std::vector<std::size_t> parent(faces.size());
-  for (std::size_t f = 0; f < faces.size(); ++f) {
-    parent[f] = f;
-  }
-  auto root = [&parent](std::size_t f) {
-    while (parent[f] != f) {
-      parent[f] = parent[parent[f]];
-      f = parent[f];
-    }
-    return f;
-  };
-  std::map<GMANVertex const*, std::size_t> firstFaceOf;
-  for (std::size_t f = 0; f < faces.size(); ++f) {
-    for (int k = 0; k < 3; ++k) {
-      GMANVertex const* v = faces[f]->getVertex(k);
-      if (index.find(v) != index.end()) {
-        continue;
-      }
-      auto const placed = firstFaceOf.emplace(v, f);
-      if (!placed.second) {
-        parent[root(f)] = root(placed.first->second);
-      }
-    }
-  }
-
-  std::map<std::size_t, std::size_t> earOfRoot;
-  std::vector<Ear> ears;
-  for (std::size_t f = 0; f < faces.size(); ++f) {
-    auto const placed = earOfRoot.emplace(root(f), ears.size());
-    if (placed.second) {
-      ears.emplace_back();
-    }
-    Ear& ear = ears[placed.first->second];
-    ++ear.faces;
-    for (int k = 0; k < 3; ++k) {
-      auto const it = index.find(faces[f]->getVertex(k));
-      if (it != index.end()) {
-        ear.corners.emplace(it->second, faces[f]->getVertex(k)->getLocation());
-      }
-    }
-  }
-  return ears;
-}
-
-// Whether an ear holds the facets its edges' own counts allow: exactly n * n
-// when all three counts are n, otherwise between the boundary ring's vertex
-// count less two (the fewest facets that triangulate it) and n * n, n the
-// largest count.
-bool earWithinBudget(Ear const& ear, GMANOptions const& options, RtFloat shadingRate) {
-  if (ear.corners.size() < 2 || ear.corners.size() > 3) {
-    return false;
-  }
-  std::vector<GMANPoint> locations;
-  for (auto const& corner : ear.corners) {
-    locations.push_back(corner.second);
-  }
-  const std::array<int, 3> counts = expectedEarCounts(locations, options, shadingRate);
-  const int largest = *std::max_element(counts.begin(), counts.end());
-  if (counts[0] == counts[1] && counts[1] == counts[2]) {
-    return ear.faces == largest * largest;
-  }
-  return ear.faces >= counts[0] + counts[1] + counts[2] - 2 && ear.faces <= largest * largest;
-}
-
 // Runs the full oracle -- count, area, orientation, coverage -- against one
 // placed set of loops and returns the emitted triangles as chain-index
 // triples for the caller's own cross-placement identity check. kept[i]
@@ -342,8 +218,8 @@ bool earWithinBudget(Ear const& ear, GMANOptions const& options, RtFloat shading
 // is a pre-dicing chain vertex -- so coverage asks only whether each
 // pre-dicing chain vertex still appears somewhere on the (much larger)
 // chain. Identity is recovered per ear-clipped triangle by recoverEars, and
-// each ear's facet count is checked against the budget its three edges' own
-// counts allow (earWithinBudget).
+// each ear's facet count is checked against the count its three edges' own
+// counts give (earHoldsExpectedFacets).
 std::vector<std::vector<int>> checkPlacement(const std::string& label, const std::vector<std::vector<GMANPoint>>& loops,
                                              const std::vector<bool>& kept) {
   GMANOptions oracleOptions; // same default GMANOptions runGetRSGeneralPolygon's own uses
@@ -415,7 +291,7 @@ std::vector<std::vector<int>> checkPlacement(const std::string& label, const std
       triple.push_back(corner.first);
     }
     cornersOk = cornersOk && (triple.size() == 2 || triple.size() == 3);
-    diceCountOk = diceCountOk && earWithinBudget(ear, oracleOptions, oracleAttr.getShadingRate());
+    diceCountOk = diceCountOk && earHoldsExpectedFacets(ear, oracleOptions, oracleAttr.getShadingRate());
     triples.push_back(triple);
   }
 
@@ -429,8 +305,8 @@ std::vector<std::vector<int>> checkPlacement(const std::string& label, const std
                                              std::to_string(earCount) + " ear-clipped triangles (got " +
                                              std::to_string(triples.size()) + ")");
   check(diceCountOk, label + ": each ear-clipped triangle dices to n*n facets when its three edges take the same "
-                             "count n, otherwise to between its boundary ring's vertex count less two and "
-                             "n_max*n_max, each edge's count this suite's own "
+                             "count n, otherwise to (n_max-3)^2 + 3*(n_max-3) + a+b+c facets for n_max of 3 or "
+                             "more and a+b+c-2 for n_max of 2, each edge's count this suite's own "
                              "clamp(ceil(L / sqrt(ShadingRate)), 1, 16)");
   check(cornersOk, label + ": each ear-clipped triangle's own sub-faces touch exactly its own "
                            "three chain corners");
