@@ -45,13 +45,12 @@ rather than reading a list here.
 
 ## Signing commits
 
-A signature ties a commit to the key that made it. Git names an author by
-whatever `user.name` and `user.email` say, which anyone can set; a signature
-is proof the named author's key produced that exact tree and history. `main`
-only fast-forwards, so your commits land with your signature intact, and
-anyone can check who wrote every commit in a release, back to the first.
-That chain of custody is what lets a user trust a tarball built from this
-repository.
+Sign your commits so anyone can verify who wrote them. Git records the
+author that `user.name` and `user.email` give, and anyone can set those; a
+signature proves the author's key made the commit. `main` only
+fast-forwards, so your signature lands intact. Every commit in a release
+then traces to its author's key, and that chain of custody lets a user trust
+a tarball built from this repository.
 
 To sign, add an SSH or GPG key to GitHub as a signing key, then:
 
@@ -61,7 +60,7 @@ git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
 ```
 
-GitHub then marks each commit **Verified**. If you cannot sign, say so in
+GitHub then marks each commit Verified. If you cannot sign, say so in
 the pull request: the maintainer signs your commits when landing them, and
 you stay their author.
 
