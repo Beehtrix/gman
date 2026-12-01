@@ -150,6 +150,16 @@ void testRaisedLowerEndIsOpen() {
   const auto radialRate = (RtFloat)(1.5 * radius / (2.0 * 0.6));
   check(near(hit.dPdv.getX(), radialRate) && near(hit.dPdv.getY(), 0.0) && near(hit.dPdv.getZ(), 1.5),
         "raised lower end: dPdv == ((zmax - zmin) * r / (2 z), 0, zmax - zmin)");
+
+  auto tip = GMANRay(GMANPoint(5.0, 0.0, 0.5), GMANVector(-1.0, 0.0, 0.0));
+  GMANHit tipHit;
+  const auto tipFound = paraboloid.intersect(tip, tipHit);
+  check(tipFound, "raised lower end: a side ray at z == zmin hits");
+  check(tipHit.v == 0.0f, "raised lower end: the rim has v == 0");
+  const auto rimRadius = (RtFloat)std::sqrt(0.5 / 2.0);
+  const auto rimRate = (RtFloat)(1.5 * rimRadius / (2.0 * 0.5));
+  check(near(tipHit.dPdv.getX(), rimRate) && near(tipHit.dPdv.getY(), 0.0) && near(tipHit.dPdv.getZ(), 1.5),
+        "raised lower end: dPdv at the rim == ((zmax - zmin) * r / (2 zmin), 0, zmax - zmin)");
 }
 
 // ---- check 5a: a rotation places the paraboloid's axis along camera x.
