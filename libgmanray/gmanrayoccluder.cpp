@@ -80,10 +80,6 @@ RtFloat selfShadowOffsetMagnitude(GMANPoint const& hitPoint, RtFloat surfaceMagn
   return GMANMax(kSelfShadowOffsetFloor, scaled);
 }
 
-GMANColor::ColorSampleType clampCoverageChannel(GMANColor::ColorSampleType v) {
-  return GMANMax(GMANMin(v, (GMANColor::ColorSampleType)1.0), (GMANColor::ColorSampleType)0.0);
-}
-
 GMANColor::ColorSampleType blockedIfNotFinite(GMANColor::ColorSampleType v) {
   return std::isfinite(v) ? v : (GMANColor::ColorSampleType)0.0;
 }
@@ -100,11 +96,6 @@ GMANPoint offsetOrigin(GMANPoint const& hitPoint, GMANVector const& Ng, GMANVect
   RtFloat const offset = (Ng.dot(reference) < (RtFloat)0.0) ? -magnitude : magnitude;
   return GMANPoint(hitPoint.getX() + Ng.getX() * offset, hitPoint.getY() + Ng.getY() * offset,
                    hitPoint.getZ() + Ng.getZ() * offset);
-}
-
-GMANColor clampCoverage(GMANColor const& os) {
-  return GMANColor(clampCoverageChannel(os.getRed()), clampCoverageChannel(os.getGreen()),
-                   clampCoverageChannel(os.getBlue()));
 }
 
 BlockerTransmittance blockerTransmittance(GMANRay const& shadowRay, GMANHit const& hit, Appearance const& appearance,

@@ -21,19 +21,21 @@
 /*
  * Proves an installed gman_ray links from its own CMake package with no
  * other gman target on the link line: <gman/gmanrayoccluder.h> resolves
- * through gman::gman_ray's include path, and gman::clampCoverage, defined in
- * libgman_ray, returns a GMANColor of libgman's. The include directory,
+ * through gman::gman_ray's include path, and gman::offsetOrigin, defined in
+ * libgman_ray, returns a GMANPoint of libgman's. The include directory,
  * the core link and the C++ standard all reach this program through
  * gman::gman_ray's public dependency on gman::gman.
  */
 
-#include <gman/gmancolor.h>
+#include <gman/gmanpoint.h>
 #include <gman/gmanrayoccluder.h>
+#include <gman/gmanvector.h>
 
 int main() {
-  GMANColor const opacity(1.25f, -0.5f, 0.5f);
-  GMANColor const coverage = gman::clampCoverage(opacity);
-  if (coverage.getRed() != 1.0f || coverage.getGreen() != 0.0f || coverage.getBlue() != 0.5f) {
+  GMANPoint const hit(0.0f, 0.0f, 0.0f);
+  GMANVector const normal(0.0f, 0.0f, 1.0f);
+  GMANPoint const displaced = gman::offsetOrigin(hit, normal, normal, 0.0f);
+  if (displaced.getX() != 0.0f || displaced.getY() != 0.0f || !(displaced.getZ() > 0.0f)) {
     return 1;
   }
   return 0;

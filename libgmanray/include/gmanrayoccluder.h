@@ -60,12 +60,6 @@ inline constexpr int kMaxCompositeLayers = 16;
 GMANRAY_EXPORT GMANPoint offsetOrigin(GMANPoint const& hitPoint, GMANVector const& Ng, GMANVector const& reference,
                                       RtFloat surfaceMagnitude);
 
-// Each channel of os clamped to [0, 1], a NaN channel read as 1, RISpec's
-// default Opacity, so a NaN leaves a surface opaque: GMANMin and GMANMax
-// drop a NaN operand, so GMANMin(NaN, 1) is 1 and GMANMax then leaves it at
-// 1, where GMANClamp would map a NaN to 0.
-GMANRAY_EXPORT GMANColor clampCoverage(GMANColor const& os);
-
 // What one blocker does to a shadow ray: coverage is the blocker's opacity
 // at the hit, clamped by clampCoverage, and transmittance the factor the
 // ray's running transmission is multiplied by.

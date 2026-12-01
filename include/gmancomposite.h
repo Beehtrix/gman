@@ -31,6 +31,13 @@ namespace gman {
 // True once transmission is invisible in an 8-bit image on every channel.
 GMAN_EXPORT bool transmissionNegligible(GMANColor const& transmission);
 
+// Each channel of os clamped to [0, 1]: a NaN and +infinity read as 1,
+// -infinity reads as 0, and a finite value outside the range reads as the
+// nearer bound. RISpec's default Opacity is 1, so a NaN leaves a surface
+// opaque: GMANMin and GMANMax drop a NaN operand, so GMANMin(NaN, 1) is 1 and
+// GMANMax then leaves it at 1, where GMANClamp would map a NaN to 0.
+GMAN_EXPORT GMANColor clampCoverage(GMANColor const& os);
+
 // True when any channel of alpha reads below 1, so the surface it covers
 // leaves something behind it visible in that channel. A NaN channel reads as
 // 1, as the fold reads it, and a channel above 1 is not below 1.

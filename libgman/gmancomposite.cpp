@@ -34,17 +34,20 @@ namespace {
 constexpr RtFloat kTransmissionCutoff = (RtFloat)(1.0 / 255.0);
 
 constexpr GMANColorSample kFullCoverage = 1.0;
+constexpr GMANColorSample kNoCoverage = 0.0;
 
-GMANColor coverageOf(GMANColor const& opacity) {
-  auto const channel = [](GMANColor::ColorSampleType v) {
-    return GMANMax<GMANColor::ColorSampleType>(GMANMin<GMANColor::ColorSampleType>(v, 1.0), 0.0);
-  };
-  return GMANColor(channel(opacity.getRed()), channel(opacity.getGreen()), channel(opacity.getBlue()));
+GMANColorSample clampCoverageChannel(GMANColorSample v) {
+  return GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(v, kFullCoverage), kNoCoverage);
 }
 
 } // namespace
 
 namespace gman {
+
+GMANColor clampCoverage(GMANColor const& os) {
+  return GMANColor(clampCoverageChannel(os.getRed()), clampCoverageChannel(os.getGreen()),
+                   clampCoverageChannel(os.getBlue()));
+}
 
 bool partlyOpaque(GMANAlpha const& alpha) {
   return alpha.getRed() < kFullCoverage || alpha.getGreen() < kFullCoverage || alpha.getBlue() < kFullCoverage;
@@ -58,7 +61,7 @@ bool transmissionNegligible(GMANColor const& transmission) {
 Composite composeBehind(Composite const& running, GMANColor const& Ci, GMANColor const& Oi) {
   auto result = running;
   result.colour += running.transmission * Ci;
-  result.transmission = running.transmission * (GMANColor(1) - coverageOf(Oi));
+  result.transmission = running.transmission * (GMANColor(1) - clampCoverage(Oi));
   return result;
 }
 

@@ -56,18 +56,7 @@ constexpr std::size_t kMaxSamples = std::size_t(1) << 28;
 
 constexpr RtFloat kIndexLimit = 0x1p30f;
 
-constexpr GMANColorSample kFullCoverage = 1.0;
-constexpr GMANColorSample kNoCoverage = 0.0;
-
 int indexBound(RtFloat position) { return static_cast<int>(GMANClamp<RtFloat>(position, -kIndexLimit, kIndexLimit)); }
-
-GMANColorSample clampedChannel(GMANColorSample channel) {
-  return GMANMax<GMANColorSample>(GMANMin<GMANColorSample>(channel, kFullCoverage), kNoCoverage);
-}
-
-GMANAlpha clampedCoverage(GMANAlpha const& alpha) {
-  return GMANAlpha(clampedChannel(alpha.getRed()), clampedChannel(alpha.getGreen()), clampedChannel(alpha.getBlue()));
-}
 
 GMANColor asColour(GMANAlpha const& alpha) { return GMANColor(alpha.getRed(), alpha.getGreen(), alpha.getBlue()); }
 
@@ -142,7 +131,7 @@ bool GMANSampleBuffer::addFragment(int sx, int sy, RtFloat depth, GMANColor cons
     return false;
   }
 
-  const auto coverage = clampedCoverage(alpha);
+  const auto coverage = asAlpha(gman::clampCoverage(asColour(alpha)));
   const auto colour = gman::finiteChannels(color);
   if (gman::partlyOpaque(coverage)) {
     fragments[idx].push_back({depth, colour, coverage});

@@ -103,6 +103,31 @@ void testPartlyOpaque() {
   check(gman::partlyOpaque(GMANAlpha(kNaN, 0.5f, 1.0f)), "a NaN channel leaves a partial channel partly opaque");
 }
 
+void checkClampCoverage(GMANColor const& opacity, GMANColor const& expected, std::string const& label) {
+  const auto clamped = gman::clampCoverage(opacity);
+  check(identical(clamped, expected), label + ": " + describe(clamped) + " is " + describe(expected));
+}
+
+void testClampCoverage() {
+  checkClampCoverage(GMANColor(kNaN, 0.25f, 0.5f), GMANColor(1.0f, 0.25f, 0.5f), "a NaN red channel reads 1");
+  checkClampCoverage(GMANColor(0.25f, kNaN, 0.5f), GMANColor(0.25f, 1.0f, 0.5f), "a NaN green channel reads 1");
+  checkClampCoverage(GMANColor(0.25f, 0.5f, kNaN), GMANColor(0.25f, 0.5f, 1.0f), "a NaN blue channel reads 1");
+  checkClampCoverage(GMANColor(kInfinity, 0.25f, 0.5f), GMANColor(1.0f, 0.25f, 0.5f), "+infinity in red reads 1");
+  checkClampCoverage(GMANColor(0.25f, kInfinity, 0.5f), GMANColor(0.25f, 1.0f, 0.5f), "+infinity in green reads 1");
+  checkClampCoverage(GMANColor(0.25f, 0.5f, kInfinity), GMANColor(0.25f, 0.5f, 1.0f), "+infinity in blue reads 1");
+  checkClampCoverage(GMANColor(-kInfinity, 0.25f, 0.5f), GMANColor(0.0f, 0.25f, 0.5f), "-infinity in red reads 0");
+  checkClampCoverage(GMANColor(0.25f, -kInfinity, 0.5f), GMANColor(0.25f, 0.0f, 0.5f), "-infinity in green reads 0");
+  checkClampCoverage(GMANColor(0.25f, 0.5f, -kInfinity), GMANColor(0.25f, 0.5f, 0.0f), "-infinity in blue reads 0");
+  checkClampCoverage(GMANColor(1.5f, 0.25f, 0.5f), GMANColor(1.0f, 0.25f, 0.5f), "a finite red above 1 reads 1");
+  checkClampCoverage(GMANColor(0.25f, 1.5f, 0.5f), GMANColor(0.25f, 1.0f, 0.5f), "a finite green above 1 reads 1");
+  checkClampCoverage(GMANColor(0.25f, 0.5f, 1.5f), GMANColor(0.25f, 0.5f, 1.0f), "a finite blue above 1 reads 1");
+  checkClampCoverage(GMANColor(-0.5f, 0.25f, 0.5f), GMANColor(0.0f, 0.25f, 0.5f), "a finite red below 0 reads 0");
+  checkClampCoverage(GMANColor(0.25f, -0.5f, 0.5f), GMANColor(0.25f, 0.0f, 0.5f), "a finite green below 0 reads 0");
+  checkClampCoverage(GMANColor(0.25f, 0.5f, -0.5f), GMANColor(0.25f, 0.5f, 0.0f), "a finite blue below 0 reads 0");
+  checkClampCoverage(GMANColor(0.0f, 0.25f, 1.0f), GMANColor(0.0f, 0.25f, 1.0f),
+                     "a value inside [0, 1] is used as given");
+}
+
 } // namespace
 
 int main() {
@@ -110,5 +135,6 @@ int main() {
   testChannelwiseProduct();
   testChannelwiseDifference();
   testPartlyOpaque();
+  testClampCoverage();
   return checkSummary("the composite step and the colour operators hold");
 }

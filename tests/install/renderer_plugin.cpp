@@ -26,16 +26,19 @@
  * renderer plugin defines. The module is built and linked only.
  */
 
+#include <gman/gmancolor.h>
 #include <gman/gmanloadable.h>
 #include <gman/gmanlog.h>
+#include <gman/gmanpoint.h>
 #include <gman/gmanrayoccluder.h>
 #include <gman/gmanrayprimitivefactory.h>
 #include <gman/gmanrenderer.h>
+#include <gman/gmanvector.h>
 #include <gman/gmanworld.h>
 
 namespace {
 
-class ClampingRenderer : public GMANRenderer {
+class OffsettingRenderer : public GMANRenderer {
 public:
   RtVoid illuminance(RtInt /*i*/, GMANPoint const& /*p*/, GMANVector const& /*axis*/, RtFloat /*angle*/) override {}
   RtVoid illuminate(RtInt /*i*/, GMANPoint const& /*p*/, GMANVector const& /*axis*/, RtFloat /*angle*/) override {}
@@ -45,8 +48,10 @@ public:
 
   RtVoid render(GMANWorld const& /*world*/, GMANFrameBuffer* frameBuffer, GMANViewingSystem* /*viewingSys*/,
                 GMANOptions const& /*options*/, GMANAttributes const& /*attributes*/) override {
-    frameBuffer->setPixel(0, 0, gman::clampCoverage(frameBuffer->getPixel(0, 0)));
-    logWrite(LOGLVL_DEBUG, "clamped the first pixel");
+    const auto normal = GMANVector(0.0f, 0.0f, 1.0f);
+    const auto origin = gman::offsetOrigin(GMANPoint(0.0f, 0.0f, 0.0f), normal, normal, 0.0f);
+    frameBuffer->setPixel(0, 0, GMANColor(origin.getX(), origin.getY(), origin.getZ()));
+    logWrite(LOGLVL_DEBUG, "wrote the offset origin to the first pixel");
   }
 
   GMANPrimitiveFactory* getPrimitiveFactory(RtVoid) override { return &primitiveFactory; }
@@ -56,12 +61,12 @@ private:
 };
 
 GMANLoadableObjectInfo loadableInfo = {
-    "Clamping renderer",
+    "Offsetting renderer",
     "install test",
     "A renderer built against an installed gman.",
 };
 
-ClampingRenderer renderer;
+OffsettingRenderer renderer;
 
 } // namespace
 

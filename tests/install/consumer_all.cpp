@@ -22,7 +22,7 @@
  * Proves the three installed libraries work together from one program that
  * links gman::gman, gman::gman_ray and gman::gman_raster. It renders a
  * lit sphere to consumer_all.tif in its working directory through the C
- * interface, calls gman::clampCoverage from libgman_ray and calls
+ * interface, calls gman::offsetOrigin from libgman_ray and calls
  * GMANRasterPrimitiveFactory from libgman_raster. It returns 1 when the
  * render leaves an error in RiLastError or either call answers wrongly.
  */
@@ -33,10 +33,12 @@
 #include <gman/gmanoptions.h>
 #include <gman/gmanowned.h>
 #include <gman/gmanparameterlist.h>
+#include <gman/gmanpoint.h>
 #include <gman/gmanprimitive.h>
 #include <gman/gmanrasterprimitivefactory.h>
 #include <gman/gmanrayoccluder.h>
 #include <gman/gmantransform.h>
+#include <gman/gmanvector.h>
 #include <gman/ri.h>
 
 namespace {
@@ -62,10 +64,11 @@ bool rendersWithoutError() {
   return RiLastError == RIE_NOERROR;
 }
 
-bool clampCoverageBoundsOpacity() {
-  const auto opacity = GMANColor(1.25f, -0.5f, 0.5f);
-  const auto coverage = gman::clampCoverage(opacity);
-  return coverage.getRed() == 1.0f && coverage.getGreen() == 0.0f && coverage.getBlue() == 0.5f;
+bool offsetOriginLeavesTheSurface() {
+  const auto hit = GMANPoint(0.0f, 0.0f, 0.0f);
+  const auto normal = GMANVector(0.0f, 0.0f, 1.0f);
+  const auto displaced = gman::offsetOrigin(hit, normal, normal, 0.0f);
+  return displaced.getX() == 0.0f && displaced.getY() == 0.0f && displaced.getZ() > 0.0f;
 }
 
 bool rasterManagerAnswers() {
@@ -84,7 +87,7 @@ bool rasterManagerAnswers() {
 } // namespace
 
 int main() {
-  if (!rendersWithoutError() || !clampCoverageBoundsOpacity() || !rasterManagerAnswers()) {
+  if (!rendersWithoutError() || !offsetOriginLeavesTheSurface() || !rasterManagerAnswers()) {
     return 1;
   }
   return 0;
