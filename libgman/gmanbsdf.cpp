@@ -413,7 +413,7 @@ RtFloat BSDF::pdf(GMANVector const& wo, GMANVector const& wi) const {
   const auto frame = tangentFrame(flipToSide(normal, wo));
   const auto woLocal = frame.toLocal(wo);
   const auto wiLocal = frame.toLocal(wi);
-  auto mixture = 0.0f;
+  auto mixture = RtFloat{0};
   for (auto i = std::size_t{0}; i < count; ++i) {
     const auto probability = selectionWeight(i) / total;
     switch (lobes[i].kind) {
@@ -483,8 +483,8 @@ GMANColor BSDF::shadowTransmittance(GMANVector const& w) const {
 std::pair<std::size_t, RtFloat> BSDF::pickLobe(RtFloat u1, RtFloat total) const {
   const auto target = u1 * total;
   auto chosen = std::size_t{0};
-  auto shareStart = 0.0f;
-  auto shareEnd = 0.0f;
+  auto shareStart = RtFloat{0};
+  auto shareEnd = RtFloat{0};
   for (auto i = std::size_t{0}; i < count; ++i) {
     const auto share = selectionWeight(i);
     if (!(share > 0.0f)) {
@@ -511,7 +511,7 @@ RtFloat BSDF::selectionWeight(std::size_t index) const {
 }
 
 RtFloat BSDF::totalSelectionWeight() const {
-  auto total = 0.0f;
+  auto total = RtFloat{0};
   for (auto i = std::size_t{0}; i < count; ++i) {
     total += selectionWeight(i);
   }
