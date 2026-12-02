@@ -400,8 +400,7 @@ RtInt dicedGridIndex(RtInt a, RtInt b, RtInt n) { return a * (n + 1) - a * (a - 
 
 // Shades vertex at its own stored location (the caller sets that first)
 // with shadingNormal, faceNormal and (u, v, s, t), through vertexSurfacePoint
-// and gman::shade. Stores the result's Ci and Oi (as a GMANAlpha) and touches
-// nothing else.
+// and gman::shade. Stores only the result's Ci and Oi (as a GMANAlpha).
 void shadeVertex(GMANVertex& vertex, GMANNormal const& shadingNormal, GMANNormal const& faceNormal, RtFloat u,
                  RtFloat v, RtFloat s, RtFloat t, gman::Appearance const& appearance,
                  GMANMatrix4 const& cameraToWorld) {

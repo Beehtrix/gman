@@ -99,7 +99,7 @@ void writeTIFF(std::string const& outputName, OutputTIFF::Compression compressio
   writer.setRowsPerStrip(writer.defaultStripSize((uint32_t)(xres * samplesperpixel)));
 
   // Alpha comes from samples already: save resolved it alongside colour, so
-  // this driver narrows nothing.
+  // this driver writes it as is.
   for (int y = 0; y < yres; y++) {
     std::size_t byteOff = 0;
     int rowOff = y;

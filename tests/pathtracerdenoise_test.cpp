@@ -511,7 +511,7 @@ void checkInfoLine() {
   given.named.emplace_back("denoisealbedo", real(0.125f));
   const auto givenFrame = scene.render(given);
   check(occurrences(givenFrame, infoLine(2.5f, 3, 0.25f, 0.125f)) == 1, "the info line reports the given parameters");
-  check(occurrences(givenFrame, "must be") == 0, "valid parameters warn of nothing");
+  check(occurrences(givenFrame, "must be") == 0, "valid parameters log no warning");
 }
 
 void checkParameters() {
@@ -538,7 +538,7 @@ void checkParameters() {
     settings.named = bad.named;
     const auto frame = scene.render(settings);
     check(occurrences(frame, bad.warning) == 1, "a bad value warns once: " + bad.name);
-    check(occurrences(frame, "must be") == 1, "a bad value warns of nothing else: " + bad.name);
+    check(occurrences(frame, "must be") == 1, "a bad value logs no other warning: " + bad.name);
     check(occurrences(frame, infoLine(sigmaColor)) == 1, "a bad value takes the defaults: " + bad.name);
   }
 }

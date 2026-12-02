@@ -497,7 +497,7 @@ void checkDefaultPilotSize(FloorScene& flat) {
   check(allCountsAre(shortRun, floorSlots, pilotAndFloor(kDefaultPilot)),
         "E: unset minsamples at N 10 sizes flat slots to 8");
   check(!shortRun.log.empty() && shortRun.log.find("minsamples") == std::string::npos,
-        "E: an unset minsamples warns of nothing");
+        "E: an unset minsamples logs no warning");
   const auto longRun = flat.render(kMaximum, kPositiveVariance);
   check(allCountsAre(longRun, floorSlots, pilotAndFloor(kDefaultPilot)),
         "E: unset minsamples at N 16 sizes flat slots to 8");
@@ -534,7 +534,7 @@ void checkBadMinsamplesWarns(FloorScene& flat) {
         "E: a minsamples that is not an integer takes the default");
 
   const auto valid = flat.render(kMaximum, kPositiveVariance, integerOption(kSizingPilot));
-  check(valid.log.find("minsamples") == std::string::npos, "E: a valid minsamples warns of nothing");
+  check(valid.log.find("minsamples") == std::string::npos, "E: a valid minsamples logs no warning");
 
   const auto atMaximum = flat.render(kMaximum, kPositiveVariance, integerOption(kMaximum));
   const auto beyond = flat.render(kMaximum, kPositiveVariance, integerOption(kBeyondMaximum));

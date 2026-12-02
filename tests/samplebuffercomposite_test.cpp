@@ -206,8 +206,8 @@ void testDepth() {
   const auto layersAlone = resolveFragments({kFarLayer, kNearLayer});
   check(layersAlone.depth == 2.0f,
         "the resolved depth is the nearest fragment with no opaque sample, got " + std::to_string(layersAlone.depth));
-  const auto nothing = resolveFragments({});
-  check(nothing.depth == RI_INFINITY, "an uncovered pixel resolves to an infinite depth");
+  const auto uncovered = resolveFragments({});
+  check(uncovered.depth == RI_INFINITY, "an uncovered pixel resolves to an infinite depth");
 }
 
 void testAlphaReading() {

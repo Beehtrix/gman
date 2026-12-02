@@ -761,7 +761,7 @@ void checkPartlyOpaqueLayerShowsWallBehind() {
   check(colorNear(traced, expected, kTol), "check 9: a layer of Os 0.5 before an opaque wall returns C + 0.5 W");
 }
 
-// Check 10: the same layer before nothing returns C + 0.5 background: the
+// Check 10: the same layer over a miss returns C + 0.5 background: the
 // ray that leaves the scene reads the layer over the background a miss
 // returns.
 void checkPartlyOpaqueLayerOverBackground() {
@@ -773,7 +773,7 @@ void checkPartlyOpaqueLayerOverBackground() {
 
   const auto traced = stack.trace(background);
   const auto expected = sum(layerColor, channelScaled(GMANColor(0.5f, 0.5f, 0.5f), background));
-  check(colorNear(traced, expected, kTol), "check 10: a layer of Os 0.5 before nothing returns C + 0.5 background");
+  check(colorNear(traced, expected, kTol), "check 10: a layer of Os 0.5 over a miss returns C + 0.5 background");
 }
 
 // Check 11: a layer of per-channel Os (0.5, 0.25, 0.75) before the wall

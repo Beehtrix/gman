@@ -39,7 +39,7 @@ namespace {
 // caller inspects the -d token trace to prove the child's geometry
 // actually arrived: an exit status alone cannot distinguish "the archive
 // was read" from "the archive was ignored", since a ReadArchive that
-// silently does nothing still exits 0, having rendered an empty world.
+// reads no file still exits 0, having rendered an empty world.
 GMANRunResult runWithTimeout(std::string const& gman, std::string const& rib, int timeoutSeconds) {
   GMANRunOptions options;
   options.timeoutSeconds = timeoutSeconds;
@@ -63,8 +63,8 @@ int main(int argc, char* argv[]) {
     check(!r.timedOut, "parent.rib: does not hang");
     check(!r.timedOut && r.exitStatus == 0, "parent.rib: exits 0");
 
-    // The exit status alone proves nothing here: a ReadArchive that quietly
-    // does nothing renders an empty world and still exits 0. parent.rib
+    // The exit status alone proves nothing here: a ReadArchive that
+    // reads no file renders an empty world and still exits 0. parent.rib
     // contains no Sphere of its own -- the only one in the chain is in
     // child.rib -- so the token appearing in the trace is what distinguishes
     // "the archive was read" from "the archive was skipped".

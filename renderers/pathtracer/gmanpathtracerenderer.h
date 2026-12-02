@@ -58,10 +58,9 @@
  * next direction, subject to Russian roulette from its fourth vertex on. An
  * escaped ray adds beta times the background and ends the path. The
  * emitter set is gman::emitters(world), gathered once at the top of
- * render(); ambientlight contributes nothing, since bounce light is what
- * it faked. A non-finite path -- a NaN or infinite channel anywhere in its
- * throughput, radiance or coverage estimate -- is dropped: it contributes
- * zero to the slot's sums and is counted rather than filtered. render() runs its
+ * render(); the path tracer skips ambientlight. A non-finite path -- a NaN or
+ * infinite channel anywhere in its throughput, radiance or coverage estimate --
+ * is dropped: it contributes zero to the slot's sums and is counted rather than filtered. render() runs its
  * rows through gman::parallelFor; each row is its own unit of work, reading
  * the BVH, the emitter set, the viewing system, the options and the
  * background as const and writing only its own slots of the sample buffer,

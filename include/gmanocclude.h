@@ -41,7 +41,7 @@ namespace gman {
  * colour leaves room for a semi-transparent occluder's partial
  * transmission, and the light argument for a per-light shadow switch
  * (RenderMan's Attribute "light" "shadows") or an area light, both without
- * a further signature change. A renderer with nothing to say here -- the
+ * a further signature change. A renderer that casts no shadows -- the
  * z-buffer -- passes no Occluder at all rather than one that always
  * returns white.
  *

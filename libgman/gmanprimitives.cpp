@@ -100,8 +100,8 @@ struct JoinedAxes {
 // Which axes of a bicubic basis join each sub-patch to the next. GMANBasis keeps
 // its matrices private, and the B-spline's, rounded to RtFloat, end a sub-patch
 // a rounding from where the next starts, so a basis is recognised as a pair of
-// standard ones by evaluating alike. A matrix or a step that is no standard
-// pair's joins nothing.
+// standard ones by evaluating alike. A matrix or step outside every standard
+// pair joins no axis.
 JoinedAxes joinedAxes(GMANBasis const& basis) {
   const auto bases = standardBases();
   for (auto const& u : bases) {

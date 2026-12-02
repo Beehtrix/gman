@@ -20,7 +20,7 @@
 
 /*
  * Next-event estimation on the floor scene: two point lights sum their own
- * terms, and ambientlight lights nothing, with a warning naming it and the
+ * terms, and the path tracer skips ambientlight, with a warning naming it and the
  * count skipped.
  */
 
@@ -82,8 +82,8 @@ std::size_t countOccurrences(std::string const& haystack, std::string const& nee
   return count;
 }
 
-// ambientlight lights nothing: one warning names it and the count skipped.
-void testAmbientLightsNothing() {
+// the path tracer skips ambientlight: one warning names it and the count skipped.
+void testAmbientLightSkipped() {
   std::string const logPath = "pathtracerdirectsum_ambient.log";
   std::remove(logPath.c_str());
   setLogFile(logPath.c_str());
@@ -177,8 +177,8 @@ void testAmbientLightsNothing() {
 
 int main() {
   testTwoLights();
-  testAmbientLightsNothing();
+  testAmbientLightSkipped();
 
-  return checkSummary("next-event estimation on the floor scene sums two lights' own terms, and ambientlight "
-                      "lights nothing");
+  return checkSummary(
+      "next-event estimation on the floor scene sums two lights' own terms, and the path tracer skips ambientlight");
 }

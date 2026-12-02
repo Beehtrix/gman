@@ -61,9 +61,7 @@ GMANBasis::GMANBasis(const GMANBasis& basis) {
 };
 
 // dtor
-GMANBasis::~GMANBasis() {
-  // nothing to do
-}
+GMANBasis::~GMANBasis() = default;
 
 /*----------------------------------------------------------
  * Bicubic Patch tools

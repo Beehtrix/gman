@@ -322,8 +322,8 @@ void GMANRayPolygon::initGeometry() {
   // Already camera space (RiPolygonV bakes the CTM in before the factory
   // returns): the componentwise min and max of vertices needs no corner
   // transform, unlike every other ray primitive here. Computed regardless
-  // of degenerate -- plain min/max, unlike the normal below, divides by
-  // nothing and so needs no guard.
+  // of degenerate -- plain min/max, unlike the normal below, has no
+  // division and so needs no guard.
   if (!vertices.empty()) {
     auto minP = vertices[0];
     auto maxP = vertices[0];

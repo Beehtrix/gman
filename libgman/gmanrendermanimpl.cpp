@@ -443,7 +443,7 @@ RtVoid GMANRenderManImpl::RiWorldEnd(RtVoid) {
   }
 
   // Colour's own Quantize request serves every mode: no driver writes
-  // depth, so a "z" request stored by RiQuantize has nothing to reach.
+  // depth, so no driver reads a "z" request stored by RiQuantize.
   if (GMANImagerShader const* const imager = getOptions().getImager()) {
     gman::runImager(*output, *imager, getOptions());
     output->save(dMode, 1.0f, 1.0f, gman::quantizeRequest(*output, getOptions(), bitDepth));
