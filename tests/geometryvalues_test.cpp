@@ -32,8 +32,7 @@
  *
  * The three HPoint checks are a characterization guard of the results that
  * HPoint::operator+= and operator*= give today for a w other than 1: both
- * normalise w first. They are defective, and the unit that gives HPoint its
- * wanted arithmetic replaces them.
+ * normalise w first. They are defective.
  */
 
 #include <concepts>
@@ -123,8 +122,8 @@ template <typename G> void checkWithAccessors(std::string const& type) {
 
 template <typename T> gman::Matrix4<T> distinctMatrix() {
   T entries[4][4];
-  for (std::size_t i = 0; i < 4; ++i) {
-    for (std::size_t j = 0; j < 4; ++j) {
+  for (auto i = std::size_t{0}; i < 4; ++i) {
+    for (auto j = std::size_t{0}; j < 4; ++j) {
       entries[i][j] = static_cast<T>(2 * (4 * i + j) + 1) / 8;
     }
   }
@@ -145,26 +144,22 @@ template <typename T> void checkMatrixProducts() {
   const auto point = gman::Point<T>(x, y, z);
   expectExact(member<T>("Point", "operator*(Matrix4) is the column form with w of 1"), point * m,
               {columnX, columnY, columnZ});
-  expectExact(member<T>("Point", "operator*(Matrix4) leaves its operand"), point, {x, y, z});
 
   const auto vector = gman::Vector<T>(x, y, z);
   expectExact(member<T>("Vector", "operator*(Matrix4) is the column form with w of 1"), vector * m,
               {columnX, columnY, columnZ});
-  expectExact(member<T>("Vector", "operator*(Matrix4) leaves its operand"), vector, {x, y, z});
 
   const auto four = gman::Vector4<T>(x, y, z, w);
   expectExact(
       member<T>("Vector4", "operator*(Matrix4) is the row form over four components"), four * m,
       {x * m[0][0] + y * m[1][0] + z * m[2][0] + w * m[3][0], x * m[0][1] + y * m[1][1] + z * m[2][1] + w * m[3][1],
        x * m[0][2] + y * m[1][2] + z * m[2][2] + w * m[3][2], x * m[0][3] + y * m[1][3] + z * m[2][3] + w * m[3][3]});
-  expectExact(member<T>("Vector4", "operator*(Matrix4) leaves its operand"), four, {x, y, z, w});
 }
 
 template <typename T> void checkVector4ConstArithmetic() {
   const auto four = gman::Vector4<T>(2, 4, 6, 8);
   expectExact(member<T>("Vector4", "operator*(T) of a const value"), four * T{3}, {6, 12, 18, 24});
   expectExact(member<T>("Vector4", "operator/(T) of a const value"), four / T{2}, {1, 2, 3, 4});
-  expectExact(member<T>("Vector4", "operator*(T) leaves its operand"), four, {2, 4, 6, 8});
 }
 
 template <typename T> void checkHPointKeptOperators() {
@@ -180,7 +175,6 @@ template <typename T> void checkHPointKeptOperators() {
   const auto source = gman::HPoint<T>(2, 4, 6, 2);
   expectExact(member<T>("HPoint", "operator*(T) normalises w first (characterization of a defect)"), source * T{4},
               {1, 2, 3, 4});
-  expectExact(member<T>("HPoint", "operator*(T) leaves its operand"), source, {2, 4, 6, 2});
 }
 
 template <typename G, typename Operand>

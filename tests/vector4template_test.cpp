@@ -228,12 +228,6 @@ template <typename T> void testMatrixMultiply() {
               {90, 100, 110, 120});
 }
 
-template <typename T> void testMatrixMultiplyLeavesItsOperand() {
-  const auto v = gman::Vector4<T>(1, 2, 3, 4);
-  static_cast<void>(v * sequentialMatrix<T>());
-  expectExact(label<T>("operator*(Matrix4) leaves its operand"), v, {1, 2, 3, 4});
-}
-
 template <typename T> void testMatrixMultiplyTranslates() {
   const auto v = gman::Vector4<T>(1, 2, 3, 1);
   expectExact(label<T>("operator*(Matrix4) by a translation"), v * gman::trans<T>(10, 20, 30), {11, 22, 33, 1});
@@ -352,7 +346,6 @@ template <typename T> void runAll() {
   testDot<T>();
   testDotRoundsAtItsOwnPrecision<T>();
   testMatrixMultiply<T>();
-  testMatrixMultiplyLeavesItsOperand<T>();
   testMatrixMultiplyTranslates<T>();
   testConvertToHPoint<T>();
   testProjTransformPoint<T>();

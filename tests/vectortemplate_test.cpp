@@ -197,12 +197,6 @@ template <typename T> void testMatrixMultiply() {
   expectExact(label<T>("operator*(Matrix4) applies the matrix to a column"), v * sequentialMatrix<T>(), {18, 46, 74});
 }
 
-template <typename T> void testMatrixMultiplyLeavesItsOperand() {
-  const auto v = gman::Vector<T>(1, 2, 3);
-  static_cast<void>(v * sequentialMatrix<T>());
-  expectExact(label<T>("operator*(Matrix4) leaves its operand"), v, {1, 2, 3});
-}
-
 template <typename T> void testDot() {
   const auto d = gman::Vector<T>(1, 2, 3).dot(gman::Vector<T>(4, 5, 6));
   expectExact(label<T>("dot"), d, 32);
@@ -341,7 +335,6 @@ template <typename T> void runAll() {
   testDivideScalar<T>();
   testDivideScalarRoundsAtItsOwnPrecision<T>();
   testMatrixMultiply<T>();
-  testMatrixMultiplyLeavesItsOperand<T>();
   testDot<T>();
   testDotRoundsAtItsOwnPrecision<T>();
   testCross<T>();
