@@ -141,7 +141,7 @@ clear_quarantine() {
 }
 
 if [ "$uninstall" -eq 1 ]; then
-  [ -f "$manifest" ] || die "no manifest at $manifest; nothing to uninstall"
+  [ -f "$manifest" ] || die "cannot uninstall: no install manifest at $manifest"
   require_writable
   uninstall_recorded
   printf 'Removed gman from %s\n' "$prefix"

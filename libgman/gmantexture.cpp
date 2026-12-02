@@ -347,7 +347,7 @@ TextureCache& textureCache(RtVoid) {
 bool makeTexture(char const* picture, char const* texture, char const* swrap, char const* twrap) {
   const std::string textureName = texture != nullptr ? texture : "";
   if (textureName.empty()) {
-    warning("MakeTexture: empty texture name, nothing written");
+    warning("MakeTexture: empty texture name; request skipped.");
     return false;
   }
 
@@ -381,7 +381,7 @@ bool makeTexture(char const* picture, char const* texture, char const* swrap, ch
 bool makeLatLongEnvironment(char const* picture, char const* texture) {
   const std::string textureName = texture != nullptr ? texture : "";
   if (textureName.empty()) {
-    warning("MakeLatLongEnvironment: empty texture name, nothing written");
+    warning("MakeLatLongEnvironment: empty texture name; request skipped.");
     return false;
   }
 

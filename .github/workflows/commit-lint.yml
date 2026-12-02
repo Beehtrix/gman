@@ -59,7 +59,7 @@ jobs:
             from="$(git merge-base origin/main HEAD)" || from="HEAD~1"
           fi
           if [ "$(git rev-parse "$from")" = "$(git rev-parse "$to")" ]; then
-            echo "No commits to lint: $to adds nothing to origin/main."
+            echo "No commits to lint: $to is already in origin/main."
             exit 0
           fi
           npx commitlint --from "$from" --to "$to" --verbose

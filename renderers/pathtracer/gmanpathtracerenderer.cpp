@@ -965,8 +965,7 @@ void GMANPathtraceRenderer::render(GMANWorld const& world, GMANFrameBuffer* fram
     info("gmanpathtracer: traced {} of {} paths.", traced, static_cast<std::size_t>(N) * slotCount);
   }
   if (skippedAmbientLights != 0) {
-    warning("gmanpathtracer: ambientlight lights nothing under the path tracer; skipped {} light(s).",
-            skippedAmbientLights);
+    warning("gmanpathtracer: skipped {} ambientlight(s): the path tracer has no ambient term", skippedAmbientLights);
   }
   if (!options.getIndirectPass().empty()) {
     warning("gmanpathtracer: the path tracer computes indirect light itself; indirect pass \"{}\" not loaded.",

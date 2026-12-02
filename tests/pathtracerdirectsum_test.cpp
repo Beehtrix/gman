@@ -136,8 +136,8 @@ void testAmbientLightsNothing() {
   std::ostringstream contents1;
   contents1 << in1.rdbuf();
   std::string const log1 = contents1.str();
-  check(countOccurrences(log1, "ambientlight lights nothing") == 1 &&
-            log1.find("skipped 1 light(s)") != std::string::npos,
+  check(countOccurrences(log1, "the path tracer has no ambient term") == 1 &&
+            log1.find("skipped 1 ambientlight(s)") != std::string::npos,
         "ambientlight: exactly one warning logs, naming ambientlight and the count 1");
 
   // Two ambient lights: one warning naming 2.
@@ -168,8 +168,8 @@ void testAmbientLightsNothing() {
   std::ostringstream contents2;
   contents2 << in2.rdbuf();
   std::string const log2 = contents2.str();
-  check(countOccurrences(log2, "ambientlight lights nothing") == 1 &&
-            log2.find("skipped 2 light(s)") != std::string::npos,
+  check(countOccurrences(log2, "the path tracer has no ambient term") == 1 &&
+            log2.find("skipped 2 ambientlight(s)") != std::string::npos,
         "ambientlight: two ambient lights log exactly one warning naming the count 2");
 }
 
