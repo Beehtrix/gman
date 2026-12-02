@@ -4472,8 +4472,8 @@ set_tests_properties(pathtracerdirect PROPERTIES
   TIMEOUT 30)
 
 # Next-event estimation on the floor scene: two point lights sum their own
-# terms, and the path tracer skips ambientlight, with a warning naming it and the
-# count skipped. Linked against gman_pathtracer_objects, which still
+# terms, and the path tracer skips ambientlight, with a warning naming it and
+# the count skipped. Linked against gman_pathtracer_objects, which still
 # compiles GMANPathtraceRenderer itself. See
 # tests/pathtracerdirectsum_test.cpp.
 add_executable(gman_pathtracerdirectsum pathtracerdirectsum_test.cpp)

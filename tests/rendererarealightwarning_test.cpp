@@ -24,11 +24,11 @@
  * tests/rib/arealight_sphere.rib pixel for pixel as it would with every
  * AreaLightSource request stripped out, logging exactly one warning naming the
  * area-light primitive it found; the stripped scene alone logs none. The ray
- * tracer lights from the area light and so logs no area-light warning: its render of the
- * same fixture logs no "has no effect here" and differs from the stripped
- * scene's in at least one pixel. Each fixture and renderer combination runs
- * its own gman process -- both loadable renderers keep their own object
- * manager in one process-lifetime static instance (see
+ * tracer lights from the area light and so logs no area-light warning: its
+ * render of the same fixture logs no "has no effect here" and differs from the
+ * stripped scene's in at least one pixel. Each fixture and renderer
+ * combination runs its own gman process -- both loadable renderers keep their
+ * own object manager in one process-lifetime static instance (see
  * renderers/zbuffer/zbufferloader.cpp and renderers/raytracer/rayloader.cpp),
  * so two parses sharing one process would carry the first one's own tally into
  * the second.
@@ -126,8 +126,8 @@ void testZBuffer(std::string const& gman, std::string const& rendererFlag, std::
 }
 
 // The ray tracer's own checks: the tagged fixture logs no "has no effect here"
-// and renders differently from the stripped one, which logs no area-light warning
-// either.
+// and renders differently from the stripped one, which logs no area-light
+// warning either.
 void testRayTracer(std::string const& gman, std::string const& rendererFlag, std::string const& taggedRib,
                    std::string const& strippedRib) {
   std::string const tifPath = "arealight_sphere.tif";

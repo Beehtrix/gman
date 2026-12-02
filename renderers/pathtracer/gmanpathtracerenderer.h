@@ -59,15 +59,15 @@
  * escaped ray adds beta times the background and ends the path. The
  * emitter set is gman::emitters(world), gathered once at the top of
  * render(); the path tracer skips ambientlight. A non-finite path -- a NaN or
- * infinite channel anywhere in its throughput, radiance or coverage estimate --
- * is dropped: it contributes zero to the slot's sums and is counted rather than filtered. render() runs its
- * rows through gman::parallelFor; each row is its own unit of work, reading
- * the BVH, the emitter set, the viewing system, the options and the
- * background as const and writing only its own slots of the sample buffer,
- * its own dropped-path count and the gman::TextureCache of the worker that
- * runs it. Every random draw is a pure function of its slot, so the image,
- * its alpha, its depth and droppedPathCount() are the same at every worker
- * count.
+ * infinite channel anywhere in its throughput, radiance or coverage estimate
+ * -- is dropped: it contributes zero to the slot's sums and is counted rather
+ * than filtered. render() runs its rows through gman::parallelFor; each row is
+ * its own unit of work, reading the BVH, the emitter set, the viewing system,
+ * the options and the background as const and writing only its own slots of
+ * the sample buffer, its own dropped-path count and the gman::TextureCache of
+ * the worker that runs it. Every random draw is a pure function of its slot,
+ * so the image, its alpha, its depth and droppedPathCount() are the same at
+ * every worker count.
  *
  * Option "pathtracer" "integer samples" is each slot's pattern size and its
  * maximum path count. With PixelVariance 0 every slot traces that many

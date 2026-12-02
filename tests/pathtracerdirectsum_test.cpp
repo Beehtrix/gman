@@ -20,8 +20,8 @@
 
 /*
  * Next-event estimation on the floor scene: two point lights sum their own
- * terms, and the path tracer skips ambientlight, with a warning naming it and the
- * count skipped.
+ * terms, and the path tracer skips ambientlight, with a warning naming it and
+ * the count skipped.
  */
 
 #include <cstdio>
