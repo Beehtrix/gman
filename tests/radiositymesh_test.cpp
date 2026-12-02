@@ -172,9 +172,9 @@ void testSphereArea() {
 
   {
     // zmin, zmax and thetamax all restricting.
-    const auto zmin = -1.0f;
-    const auto zmax = 1.5f;
-    const auto thetamax = 270.0f;
+    constexpr RtFloat zmin = -1.0f;
+    constexpr RtFloat zmax = 1.5f;
+    constexpr RtFloat thetamax = 270.0f;
     auto world = GMANWorld();
     world.add(gman::make<GMANRaySphere>(radius, zmin, zmax, thetamax, GMANParameterList()));
     auto mesh = GMANRadiosityMesh();
@@ -251,9 +251,9 @@ void testSphereArea() {
 }
 
 void testCylinderArea() {
-  const auto radius = 1.5f;
-  const auto zmin = -2.0f;
-  const auto zmax = 3.0f;
+  constexpr RtFloat radius = 1.5f;
+  constexpr RtFloat zmin = -2.0f;
+  constexpr RtFloat zmax = 3.0f;
   const auto maxEdgeLength = radius * 0.08f;
 
   auto world = GMANWorld();
@@ -271,8 +271,8 @@ void testCylinderArea() {
 }
 
 void testConeArea() {
-  const auto height = 3.0f;
-  const auto radius = 1.5f;
+  constexpr RtFloat height = 3.0f;
+  constexpr RtFloat radius = 1.5f;
   const auto maxEdgeLength = radius * 0.08f;
 
   auto world = GMANWorld();
@@ -309,8 +309,8 @@ void testDiskArea() {
 }
 
 void testTorusArea() {
-  const auto majorradius = 3.0f;
-  const auto minorradius = 1.0f;
+  constexpr RtFloat majorradius = 3.0f;
+  constexpr RtFloat minorradius = 1.0f;
   // The major circumference (2*pi*3 ~= 18.8) divided by a finer edge
   // length would approach kMaxDivisions; 0.15 keeps nu comfortably under
   // the cap while still well inside the 1% tolerance.
@@ -418,9 +418,9 @@ void testPolygonArea() {
   // scales by exactly sx*sy), then rotate and translate: GMANMatrix4's
   // own p*(A.concat(B)) applies A to a point before B, so the first call
   // here is the first one a local point meets.
-  const auto sx = 1.6f;
-  const auto sy = 0.7f;
-  const auto sz = 1.3f;
+  constexpr RtFloat sx = 1.6f;
+  constexpr RtFloat sy = 0.7f;
+  constexpr RtFloat sz = 1.3f;
   auto m = GMANMatrix4();
   m = m * gman::scale<RtFloat>(sx, sy, sz);
   auto r = GMANMatrix4();
@@ -635,8 +635,8 @@ void testDiskLookup() {
 }
 
 void testTorusLookup() {
-  const auto majorradius = 3.0f;
-  const auto minorradius = 1.0f;
+  constexpr RtFloat majorradius = 3.0f;
+  constexpr RtFloat minorradius = 1.0f;
   const auto maxEdgeLength = minorradius * 0.06f;
   auto world = GMANWorld();
   auto torusOwner = gman::make<GMANRayTorus>(majorradius, minorradius, -150.0, 150.0, 300.0, GMANParameterList(),

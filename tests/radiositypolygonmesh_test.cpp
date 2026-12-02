@@ -242,10 +242,10 @@ void testHoledSquareArea() {
   world.add(std::move(prim));
 
   auto mesh = GMANRadiosityMesh();
-  const auto maxEdgeLength = 0.35f;
+  constexpr RtFloat maxEdgeLength = 0.35f;
   mesh.build(world, maxEdgeLength);
 
-  const auto expected = 3.0f; // outer area 4 minus hole area 1
+  constexpr RtFloat expected = 3.0f; // outer area 4 minus hole area 1
   const auto diced = sumElementAreas(mesh);
   const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: holed square elements=%zu expected=%.6f diced=%.6f relError=%.6g\n", mesh.getElementCount(),
@@ -315,7 +315,7 @@ void testConcaveLShapeArea() {
 // A unit cube (side 1, centred on the origin): six PointsPolygons faces,
 // vertex order matching tests/polygonmeshbvh_test.cpp's own cubeFaces().
 std::vector<GMANPoint> unitCubePoints() {
-  const auto h = 0.5f;
+  constexpr RtFloat h = 0.5f;
   return {
       GMANPoint(-h, -h, -h), GMANPoint(h, -h, -h), GMANPoint(h, h, -h), GMANPoint(-h, h, -h),
       GMANPoint(-h, -h, h),  GMANPoint(h, -h, h),  GMANPoint(h, h, h),  GMANPoint(-h, h, h),
@@ -341,7 +341,7 @@ void testPointsPolygonCubeArea() {
   auto mesh = GMANRadiosityMesh();
   mesh.build(world, 0.2f);
 
-  const auto expected = 6.0f; // unit cube: 6 faces, area 1 each
+  constexpr RtFloat expected = 6.0f; // unit cube: 6 faces, area 1 each
   const auto diced = sumElementAreas(mesh);
   const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: PointsPolygons cube elements=%zu expected=%.6f diced=%.6f relError=%.6g skipped=%zu\n",
@@ -365,7 +365,7 @@ void testPointsGeneralPolygonsHoleArea() {
   auto mesh = GMANRadiosityMesh();
   mesh.build(world, 0.4f);
 
-  const auto expected = 3.0f; // outer area 4 minus hole area 1
+  constexpr RtFloat expected = 3.0f; // outer area 4 minus hole area 1
   const auto diced = sumElementAreas(mesh);
   const auto relError = std::fabs(diced - expected) / expected;
   std::printf("area: PointsGeneralPolygons hole elements=%zu expected=%.6f diced=%.6f relError=%.6g\n",

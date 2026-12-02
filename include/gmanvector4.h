@@ -76,10 +76,10 @@ public:
   // get w
   T getW() const { return w; };
 
-  Vector4 withX(T xval) const { return Vector4(xval, this->y, this->z, w); }
-  Vector4 withY(T yval) const { return Vector4(this->x, yval, this->z, w); }
-  Vector4 withZ(T zval) const { return Vector4(this->x, this->y, zval, w); }
-  Vector4 withW(T wval) const { return Vector4(this->x, this->y, this->z, wval); }
+  Vector4 withX(T xv) const { return Vector4(xv, this->y, this->z, w); }
+  Vector4 withY(T yv) const { return Vector4(this->x, yv, this->z, w); }
+  Vector4 withZ(T zv) const { return Vector4(this->x, this->y, zv, w); }
+  Vector4 withW(T wv) const { return Vector4(this->x, this->y, this->z, wv); }
 
   /* The Euclidean length over four components, within 4 ulps for a finite
    * vector at any scale: zero only for the zero vector and infinite only when
