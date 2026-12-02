@@ -96,7 +96,7 @@ computes the bounce light the scene's `ambientlight` stood in for, so it skips t
 so:
 
 ```
-gmanpathtracer: skipped 1 ambientlight(s): the path tracer has no ambient term
+gmanpathtracer: skipped 1 ambientlight(s): the path tracer has no ambient term.
 ```
 
 ## Light it with area lights
